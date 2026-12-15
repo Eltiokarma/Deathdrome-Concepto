@@ -5,7 +5,8 @@ extends Node3D
 ## dos blancos y ascenso por el portal), --purge-preview (huida de la Purga hasta el portal),
 ## --death-preview (un blanco artillado derriba al jugador y remata a su piloto; reaparición),
 ## --strafe-preview (ronda 2: tres blancos derribados disparando en marcha en la sala 3),
-## --bots=N (ronda 1 con N bots rivales; F8 añade siete en una ronda interactiva).
+## --bots=N (ronda 1 con N bots rivales; F8 añade siete en una ronda interactiva),
+## --bots-debug (capa F4 visible: estado, ruta y cono de cada bot), --bots-log (CSV en user://logs).
 
 ## Ruta A (alta) y B (suelo) de la ficha, como puntos de paso en X/Z del mundo.
 const ROUTES := {
@@ -122,6 +123,7 @@ const CORNER_SPEED_MPS := 14.0
 var route_events: Dictionary = {}
 var route_finished: bool = false
 var director: BotDirector
+var bot_debug: BotDebugOverlay
 var _route: Array = []
 var _route_name: String = ""
 var _waypoint: int = 0
@@ -227,7 +229,24 @@ func add_bots(count: int) -> Array[Runner]:
 		director.portal_path = ^"../Portal"
 		director.player_path = ^"../Runner"
 		add_child(director)
-	return director.spawn_bots(count - director.bots.size())
+	var spawned: Array[Runner] = director.spawn_bots(count - director.bots.size())
+	_ensure_bot_debug().refresh()
+	return spawned
+
+
+## Capa F4 de depuración de bots (solo lectura); `--bots-debug` la muestra al iniciar y
+## `--bots-log` escribe el CSV de transiciones sin mostrarla.
+func _ensure_bot_debug() -> BotDebugOverlay:
+	if bot_debug == null:
+		var args: PackedStringArray = OS.get_cmdline_user_args()
+		bot_debug = BotDebugOverlay.new()
+		bot_debug.name = "BotDebugOverlay"
+		bot_debug.director = director
+		bot_debug.logging = "--bots-log" in args
+		add_child(bot_debug)
+		bot_debug.set_shown("--bots-debug" in args)
+	bot_debug.director = director
+	return bot_debug
 
 
 ## Medición sin jugador: siete bots juegan `rounds` rondas; el Runner del jugador queda
@@ -787,6 +806,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F9:
 		get_tree().change_scene_to_file("res://levels/_test/weapons_sandbox.tscn")
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F4:
+		_ensure_bot_debug().toggle()
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F8:
 		add_bots(7)

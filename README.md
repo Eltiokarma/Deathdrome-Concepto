@@ -50,7 +50,7 @@ python3 scripts/prepare_data.py
 godot --editor --path game
 ```
 
-Usar Godot **4.6.3.stable**. F5 abre el banco de conducción. W/S aceleran/frenan, A/D giran, Espacio salta, C cambia cámara, V mira atrás, Esc pausa, F2 cambia Runner, F3 muestra stats y R reubica la moto. Clic izquierdo/J/RB dispara el láser. **F9 abre el campo de armas:** Q/E selecciona slot y K/clic derecho dispara una secundaria. Hay tres cargas iniciales, pickups de misil/onda y torres; R reinicia el ensayo y F7 vuelve a conducción. El Dominio 1 conserva el desbloqueo del misil; la onda sigue prevista para el Dominio 2 y se ensaya aparte.
+Usar Godot **4.6.3.stable**. F5 abre el banco de conducción. W/S aceleran/frenan, A/D giran, Espacio salta, C cambia cámara, V mira atrás, Esc pausa, F2 cambia Runner, F3 muestra stats y R reubica la moto. Clic izquierdo/J/RB dispara el láser. **F9 abre el campo de armas:** Q/E selecciona slot y K/clic derecho dispara una secundaria. Hay tres cargas iniciales, pickups de misil/onda y torres; R reinicia el ensayo y F7 vuelve a conducción. El Dominio 1 conserva el desbloqueo del misil; la onda sigue prevista para el Dominio 2 y se ensaya aparte. En el Dominio 1, **F8** inicia una ronda con siete bots y **F4** alterna la capa de depuración de bots (estado, objetivo y dificultad, ruta y cono de visión) y registra sus transiciones en `user://logs/ai_<fecha>.csv`.
 
 Consulta [controles, pruebas y límites del prototipo](docs/11_CONDUCCION.md). La arena orbital anterior permanece en `game/levels/_test/test_arena.tscn` (F6).
 

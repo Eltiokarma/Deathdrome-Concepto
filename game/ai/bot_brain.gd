@@ -5,6 +5,8 @@ extends RunnerController
 ## acelerador, pero no las órdenes de un solo fotograma (salto, secundaria, cambio de slot).
 ## Solo dispara a lo que percibe (BotPerception) y respeta las reglas del BotDirector.
 
+signal state_changed(from: String, to: String)
+
 enum State { LEAVE_HUB, SEEK_WEAPONS, COMBAT, HUNT, DODGE, RETREAT, ESCAPE, FLEE_PURGE }
 
 const STATE_NAMES := ["SALIR_HUB", "BUSCAR_ARMAS", "COMBATIR", "CAZAR", "ESQUIVAR",
@@ -70,6 +72,11 @@ func has_tactic(tactic: String) -> bool:
 
 func state_name() -> String:
 	return STATE_NAMES[state]
+
+
+## Ruta de navegación vigente (solo lectura, para depuración).
+func route() -> PackedVector3Array:
+	return _path.duplicate()
 
 
 func sample() -> InputFrame:
@@ -139,6 +146,7 @@ func _on_new_life() -> void:
 func _set_state(next: State, force: bool = false) -> void:
 	if next == state and not force:
 		return
+	var previous: State = state
 	if next != state:
 		transitions.append({"t": snappedf(_clock, 0.01), "from": STATE_NAMES[state],
 				"to": STATE_NAMES[next], "target": target.name if is_instance_valid(target)
@@ -156,6 +164,8 @@ func _set_state(next: State, force: bool = false) -> void:
 					director.hub_center())
 		State.DODGE:
 			_dodge_side = -1.0 if rng.randf() < 0.5 else 1.0
+	if next != previous:
+		state_changed.emit(STATE_NAMES[previous], STATE_NAMES[next])
 
 
 func _choose_state() -> void:
