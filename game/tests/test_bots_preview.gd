@@ -1,0 +1,29 @@
+extends GutTest
+## --bots-preview: siete bots con BotBrain, jugador aparcado y cámara de seguimiento activa.
+
+const SANDBOX := preload("res://levels/domain_01/penal_altiplano_sandbox.tscn")
+
+var sandbox: Node3D
+
+
+func before_each() -> void:
+	sandbox = add_child_autofree(SANDBOX.instantiate())
+	await wait_physics_frames(2)
+
+
+func test_preview_follows_bots_without_player_control() -> void:
+	sandbox.add_bots(7)
+	sandbox.start_round(1)
+	var camera: BotsPreviewCamera = sandbox.start_bots_preview()
+	var runner: Runner = sandbox.get_node("Runner")
+	assert_null(runner.controller, "El jugador queda aparcado sin control")
+	assert_eq(camera.bots.size(), 7)
+	for bot: Runner in camera.bots:
+		assert_true(bot.controller is BotBrain)
+	assert_true(camera.current, "La cámara de seguimiento es la activa")
+	await wait_physics_frames(2)
+	assert_not_null(camera.followed, "Sigue a un bot desde el primer fotograma")
+	for ceiling: Node3D in get_tree().get_nodes_in_group(&"greybox_ceiling"):
+		if sandbox.is_ancestor_of(ceiling):
+			assert_false(ceiling.visible, "Sin techos para ver a los bots")
+			break

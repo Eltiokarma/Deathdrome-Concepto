@@ -7,6 +7,7 @@ extends Node3D
 ## --strafe-preview (ronda 2: tres blancos derribados disparando en marcha en la sala 3),
 ## --bots=N (ronda 1 con N bots rivales; F8 añade siete en una ronda interactiva),
 ## --bots-debug (capa F4 visible: estado, ruta y cono de cada bot), --bots-log (CSV en user://logs).
+## --bots-preview (siete bots sin techos, jugador aparcado y cámara que sigue a un bot).
 
 ## Ruta A (alta) y B (suelo) de la ficha, como puntos de paso en X/Z del mundo.
 const ROUTES := {
@@ -206,6 +207,8 @@ func _start_bots_from_args(args: PackedStringArray) -> void:
 			count = arg.get_slice("=", 1).to_int()
 		elif arg.begins_with("--bots="):
 			count = arg.get_slice("=", 1).to_int()
+		elif arg == "--bots-preview":
+			count = 7
 	if count <= 0:
 		return
 	await get_tree().physics_frame
@@ -216,6 +219,22 @@ func _start_bots_from_args(args: PackedStringArray) -> void:
 	add_bots(count)
 	if clock.state == RoundManager.State.LOADING:
 		start_round(1)
+	if "--bots-preview" in args:
+		start_bots_preview()
+
+
+## Vista de revisión: el jugador queda aparcado en la zona franca sin control y una cámara
+## sigue a los bots sin techos. No regala cuotas ni adelanta el reloj.
+func start_bots_preview() -> BotsPreviewCamera:
+	runner.controller = null
+	greybox.set_ceilings_visible(false)
+	var camera := BotsPreviewCamera.new()
+	camera.name = "BotsPreviewCamera"
+	camera.fov = 65.0
+	camera.bots = director.bots
+	add_child(camera)
+	camera.make_current()
+	return camera
 
 
 ## Crea el director (y hornea la navegación) la primera vez; los bots se suman al reinicio.

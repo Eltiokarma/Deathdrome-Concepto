@@ -63,7 +63,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        group: [legacy, domain01]
+        group: [legacy, domain01, bots]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -108,6 +108,13 @@ jobs:
           xvfb-run -a godot --path game --scene res://levels/domain_01/penal_altiplano_sandbox.tscn --audio-driver Dummy --fixed-fps 30 --write-movie "$RUNNER_TEMP/arena-preview/domain01_quota.avi" --quit-after 1020 -- --quota-preview
           xvfb-run -a godot --path game --scene res://levels/domain_01/penal_altiplano_sandbox.tscn --audio-driver Dummy --fixed-fps 30 --write-movie "$RUNNER_TEMP/arena-preview/domain01_death.avi" --quit-after 480 -- --death-preview
           xvfb-run -a godot --path game --scene res://levels/domain_01/penal_altiplano_sandbox.tscn --audio-driver Dummy --fixed-fps 30 --write-movie "$RUNNER_TEMP/arena-preview/domain01_strafe.avi" --quit-after 1560 -- --strafe-preview
+      - name: Capturar bots del Penal Altiplano con OpenGL por software
+        if: matrix.group == 'bots'
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          mkdir -p "$RUNNER_TEMP/arena-preview"
+          xvfb-run -a godot --path game --scene res://levels/domain_01/penal_altiplano_sandbox.tscn --audio-driver Dummy --fixed-fps 30 --write-movie "$RUNNER_TEMP/arena-preview/domain01_bots.avi" --quit-after 1800 -- --bots-preview
       - uses: actions/upload-artifact@v4
         with:
           name: combat-prototype-preview-${{ matrix.group }}

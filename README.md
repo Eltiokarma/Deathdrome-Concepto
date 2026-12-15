@@ -79,7 +79,7 @@ python3 scripts/check_gdscript.py
 python3 scripts/check_project.py
 ```
 
-GUT se instala bajo `game/addons/gut/` (MIT, licencia incluida por el instalador). CI ejecuta validación de balance, lint, GUT, prueba del paquete aislado y publica videos en `combat-prototype-preview-legacy` (incluye `weapons.avi`) y `combat-prototype-preview-domain01`. Los dos grupos se renderizan en paralelo después de superar las pruebas. Las pruebas geométricas verifican colisiones y medidas; no sustituyen el playtest de conducción ni la medición de 120 fps en GPU integrada.
+GUT se instala bajo `game/addons/gut/` (MIT, licencia incluida por el instalador). CI ejecuta validación de balance, lint, GUT, prueba del paquete aislado y publica videos en `combat-prototype-preview-legacy` (incluye `weapons.avi`) , `combat-prototype-preview-domain01` y `combat-prototype-preview-bots` (`domain01_bots.avi`: siete bots, cámara que sigue al que combate). Los grupos se renderizan de dos en dos después de superar las pruebas. Las pruebas geométricas verifican colisiones y medidas; no sustituyen el playtest de conducción ni la medición de 120 fps en GPU integrada.
 
 1. Lee [CONTRIBUTING.md](CONTRIBUTING.md).
 2. Elige un issue con la etiqueta `good first issue` del milestone activo ([Roadmap](docs/08_ROADMAP.md)).
