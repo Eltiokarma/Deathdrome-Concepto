@@ -1,5 +1,5 @@
 class_name PlayerInput
-extends Node
+extends RunnerController
 ## InputMap combina teclado/mando sin cambiar el contrato del Runner.
 
 

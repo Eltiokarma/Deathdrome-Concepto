@@ -205,6 +205,7 @@
     "memory_s": 4,
     "max_bots_targeting_player": 2,
     "mercy_assist_deaths_without_kill": 3,
+    "states": { "retreat_below_frac": 0.30, "retreat_until_frac": 0.60, "hunt_timeout_s": 8, "dodge_jump_s": 0.4, "max_bots_per_room": 3 },
     "difficulty": {
       "1": { "reaction_s": 0.60, "aim_error_deg": 18, "dodge_chance": 0.20, "aggression": 0.3, "tactics": [] },
       "2": { "reaction_s": 0.45, "aim_error_deg": 12, "dodge_chance": 0.35, "aggression": 0.4, "tactics": ["flank"] },

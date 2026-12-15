@@ -9,7 +9,7 @@ var current_integrity: float:
 		return health.current if health != null else 0.0
 var input_frame := InputFrame.new()
 var last_input := InputFrame.new()
-var controller: PlayerInput
+var controller: RunnerController
 
 @onready var health: HealthComponent = $HealthComponent
 @onready var barrier: BarrierWeapon = $BarrierWeapon
@@ -23,7 +23,7 @@ var controller: PlayerInput
 
 func _ready() -> void:
 	add_to_group("runners")
-	controller = get_node_or_null("PlayerInput") as PlayerInput
+	controller = get_node_or_null("PlayerInput") as RunnerController
 	setup(runner_id)
 	floor_max_angle = deg_to_rad(Balance.get_f("movement.floor_max_angle_deg"))
 	floor_snap_length = Balance.get_f("movement.floor_snap_m")
