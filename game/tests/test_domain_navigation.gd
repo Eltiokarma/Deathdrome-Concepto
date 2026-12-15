@@ -4,8 +4,8 @@ extends GutTest
 const SANDBOX := preload("res://levels/domain_01/penal_altiplano_sandbox.tscn")
 const Layout := preload("res://levels/domain_01/penal_altiplano_greybox.gd")
 const BAKE_LIMIT_S := 2.0
-## Fin de ruta aceptado alrededor del destino: radio del agente y media celda.
-const ARRIVE_M := 2.0
+## Fin de ruta aceptado alrededor del destino: radio del agente y una celda.
+const ARRIVE_M := DomainNavigation.AGENT_RADIUS + DomainNavigation.CELL_SIZE + 0.5
 
 var sandbox: Node3D
 var greybox: PenalAltiplanoGreybox

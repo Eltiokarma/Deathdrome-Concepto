@@ -15,9 +15,11 @@ extends Node3D
 ## unos 0.75 s y ~2500 polígonos.
 const CELL_SIZE := 1.0
 const CELL_HEIGHT := 0.25
-## Moto de 1 × 2.2 m: radio 1 m deja margen en giros y cabe por compuertas de 8 m y por la
-## rampa del podio de 4 m.
-const AGENT_RADIUS := 1.0
+## Moto de 1 × 2.2 m: radio 2 m (múltiplo de la celda) aleja las rutas de los marcos de
+## compuerta (con 1 m la moto giraba pegada a la esquina y se enganchaba) y aún deja 4 m útiles
+## en compuertas de 8 m.
+## El podio no se recorre por la malla (ver _block_podium).
+const AGENT_RADIUS := 2.0
 const AGENT_HEIGHT := 1.5
 const AGENT_MAX_CLIMB := 0.5
 ## Rampas de 18.4° y rampas de salto de 23°; los bloques bajos de 1.2 m no se escalan.
@@ -52,6 +54,8 @@ func bake_from(greybox: Node3D) -> void:
 	var source := NavigationMeshSourceGeometryData3D.new()
 	_greybox = greybox as PenalAltiplanoGreybox
 	_collect(greybox, source, global_transform.affine_inverse())
+	if _greybox != null:
+		_block_podium(source, global_transform.affine_inverse())
 	var mesh := NavigationMesh.new()
 	mesh.cell_size = CELL_SIZE
 	mesh.cell_height = CELL_HEIGHT
@@ -180,6 +184,33 @@ func _add_ground(source: NavigationMeshSourceGeometryData3D, to_local: Transform
 		var p3 := Vector3(rect.position.x, 0, rect.end.y)
 		faces.append_array([p0, p1, p2, p0, p2, p3])
 	source.add_faces(faces, to_local)
+
+
+## El podio y sus rampas quedan fuera de la malla: la compuerta del portal es sólida para quien
+## no tiene cuota y cruzar el pie de una rampa de lado atasca la moto. Se sube al portal
+## conduciendo en línea recta por una rampa (BotBrain, estado ESCAPAR). Bloques altos (hasta
+## más allá de MAX_Y) para que no aparezca una superficie transitable encima.
+func _block_podium(source: NavigationMeshSourceGeometryData3D, to_local: Transform3D) -> void:
+	var height: float = MAX_Y - MIN_Y + 4.0
+	var center := Transform3D(Basis.IDENTITY, Vector3(0, MIN_Y + height / 2.0, 0))
+	var podium := CylinderMesh.new()
+	podium.top_radius = PenalAltiplanoGreybox.PODIUM_RADIUS
+	podium.bottom_radius = PenalAltiplanoGreybox.PODIUM_RADIUS
+	podium.height = height
+	podium.radial_segments = 16
+	podium.rings = 0
+	source.add_faces(podium.get_faces(), to_local * _greybox.global_transform * center)
+	var run: float = PenalAltiplanoGreybox.PODIUM_RAMP_FOOT - PenalAltiplanoGreybox.PODIUM_RADIUS
+	for gate: int in PenalAltiplanoGreybox.GATES:
+		var axis: Vector3 = PenalAltiplanoGreybox.GATES[gate]
+		var ramp := BoxMesh.new()
+		var side := Vector3(absf(axis.z), 0, absf(axis.x))
+		ramp.size = side * PenalAltiplanoGreybox.PODIUM_RAMP_WIDTH + Vector3(absf(axis.x),
+				0, absf(axis.z)) * run + Vector3.UP * height
+		var middle: Vector3 = axis * (PenalAltiplanoGreybox.PODIUM_RADIUS + run / 2.0)
+		middle.y = center.origin.y
+		source.add_faces(ramp.get_faces(), to_local * _greybox.global_transform
+				* Transform3D(Basis.IDENTITY, middle))
 
 
 func _free_rids() -> void:
