@@ -1,5 +1,35 @@
 # Relevo de trabajo — Codex / Claude
 
+## 2026-12-15 · Claude: siete bots rivales en el Penal Altiplano
+
+**Rama:** `claude/epic-rubin-yyyhoc`, desde `main` (`fa19d13`). Trabajo repartido en paralelo: percepción, navegación, capa F4 y video los hicieron subagentes en worktrees; contrato, cerebro, director y simulación, el hilo principal.
+
+**Hecho:**
+- `RunnerController`: base de `PlayerInput` y `BotBrain`. `balance.json` suma `ai.states` (retirada 30 / 60 %, caza 8 s, salto de esquiva 0,4 s, 3 bots por sala).
+- `BotPerception`: cono ±70°, 150 m, visión con la máscara del láser; oye láser y secundarias a 25 m; memoria 4 s. `MissileProjectile.homing_target()` para saber quién lo persigue.
+- `DomainNavigation`: horneado a pedido (≈ 0,7 s, 2364 polígonos, celda 1 m, radio 2 m). El podio y sus rampas quedan fuera; el bot con cuota se alinea con una rampa y sube recto. Con radio 1 m las rutas rozaban los marcos de compuerta y la moto se enganchaba.
+- `BotBrain`: los ocho estados, frenada antes de curvas, desatasco sin marcha atrás (gira en el sitio 90° y sale recto), combate a media distancia girando sobre el blanco, separación si está pegado (el rayo nace dentro del casco rival), misil con fijación, onda a < 8 m, esquiva por perfil.
+- `BotDirector`: siete Runners distintos al del jugador, mezcla de dificultad por dominio, reparto de salas y pickups, máximo dos bots contra el jugador, ignora rivales en la zona franca.
+- Dominio 1: `--bots=N`, F8 (siete bots), F4 / `--bots-debug` (estado, ruta, cono), `--bots-log` (CSV), `--bots-preview` (video de CI en el grupo `bots`), `--bots-sim=N --bots-sim-quit`.
+
+**Medido (`--bots-sim=20`, dificultades 1–2):** 48 de 48 bots con cuota escaparon. 224 bajas de bots en 20 rondas. Cinco bots con cuota murieron una vez antes de escapar y lo lograron tras reaparecer. Con cuota 4 (ronda 3) solo 0–2 bots la cumplen: los perfiles fáciles matan poco. Es dato para balance, no un fallo.
+
+**Verificado en local:** 203 pruebas / 1712 aserciones, lint, datos y paquete aislado. 20 rondas ≈ 15 min en headless.
+
+**Numeración:** los commits citan PUR-050 para la navegación y PUR-051 para la percepción; en el roadmap PUR-050 es percepción y PUR-051 el cerebro. Manda el roadmap.
+
+**Pendiente real:**
+- PUR-053: tácticas torre, barrera, embestida, látigo y salto de torre (solo hay flanqueo).
+- PUR-054: regla de tres muertes sin kill.
+- Playtest humano contra los bots: ¿son justos o demasiado pasivos?
+- El video `--bots-preview` muestra el HUD del jugador aparcado (Área 0, cuota 0/2): confunde, conviene ocultarlo.
+- Las rampas de salto no tienen enlaces de salto en la malla; los bots no las usan.
+- Inconsistencia menor heredada sin tocar: `Pilot.is_safe()` mide en 3D y `SafeZone.protects()` en cilindro.
+
+No hay tareas reservadas.
+
+---
+
 ## 2026-12-15 · Claude: reconocimiento para los bots (sin código de juego todavía)
 
 **Rama:** `claude/great-newton-8awe68`, partiendo del PR #13 (`6329808`), no de `main`. El PR #13 sigue abierto, con CI correcta y sin comentarios. Esta entrada solo deja escrito lo leído y medido; no cambia código ni balance.

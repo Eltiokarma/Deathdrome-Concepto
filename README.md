@@ -8,7 +8,7 @@
 
 - **Motor:** Godot **4.6.3.stable**, edición estándar (GDScript), renderer *Compatibility* para correr en GPUs integradas.
 - **Plataforma objetivo:** PC (Windows / Linux). Multijugador LAN en una fase posterior.
-- **Estado:** prototipo jugable. Ocho Runners seleccionables, láser, barrera, misil rastreador, onda de choque y torres de fusión. El Dominio 1 tiene inventario, pickups, cuota, portal, reaparición, Purga y reinicio de ronda. Los rivales son blancos de ensayo; la IA de bots y la campaña siguen pendientes.
+- **Estado:** prototipo jugable. Ocho Runners seleccionables, láser, barrera, misil rastreador, onda de choque y torres de fusión. El Dominio 1 tiene inventario, pickups, cuota, portal, reaparición, Purga y reinicio de ronda. Siete bots rivales recorren el Dominio 1 con la máquina de estados de docs/06 (F8 o `--bots=N`); faltan sus tácticas avanzadas, la campaña y los menús.
 
 ---
 

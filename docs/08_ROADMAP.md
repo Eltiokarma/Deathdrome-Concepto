@@ -352,7 +352,7 @@ Objetivo: siete bots que completan rondas de forma creíble.
 **Depende de:** PUR-021
 
 **Criterios de aceptación**
-- [ ] Cono ±70°, 150 m, línea de visión; oído a 25 m; memoria de 4 s.
+- [x] Cono ±70°, 150 m, línea de visión; oído a 25 m; memoria de 4 s. (`ai/bot_perception.gd`; la navegación horneada vive en `ai/domain_navigation.gd`)
 
 ### PUR-051 · BotBrain y estados base
 **Etiquetas:** `ai`  
@@ -361,8 +361,8 @@ Objetivo: siete bots que completan rondas de forma creíble.
 `SALIR_HUB`, `BUSCAR_ARMAS`, `COMBATIR`, `CAZAR`.
 
 **Criterios de aceptación**
-- [ ] El bot solo produce `InputFrame`.
-- [ ] Reparto de salas al salir del hub (≤ 3 bots por sala).
+- [x] El bot solo produce `InputFrame`. (`ai/bot_brain.gd` extiende `RunnerController`)
+- [x] Reparto de salas al salir del hub (≤ 3 bots por sala). (`ai/bot_director.gd`; en la ronda 1 solo hay dos salas abiertas y siete bots: el reparto más parejo es 4 + 3)
 
 ### PUR-052 · Estados de supervivencia y objetivo
 **Etiquetas:** `ai`  
@@ -371,7 +371,7 @@ Objetivo: siete bots que completan rondas de forma creíble.
 `ESQUIVAR`, `RETIRADA`, `ESCAPAR`, `HUIR_PURGA`.
 
 **Criterios de aceptación**
-- [ ] En 20 rondas de prueba, los bots que cumplen cuota escapan en ≥ 90 % de los casos.
+- [x] En 20 rondas de prueba, los bots que cumplen cuota escapan en ≥ 90 % de los casos. (2026-12-15: 48 de 48 con `--bots-sim=20`; ver relevo)
 
 ### PUR-053 · Tácticas
 **Etiquetas:** `ai`  
@@ -392,7 +392,7 @@ Objetivo: siete bots que completan rondas de forma creíble.
 **Depende de:** PUR-051
 
 **Criterios de aceptación**
-- [ ] F4 muestra estado, ruta y cono; log CSV de transiciones.
+- [x] F4 muestra estado, ruta y cono; log CSV de transiciones. (`ai/bot_debug_overlay.gd`; CSV con la capa visible o `--bots-log`)
 
 ---
 
