@@ -1,5 +1,36 @@
 # Relevo de trabajo — Codex / Claude
 
+## 2026-12-15 · Claude: reconocimiento para los bots (sin código de juego todavía)
+
+**Rama:** `claude/great-newton-8awe68`, partiendo del PR #13 (`6329808`), no de `main`. El PR #13 sigue abierto, con CI correcta y sin comentarios. Esta entrada solo deja escrito lo leído y medido; no cambia código ni balance.
+
+**Verificado en local** (Godot 4.6.3, GUT 9.6.1): 177 pruebas / 1481 aserciones, lint y paquete aislado correctos en 48 s. Hay render por software (xvfb + ffmpeg): se pueden grabar las vistas previas y revisar fotogramas sin esperar a la CI.
+
+**Siguiente bloque recomendado:** siete bots rivales en el Penal Altiplano (PUR-050/051/052/055). Hoy solo hay blancos quietos.
+
+**Hallazgos que condicionan la implementación:**
+- `Runner.controller` está tipado como `PlayerInput`; con `null` usa `runner.input_frame`. Propuesta: clase base `RunnerController` con `sample() -> InputFrame`, extendida por `PlayerInput` y `BotBrain`. El bot solo piensa cuando el Runner procesa física (queda congelado en intro, cuenta y ascenso sin código extra) y las órdenes de un solo fotograma (salto, secundaria, cambio de slot) no se repiten.
+- No hay marcha atrás, pero se gira detenido: un bot atascado frena, gira y sale.
+- Radio de giro a velocidad máxima ≈ 10 m (Amaru: 23.5 m/s a 130°/s) y las calles entre pilares miden 10 m: hay que frenar antes de las curvas cerradas (≈ 11 m/s, unos 7 m de frenada).
+- **Malla de navegación medida:** horneada en ejecución sobre `Greybox` con colisionadores estáticos tarda 0.85 s con celda de 0.5 m (3500 polígonos) y 0.18 s con celda de 1 m. Es viable.
+  - Godot avisa porque los CSG se leen desde el RenderingServer: construir la geometría fuente a mano (cajas y `bake_collision_shape()` de los CSG).
+  - Excluir las losas de compuerta y hornear solo el subárbol `Greybox`, para que el `Gate` del portal no tape la cima del podio.
+  - Limitar la altura horneada (−1 a 8.5 m) para no crear islas sobre los techos.
+  - Las torres (capa 1) quedan como obstáculos, que es lo deseado: tocarlas las detona.
+  - Las rampas de salto quedan como ramales sin salida; los bots no las usarían al principio.
+  - Compuertas cerradas: basta una región única si los bots solo eligen destinos en áreas abiertas.
+- Hornear solo cuando haya bots: las pruebas instancian la escena unas 30 veces.
+- `balance.json` ya trae `ai.*` (percepción, cinco perfiles, dificultad por dominio). Faltan los umbrales de estados de docs/06: retirada 30 % / 60 %, caza 8 s, salto de esquiva 0.4 s.
+- Las pruebas llaman a `start_round()` y esperan una ronda sin bots: añadir los bots por una vía aparte (`--bots=N`, F7 interactivo) y no cambiar ese comportamiento.
+- El Dominio 1 no se abre desde F5: solo con `--scene`. Falta una tecla desde el banco de conducción.
+- `Pilot.is_safe()` mide distancia 3D al centro de la zona franca; `SafeZone.protects()` usa cilindro con altura. Inconsistencia menor, sin corregir.
+
+**Plan propuesto (no empezado):** navegación → percepción → `BotBrain` con los ocho estados → director (≤ 3 bots por sala, ≤ 2 contra el jugador), integración, F4 y CSV → simulación de 20 rondas (meta: escapa ≥ 90 % de los bots con cuota) → video en CI y documentación.
+
+No hay tareas reservadas.
+
+---
+
 ## 2026-11-22 — Misil, onda de choque y torres de fusión
 
 Continuación del PR #13 sobre `b6b822d`. Primera tanda de armas secundarias jugables:
