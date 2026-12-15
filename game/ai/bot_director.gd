@@ -1,0 +1,191 @@
+class_name BotDirector
+extends Node
+## PUR-055: crea los bots de un Dominio y reparte lo que comparten: salas (≤ 3 por sala),
+## pickups reservados y presión sobre el jugador (≤ 2 bots lo eligen como objetivo).
+## No decide por los bots: solo responde consultas de BotBrain. Hornea la navegación una vez,
+## al crear los primeros bots, para que las pruebas sin bots no paguen el horneado.
+
+const RUNNER_SCENE := preload("res://entities/runner/runner.tscn")
+## Profundidad (m desde la entrada) del destino de salida del hub en cada sala.
+const ROOM_GOAL_DEPTH_M := 40.0
+
+@export var greybox_path: NodePath
+@export var manager_path: NodePath
+@export var progress_path: NodePath
+@export var portal_path: NodePath
+@export var player_path: NodePath
+var navigation: DomainNavigation
+var bots: Array[Runner] = []
+var _rooms: Dictionary = {}
+var _claims: Dictionary = {}
+var _targets: Dictionary = {}
+var _rng := RandomNumberGenerator.new()
+@onready var greybox: PenalAltiplanoGreybox = get_node(greybox_path)
+@onready var manager: RoundManager = get_node(manager_path)
+@onready var progress: RoundProgress = get_node(progress_path)
+@onready var portal: RoundPortal = get_node(portal_path)
+@onready var player: Runner = get_node_or_null(player_path) as Runner
+
+
+func _ready() -> void:
+	EventBus.round_intro_started.connect(_on_intro)
+
+
+## Añade `count` bots (máx. 7 en total) con Runners y dificultades variadas; hornea la navegación.
+func spawn_bots(count: int, seed_value: int = 1) -> Array[Runner]:
+	_rng.seed = seed_value
+	ensure_navigation()
+	var ids: Array[StringName] = []
+	for id: StringName in Balance.runner_ids():
+		if player == null or id != player.runner_id:
+			ids.append(id)
+	var spawns: Array[Node] = greybox.get_node("Spawns").get_children()
+	var mix: Array = Balance.get_a("ai.difficulty_by_domain.%d" % manager.domain_id)
+	for index: int in range(bots.size(), mini(bots.size() + count, 7)):
+		var bot: Runner = RUNNER_SCENE.instantiate()
+		bot.name = "Bot%d" % (index + 1)
+		bot.runner_id = ids[index % ids.size()]
+		get_parent().add_child(bot)
+		bot.get_node("RunnerCamera").set_physics_process(false)
+		var brain := BotBrain.new()
+		brain.name = "BotBrain"
+		brain.director = self
+		brain.difficulty = int(mix[index % mix.size()])
+		brain.rng.seed = seed_value * 101 + index
+		bot.add_child(brain)
+		bot.controller = brain
+		var marker: Node3D = spawns[(index + 1) % spawns.size()]
+		bot.reset_at(marker.global_position + Vector3.UP * 0.1, marker.global_rotation.y)
+		progress.register(bot)
+		bot.set_physics_process(manager.state in [RoundManager.State.LOADING,
+				RoundManager.State.PLAYING, RoundManager.State.PURGE])
+		bots.append(bot)
+	return bots
+
+
+func ensure_navigation() -> void:
+	if navigation != null:
+		return
+	navigation = DomainNavigation.new()
+	navigation.name = "Navigation"
+	add_child(navigation)
+	navigation.bake_from(greybox)
+
+
+## Rivales atacables: en la arena (no en el portal) y fuera de la zona franca, donde nadie
+## recibe daño; perseguir a alguien allí dejaría al bot girando frente al hub.
+func rivals_of(runner: Runner) -> Array[Runner]:
+	var result: Array[Runner] = []
+	for other: Runner in progress.participants():
+		if other != runner and other.is_in_group("runners") and not other.health.in_safe_zone:
+			result.append(other)
+	return result
+
+
+func open_rooms() -> Array[int]:
+	var result: Array[int] = []
+	for gate: int in range(1, 5):
+		if greybox.is_gate_open(gate):
+			result.append(gate)
+	return result
+
+
+## Sala abierta con menos bots asignados (como mucho `ai.states.max_bots_per_room`).
+func claim_room(bot: Runner) -> int:
+	release_room(bot)
+	var best: int = -1
+	var best_load: int = 1 << 20
+	var limit: int = Balance.get_i("ai.states.max_bots_per_room")
+	var rooms: Array[int] = open_rooms()
+	rooms.shuffle()
+	for gate: int in rooms:
+		var load: int = _rooms.values().count(gate)
+		if load < best_load and (load < limit or best == -1):
+			best = gate
+			best_load = load
+	if best != -1:
+		_rooms[bot.get_instance_id()] = best
+	return best
+
+
+func release_room(bot: Runner) -> void:
+	_rooms.erase(bot.get_instance_id())
+
+
+func room_of(bot: Runner) -> int:
+	return _rooms.get(bot.get_instance_id(), -1)
+
+
+func room_goal(gate: int) -> Vector3:
+	var point: Vector2 = greybox.room_point(_rng.randf_range(-10.0, 10.0), ROOM_GOAL_DEPTH_M,
+			gate)
+	return navigation.closest_point(Vector3(point.x, 0.0, point.y))
+
+
+func area_at(point: Vector3) -> int:
+	return greybox.area_at(point, 0.0)
+
+
+## Un punto es alcanzable si está en el hub o en una sala con la compuerta abierta.
+func is_reachable(point: Vector3) -> bool:
+	var area: int = area_at(point)
+	return area == 0 or (area > 0 and greybox.is_gate_open(area))
+
+
+## Pickups disponibles y alcanzables del tipo pedido, sin reservar por otro bot.
+func pickups_for(bot: Runner, kind: StringName) -> Array[Pickup]:
+	var result: Array[Pickup] = []
+	for pickup: Pickup in get_tree().get_nodes_in_group("pickups"):
+		if not get_parent().is_ancestor_of(pickup) or not pickup.available:
+			continue
+		if pickup.kind != kind or not is_reachable(pickup.global_position):
+			continue
+		var holder: int = _claims.get(pickup.get_instance_id(), 0)
+		if holder != 0 and holder != bot.get_instance_id():
+			continue
+		result.append(pickup)
+	return result
+
+
+func claim_pickup(bot: Runner, pickup: Pickup) -> void:
+	release_pickup(bot)
+	if pickup != null:
+		_claims[pickup.get_instance_id()] = bot.get_instance_id()
+
+
+func release_pickup(bot: Runner) -> void:
+	for key: int in _claims.keys():
+		if _claims[key] == bot.get_instance_id():
+			_claims.erase(key)
+
+
+## Regla anti-frustración: como máximo `ai.max_bots_targeting_player` contra el jugador.
+func may_target(bot: Runner, target: Runner) -> bool:
+	if target != player or player == null:
+		return true
+	var count: int = 0
+	for id: int in _targets:
+		if id != bot.get_instance_id() and _targets[id] == target.get_instance_id():
+			count += 1
+	return count < Balance.get_i("ai.max_bots_targeting_player")
+
+
+func set_target(bot: Runner, target: Runner) -> void:
+	if target == null:
+		_targets.erase(bot.get_instance_id())
+	else:
+		_targets[bot.get_instance_id()] = target.get_instance_id()
+
+
+func hub_center() -> Vector3:
+	return Vector3.ZERO
+
+
+func portal_point() -> Vector3:
+	return portal.global_position
+
+
+func _on_intro(_domain: int, _round: int, _quota: int) -> void:
+	_rooms.clear()
+	_claims.clear()
+	_targets.clear()

@@ -4,7 +4,8 @@ extends Node3D
 ## --round=N (ronda N con compuertas, reloj, Purga, portal y cuota), --quota-preview (caza de
 ## dos blancos y ascenso por el portal), --purge-preview (huida de la Purga hasta el portal),
 ## --death-preview (un blanco artillado derriba al jugador y remata a su piloto; reaparición),
-## --strafe-preview (ronda 2: tres blancos derribados disparando en marcha en la sala 3).
+## --strafe-preview (ronda 2: tres blancos derribados disparando en marcha en la sala 3),
+## --bots=N (ronda 1 con N bots rivales; F8 añade siete en una ronda interactiva).
 
 ## Ruta A (alta) y B (suelo) de la ficha, como puntos de paso en X/Z del mundo.
 const ROUTES := {
@@ -120,6 +121,7 @@ const CORNER_SPEED_MPS := 14.0
 
 var route_events: Dictionary = {}
 var route_finished: bool = false
+var director: BotDirector
 var _route: Array = []
 var _route_name: String = ""
 var _waypoint: int = 0
@@ -188,7 +190,59 @@ func _ready() -> void:
 		start_death_preview()
 	if "--strafe-preview" in args:
 		start_strafe_preview()
+	_start_bots_from_args(args)
 	runner.get_node("RunnerCamera/SpringArm3D/Camera3D").make_current()
+
+
+## Los CSG del greybox se construyen al primer fotograma: hornear antes deja fuera las rampas.
+func _start_bots_from_args(args: PackedStringArray) -> void:
+	var simulate: bool = false
+	var count: int = 0
+	for arg: String in args:
+		if arg.begins_with("--bots-sim="):
+			simulate = true
+			count = arg.get_slice("=", 1).to_int()
+		elif arg.begins_with("--bots="):
+			count = arg.get_slice("=", 1).to_int()
+	if count <= 0:
+		return
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	if simulate:
+		start_bot_simulation(count)
+		return
+	add_bots(count)
+	if clock.state == RoundManager.State.LOADING:
+		start_round(1)
+
+
+## Crea el director (y hornea la navegación) la primera vez; los bots se suman al reinicio.
+func add_bots(count: int) -> Array[Runner]:
+	if director == null:
+		director = BotDirector.new()
+		director.name = "BotDirector"
+		director.greybox_path = ^"../Greybox"
+		director.manager_path = ^"../RoundManager"
+		director.progress_path = ^"../RoundManager/RoundProgress"
+		director.portal_path = ^"../Portal"
+		director.player_path = ^"../Runner"
+		add_child(director)
+	return director.spawn_bots(count - director.bots.size())
+
+
+## Medición sin jugador: siete bots juegan `rounds` rondas; el Runner del jugador queda
+## aparcado en la zona franca sin control. Imprime SIM/SIM_SUMMARY y cierra el juego.
+func start_bot_simulation(rounds: int) -> BotSimulation:
+	add_bots(7)
+	var simulation := BotSimulation.new()
+	simulation.name = "BotSimulation"
+	add_child(simulation)
+	simulation.setup(self, rounds)
+	if "--bots-sim-quit" in OS.get_cmdline_user_args():
+		simulation.finished.connect(func(_summary: Dictionary) -> void: get_tree().quit())
+	start_round(1)
+	runner.controller = null
+	return simulation
 
 
 ## Ronda de prueba: compuertas por ronda, reloj, Purga, portal y cuota del dominio.
@@ -733,6 +787,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F9:
 		get_tree().change_scene_to_file("res://levels/_test/weapons_sandbox.tscn")
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F8:
+		add_bots(7)
+		start_round(1)
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F7:
 		start_round(clock.round_index % 3 + 1 if clock.state != RoundManager.State.LOADING else 1)
