@@ -45,6 +45,14 @@ func setup(shooter: Runner, heading: Vector3, locked: Runner = null) -> void:
 	_orient()
 
 
+## Runner que el misil persigue mientras la guía siga válida; null si vuela recto.
+func homing_target() -> Runner:
+	if _spent or _target == null:
+		return null
+	var target: Runner = _target.get_ref() as Runner
+	return target if _valid_target(target) else null
+
+
 func _physics_process(delta: float) -> void:
 	tick(delta)
 
