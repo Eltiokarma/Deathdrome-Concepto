@@ -159,15 +159,19 @@ func release_pickup(bot: Runner) -> void:
 			_claims.erase(key)
 
 
-## Regla anti-frustración: como máximo `ai.max_bots_targeting_player` contra el jugador.
+## Reparto de presión: como máximo `ai.max_bots_targeting_player` contra el jugador
+## (anti-frustración) y `ai.states.max_bots_per_target` contra cualquier otro. Sin este tope
+## todos persiguen al mismo rival y avanzan en caravana por un corredor.
 func may_target(bot: Runner, target: Runner) -> bool:
-	if target != player or player == null:
+	if target == null:
 		return true
 	var count: int = 0
 	for id: int in _targets:
 		if id != bot.get_instance_id() and _targets[id] == target.get_instance_id():
 			count += 1
-	return count < Balance.get_i("ai.max_bots_targeting_player")
+	var limit: String = "ai.max_bots_targeting_player" if target == player and (
+			player != null) else "ai.states.max_bots_per_target"
+	return count < Balance.get_i(limit)
 
 
 func set_target(bot: Runner, target: Runner) -> void:

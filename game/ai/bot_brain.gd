@@ -20,8 +20,18 @@ const STUCK_AFTER_S := 1.2
 const UNSTICK_S := 1.4
 const UNSTICK_DRIVE_S := 0.6
 ## Distancia de combate preferida: dentro del láser pero sin chocar contra el rival.
-const COMBAT_STANDOFF_M := 18.0
-const CLOSE_M := 6.0
+const COMBAT_STANDOFF_M := 25.0
+const CLOSE_M := 8.0
+## Por debajo de esta distancia el duelo se hace a baja velocidad.
+const DUEL_ROLL_M := 25.0
+const DUEL_SPEED_MPS := 6.0
+const AIM_JITTER_S := 0.4
+const AIM_STEER_GAIN := 5.0
+## Con el rival a la vista y más cerca que esto, apunta directo en vez de seguir la ruta: el
+## láser llega a 150 m pero su cono es de ±15°, y persiguiendo por la malla casi no disparaba.
+const AIM_RANGE_M := 60.0
+## Otro rival visible debe estar a menos de esta fracción de la distancia actual para cambiar.
+const SWITCH_TARGET_RATIO := 0.5
 ## Pie de la rampa del podio donde el bot se alinea antes de subir recto al portal.
 const PORTAL_LINEUP_M := 14.0
 const RAMP_ALIGN_M := 1.0
@@ -45,6 +55,8 @@ var _repath_left: float = 0.0
 var _think_left: float = 0.0
 var _held := InputFrame.new()
 var _reaction_left: float = 0.0
+var _reacted_to: int = 0
+var _aim_jitter_left: float = 0.0
 var _aim_offset: float = 0.0
 var _state_time: float = 0.0
 var _stuck_s: float = 0.0
@@ -101,6 +113,12 @@ func sample() -> InputFrame:
 func think(delta: float) -> InputFrame:
 	_state_time += delta
 	_reaction_left = maxf(0.0, _reaction_left - delta)
+	_aim_jitter_left -= delta
+	if _aim_jitter_left <= 0.0:
+		# El error de puntería tiembla: un desvío fijo mayor que el cono del láser (±15°)
+		# dejaba a los bots fáciles sin acertar nunca.
+		_aim_jitter_left = AIM_JITTER_S
+		_aim_offset = deg_to_rad(rng.randf_range(-1.0, 1.0) * profile("aim_error_deg"))
 	_repath_left -= delta
 	perception.update(delta, director.rivals_of(_runner))
 	_choose_state()
@@ -137,6 +155,7 @@ func _on_new_life() -> void:
 	_unstick_left = 0.0
 	_dodged.clear()
 	target = null
+	_reacted_to = 0
 	director.set_target(_runner, null)
 	director.release_pickup(_runner)
 	_pickup = null
@@ -200,9 +219,12 @@ func _priority_state() -> int:
 	return -1
 
 
+## COMBATIR se mantiene un momento tras perder la vista (otro Runner que cruza tapa el rayo):
+## sin esa histéresis el bot saltaba a CAZAR y volvía varias veces por segundo.
 func _combat_state() -> int:
 	_update_target()
-	if is_instance_valid(target) and perception.can_see(target):
+	if is_instance_valid(target) and (perception.can_see(target) or (state == State.COMBAT
+			and perception.memory_age(target) < Balance.get_f("ai.states.combat_grace_s"))):
 		return State.COMBAT
 	if is_instance_valid(target) and perception.remembers(target):
 		return State.HUNT
@@ -222,19 +244,41 @@ func _roam_state() -> int:
 	return State.LEAVE_HUB
 
 
+## Objetivo pegajoso: conserva al rival mientras lo recuerde y el director lo permita; solo
+## cambia si otro visible está a menos de la mitad de distancia. Recuperar al mismo rival no
+## reinicia el tiempo de reacción.
 func _update_target() -> void:
-	var best: Runner = perception.best_target()
-	if best != null and not director.may_target(_runner, best):
-		best = null
-		for rival: Runner in perception.visible_rivals():
-			if director.may_target(_runner, rival):
-				best = rival
-				break
-	if best != target:
-		target = best
-		director.set_target(_runner, target)
+	var best: Runner = _closest_allowed(perception.visible_rivals())
+	var keep: bool = is_instance_valid(target) and perception.remembers(target) and (
+			director.may_target(_runner, target)) and not target.health.in_safe_zone
+	if keep and best != null and best != target:
+		var current: float = _runner.global_position.distance_to(target.global_position)
+		var other: float = _runner.global_position.distance_to(best.global_position)
+		keep = other >= current * SWITCH_TARGET_RATIO
+	if keep:
+		return
+	if best == null:
+		var remembered: Runner = perception.best_target()
+		if remembered != null and director.may_target(_runner, remembered):
+			best = remembered
+	if best == target:
+		return
+	target = best
+	director.set_target(_runner, target)
+	if target != null and target.get_instance_id() != _reacted_to:
+		_reacted_to = target.get_instance_id()
 		_reaction_left = profile("reaction_s")
-		_aim_offset = deg_to_rad(rng.randf_range(-1.0, 1.0) * profile("aim_error_deg"))
+
+
+func _closest_allowed(rivals: Array[Runner]) -> Runner:
+	var best: Runner
+	var best_distance: float = INF
+	for rival: Runner in rivals:
+		var distance: float = _runner.global_position.distance_to(rival.global_position)
+		if distance < best_distance and director.may_target(_runner, rival):
+			best = rival
+			best_distance = distance
+	return best
 
 
 func _should_dodge(missile: Node3D) -> bool:
@@ -272,12 +316,18 @@ func _near(point: Vector3) -> bool:
 
 
 func _combat(frame: InputFrame) -> void:
-	var to_target: Vector3 = _flat(target.global_position - _runner.global_position)
+	# Sin línea de visión apunta a donde lo vio por última vez, no a su posición real.
+	var seen_at: Vector3 = target.global_position if perception.can_see(target) else (
+			perception.last_known(target))
+	if seen_at == Vector3.INF:
+		seen_at = target.global_position
+	var to_target: Vector3 = _flat(seen_at - _runner.global_position)
 	var distance: float = to_target.length()
 	var side: float = 1.0 if (_runner.get_instance_id() % 2) == 0 else -1.0
 	var aim: Vector3 = _runner.global_position + to_target.rotated(Vector3.UP, _aim_offset)
-	if distance > COMBAT_STANDOFF_M:
-		var destination: Vector3 = target.global_position
+	if distance > COMBAT_STANDOFF_M and not (distance < AIM_RANGE_M and perception.can_see(
+			target)):
+		var destination: Vector3 = seen_at
 		var facing_us: bool = _flat(-target.global_basis.z).normalized().dot(
 				-to_target.normalized()) > 0.7
 		if has_tactic("flank") and facing_us and distance < COMBAT_STANDOFF_M * 2.0:
@@ -285,11 +335,18 @@ func _combat(frame: InputFrame) -> void:
 					deg_to_rad(FLANK_DEG) * side)
 		_drive(frame, destination)
 	elif distance > CLOSE_M:
-		# A media distancia frena y gira sobre el blanco con el error de puntería del perfil.
+		# A media distancia apunta sin detenerse: un blanco quieto es fácil y frenar dejaba a
+		# los bots parados la mitad del tiempo. Solo frena si el giro necesario es grande.
 		var speed: float = _flat(_runner.velocity).length()
-		frame.steering = _steer_to(aim)
-		frame.throttle = 0.3 if absf(_angle_to(aim)) < 0.4 else 0.0
-		frame.brake = 0.6 if speed > CORNER_SPEED_MPS * 0.5 else 0.0
+		# Apuntar pide más volante que conducir: el rival se mueve de lado.
+		frame.steering = clampf(-_angle_to(aim) * AIM_STEER_GAIN, -1.0, 1.0)
+		if distance > DUEL_ROLL_M:
+			frame.throttle = 0.6 if absf(_angle_to(aim)) < 0.6 else 0.2
+		else:
+			# De cerca el rival sale del cono (±15°) más rápido de lo que se gira a toda
+			# velocidad: rodar despacio deja que el giro alcance y sigue sin ser blanco quieto.
+			frame.throttle = 0.25 if speed < DUEL_SPEED_MPS else 0.0
+			frame.brake = 0.6 if speed > DUEL_SPEED_MPS * 1.5 else 0.0
 	else:
 		# Pegado al rival el rayo nace dentro de su casco: se abre de costado para separarse.
 		frame.steering = _steer_to(_runner.global_position + to_target.rotated(Vector3.UP,

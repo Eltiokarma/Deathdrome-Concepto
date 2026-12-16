@@ -65,6 +65,13 @@ func remembers(rival: Runner) -> bool:
 			entry.age <= Balance.get_f("ai.memory_s"))
 
 
+## Segundos desde la última vez que lo vio u oyó (INF si no lo recuerda).
+func memory_age(rival: Runner) -> float:
+	if not remembers(rival):
+		return INF
+	return _memory[rival.get_instance_id()].age
+
+
 func last_known(rival: Runner) -> Vector3:
 	if not remembers(rival):
 		return Vector3.INF
