@@ -1,5 +1,25 @@
 # Relevo de trabajo — Codex / Claude
 
+## 2026-12-16 · Claude: bots menos torpes y video sin HUD del jugador
+
+**Rama:** `claude/epic-rubin-yyyhoc` (PR #15). Pedido de Karma tras ver el video: los bots iban en fila india por un corredor.
+
+**Medido antes (7 bots, 2 min):** 72 % del tiempo con dos o más bots a < 15 m, 58 % casi parados, disparo 7 % del tiempo y 2761 saltos COMBATIR/CAZAR. Causas:
+- Otro Runner que cruza tapa la vista; el bot saltaba a CAZAR y volvía, y cada vuelta reiniciaba el tiempo de reacción.
+- Todos podían perseguir al mismo rival: caravana.
+- El error de puntería era un desvío fijo por objetivo. Con ±18° (dificultad 1) y un cono de ±15°, podía no acertar nunca.
+- A más de 18 m perseguía por la ruta en vez de apuntar.
+
+**Cambios:** objetivo pegajoso, 0,75 s de gracia en COMBATIR, máximo dos bots por rival, temblor de puntería cada 0,4 s, apuntar directo a < 60 m con más volante, duelo a 6 m/s bajo 25 m, apuntar a la última posición conocida sin visión, soltar rivales en zona franca. `balance.json`: `ai.states.max_bots_per_target` y `combat_grace_s`.
+
+**Medido después:** 4–36 % en grupo (varía entre corridas), 10–29 % parados, ~150 transiciones. `--bots-sim=20`: 283 bajas (antes 224), 66 bots con cuota (antes 48), 65 escaparon (98,5 %).
+
+**Video:** `--bots-preview` oculta la ayuda y el HUD del jugador aparcado; el rótulo de la cámara lleva ronda y reloj.
+
+**Pendiente:** los bots aún pelean amontonados dentro de los corredores de 8 m cuando se cruzan entre sala y hub (19–32 % del tiempo en una de dos corridas medidas). Idea: salir del corredor antes de duelar o preferir rivales en la sala asignada. Sigue faltando playtest humano.
+
+---
+
 ## 2026-12-15 · Claude: siete bots rivales en el Penal Altiplano
 
 **Rama:** `claude/epic-rubin-yyyhoc`, desde `main` (`fa19d13`). Trabajo repartido en paralelo: percepción, navegación, capa F4 y video los hicieron subagentes en worktrees; contrato, cerebro, director y simulación, el hilo principal.

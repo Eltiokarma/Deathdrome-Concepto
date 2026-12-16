@@ -371,7 +371,7 @@ Objetivo: siete bots que completan rondas de forma creíble.
 `ESQUIVAR`, `RETIRADA`, `ESCAPAR`, `HUIR_PURGA`.
 
 **Criterios de aceptación**
-- [x] En 20 rondas de prueba, los bots que cumplen cuota escapan en ≥ 90 % de los casos. (2026-12-15: 48 de 48 con `--bots-sim=20`; ver relevo)
+- [x] En 20 rondas de prueba, los bots que cumplen cuota escapan en ≥ 90 % de los casos. (`--bots-sim=20`: 48 de 48 el 2026-12-15; 65 de 66 tras el ajuste de puntería del 2026-12-16; ver relevo)
 
 ### PUR-053 · Tácticas
 **Etiquetas:** `ai`  
