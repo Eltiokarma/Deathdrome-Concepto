@@ -27,3 +27,6 @@ func test_preview_follows_bots_without_player_control() -> void:
 		if sandbox.is_ancestor_of(ceiling):
 			assert_false(ceiling.visible, "Sin techos para ver a los bots")
 			break
+	assert_false(sandbox.get_node("UI/Status").visible, "Sin HUD del jugador aparcado")
+	assert_false(sandbox.get_node("UI/Help").visible, "Sin ayuda de teclas")
+	assert_eq(camera.clock, sandbox.get_node("RoundManager"), "El rótulo lleva el reloj")

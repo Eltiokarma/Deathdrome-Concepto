@@ -228,10 +228,14 @@ func _start_bots_from_args(args: PackedStringArray) -> void:
 func start_bots_preview() -> BotsPreviewCamera:
 	runner.controller = null
 	greybox.set_ceilings_visible(false)
+	# El HUD del jugador aparcado (área 0, cuota 0/2) no describe lo que se ve: solo el título.
+	$UI/Help.hide()
+	status.hide()
 	var camera := BotsPreviewCamera.new()
 	camera.name = "BotsPreviewCamera"
 	camera.fov = 65.0
 	camera.bots = director.bots
+	camera.clock = clock
 	add_child(camera)
 	camera.make_current()
 	return camera

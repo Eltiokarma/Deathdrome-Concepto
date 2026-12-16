@@ -10,6 +10,8 @@ const UP_M := 11.0
 const FOLLOW_RESPONSE := 3.0
 
 var bots: Array[Runner] = []
+## Reloj de la ronda para el rótulo (opcional).
+var clock: RoundManager
 var followed: Runner
 var _switch_left: float = 0.0
 var _label := Label.new()
@@ -19,7 +21,8 @@ func _ready() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	layer.add_child(_label)
-	_label.position = Vector2(16, 170)
+	# Ocupa el hueco de la ayuda de teclas, que el sandbox oculta en esta vista.
+	_label.position = Vector2(16, 54)
 	_label.add_theme_font_size_override("font_size", 22)
 	_label.modulate = Color(0.6, 0.95, 1.0)
 
@@ -38,7 +41,11 @@ func _physics_process(delta: float) -> void:
 	global_position = global_position.lerp(wanted, weight)
 	look_at(followed.global_position + Vector3.UP, Vector3.UP)
 	var brain: BotBrain = followed.controller as BotBrain
-	_label.text = "SIGUIENDO %s · %s · %s · %.0f PI" % [followed.name,
+	var time_text: String = ""
+	if clock != null:
+		var left: int = ceili(clock.seconds_left)
+		time_text = "R%d · %d:%02d · " % [clock.round_index, left / 60, left % 60]
+	_label.text = "%sSIGUIENDO %s · %s · %s · %.0f PI" % [time_text, followed.name,
 			String(followed.runner_id).to_upper(), brain.state_name() if brain != null else "—",
 			followed.health.current]
 
