@@ -1,5 +1,15 @@
 # Relevo de trabajo — Codex / Claude
 
+## 2026-12-16 · Claude: los bots ya no se pelean dentro de los corredores
+
+**Rama:** `claude/epic-rubin-yyyhoc` (PR #15). Karma vio 3–4 bots trabados en la boca del corredor junto al hub (R1 4:29 y 4:11).
+
+**Causa:** en un corredor de 8 m el duelo de cerca mete el costado y el bot choca con la pared (v = 0); el rival hace lo mismo y se encadenan.
+
+**Cambio:** `BotDirector.is_corridor()` y `room_center()`. En COMBATIR, si el bot está en un corredor, no duela: sigue a su sala y dispara solo si alguien cae en el cono del láser.
+
+**Medido en la escena exacta del video (60 s, 7 bots, muestras con 2+ bots a < 15 m):** corredor 173 → 5. El hub queda igual (126 → 111), pero solo en los primeros 10 s, que es la salida; después, cero.
+
 ## 2026-12-16 · Claude: bots menos torpes y video sin HUD del jugador
 
 **Rama:** `claude/epic-rubin-yyyhoc` (PR #15). Pedido de Karma tras ver el video: los bots iban en fila india por un corredor.

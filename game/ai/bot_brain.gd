@@ -325,7 +325,9 @@ func _combat(frame: InputFrame) -> void:
 	var distance: float = to_target.length()
 	var side: float = 1.0 if (_runner.get_instance_id() % 2) == 0 else -1.0
 	var aim: Vector3 = _runner.global_position + to_target.rotated(Vector3.UP, _aim_offset)
-	if distance > COMBAT_STANDOFF_M and not (distance < AIM_RANGE_M and perception.can_see(
+	if director.is_corridor(_runner.global_position):
+		_pass_through_corridor(frame)
+	elif distance > COMBAT_STANDOFF_M and not (distance < AIM_RANGE_M and perception.can_see(
 			target)):
 		var destination: Vector3 = seen_at
 		var facing_us: bool = _flat(-target.global_basis.z).normalized().dot(
@@ -357,6 +359,15 @@ func _combat(frame: InputFrame) -> void:
 	var aimed: Runner = _runner.laser.acquire_target()
 	frame.laser = aimed != null and perception.can_see(aimed)
 	_use_secondary(frame, distance)
+
+
+## En un corredor de 8 m no hay sitio para duelar: abrirse de costado estrellaba la moto
+## contra la pared y tres bots quedaban trabados en la boca del hub. Sigue hacia su sala (o
+## hacia donde iba) y dispara solo si alguien le cae en el cono del láser.
+func _pass_through_corridor(frame: InputFrame) -> void:
+	var room: int = director.room_of(_runner)
+	var destination: Vector3 = director.room_center(room) if room > 0 else goal
+	_drive(frame, destination)
 
 
 ## Sube al portal: la malla no cubre el podio, así que se alinea con la rampa más cercana

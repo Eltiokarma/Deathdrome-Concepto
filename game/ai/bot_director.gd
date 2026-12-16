@@ -122,6 +122,18 @@ func room_goal(gate: int) -> Vector3:
 	return navigation.closest_point(Vector3(point.x, 0.0, point.y))
 
 
+## Conexiones de 8 m entre el hub y cada sala: ahí no se duela (ver BotBrain._combat).
+func is_corridor(point: Vector3) -> bool:
+	var reach: float = Vector2(point.x, point.z).length()
+	return reach > greybox.hub_radius and reach < greybox.corridor_end
+
+
+## Punto fijo dentro de una sala (sin el azar de room_goal), ajustado a la malla.
+func room_center(gate: int) -> Vector3:
+	var point: Vector2 = greybox.room_point(0.0, ROOM_GOAL_DEPTH_M, gate)
+	return navigation.closest_point(Vector3(point.x, 0.0, point.y))
+
+
 func area_at(point: Vector3) -> int:
 	return greybox.area_at(point, 0.0)
 
