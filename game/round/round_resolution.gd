@@ -1,6 +1,6 @@
 class_name RoundResolution
 extends Node
-## Final opcional de ronda: todos escaparon o quedaron sin reaparicion durante la Purga.
+## Final opcional de ronda: todos escaparon o quedaron sin reaparicion (Purga o sin vidas).
 ## No usa el grupo runners: el portal retira de ese grupo a quienes estan ascendiendo.
 
 @export var manager_path: NodePath
@@ -30,7 +30,7 @@ func counts() -> Dictionary:
 		result.participants += 1
 		if has_escaped(runner):
 			result.escaped += 1
-		elif _purging and runner.health.destroyed:
+		elif runner.health.destroyed and (_purging or progress.is_eliminated(runner)):
 			result.destroyed += 1
 		else:
 			result.pending += 1

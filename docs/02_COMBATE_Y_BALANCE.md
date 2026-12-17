@@ -187,6 +187,7 @@ Los pickups de arma reaparecen a los **10 s** de ser recogidos (antes 20).
 4. Reaparición: **4 s** desde la muerte (6 s con mercy kill), en el Área 0, eyectado del portal.
 5. **Escudo de aparición:** 3 s de invulnerabilidad; se cancela si disparas.
 6. Reapareces con integridad completa, barrera llena y **slots vacíos**.
+7. **Vidas contadas (2026-12-17):** 3 por ronda (`round.lives_per_round`). Sin vidas no reapareces hasta la ronda siguiente, que empieza con todos en pie y las vidas completas. El HUD y la cámara de grabación muestran `VIDAS n`; `--bots-sim` cuenta `bots_eliminated`.
 
 ## 10. Ronda
 

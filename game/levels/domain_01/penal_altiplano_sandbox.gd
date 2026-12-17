@@ -500,8 +500,8 @@ func _process(_delta: float) -> void:
 		if clock.state == RoundManager.State.PURGE:
 			text += "   |   FRENTE A %.0f m DEL HUB" % purge.front_along()
 	if clock.state != RoundManager.State.LOADING:
-		text += "\nCUOTA %d / %d   |   PUNTAJE %d" % [progress.kills_for(runner), clock.quota,
-				score.points_for(runner)]
+		text += "\nCUOTA %d / %d   |   VIDAS %d   |   PUNTAJE %d" % [progress.kills_for(runner),
+				clock.quota, progress.lives_left(runner), score.points_for(runner)]
 		text += "   |   PORTAL ABIERTO" if portal.eligible(runner) else ""
 	var slots: Array[String] = []
 	for index: int in range(runner.inventory.capacity()):

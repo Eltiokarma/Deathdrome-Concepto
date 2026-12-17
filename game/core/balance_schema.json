@@ -7,6 +7,7 @@
     "round.quota_formula": "string",
     "round.quota_base": "number",
     "round.quota_max": "number",
+    "round.lives_per_round": "number",
     "round.open_areas_by_round": "array",
     "round.hub_safe_mode": "string",
     "round.hub_safe_round_start_s": "number",

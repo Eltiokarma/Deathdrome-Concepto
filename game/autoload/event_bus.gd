@@ -9,6 +9,9 @@ signal purge_started()
 signal purge_closed()
 signal quota_progress_changed(runner: Runner, kills: int, quota: int)
 signal quota_reached(runner: Runner)
+## Vidas contadas por ronda (`round.lives_per_round`); con 0 el Runner queda fuera.
+signal lives_changed(runner: Runner, lives_left: int)
+signal runner_eliminated(runner: Runner)
 signal runner_escaped(runner: Runner, time_left: float)
 signal round_ended(result: Dictionary)
 

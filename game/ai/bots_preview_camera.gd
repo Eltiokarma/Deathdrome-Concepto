@@ -320,12 +320,16 @@ func _ray(from: Vector3, to: Vector3) -> Dictionary:
 func _update_label() -> void:
 	var brain: BotBrain = followed.controller as BotBrain
 	var time_text: String = ""
+	var lives_text: String = ""
 	if clock != null:
 		var left: int = ceili(clock.seconds_left)
 		time_text = "R%d · %d:%02d · " % [clock.round_index, left / 60, left % 60]
-	_label.text = "%sSIGUIENDO %s · %s · %s · %.0f PI" % [time_text, followed.name,
+		var progress: RoundProgress = clock.get_node_or_null("RoundProgress") as RoundProgress
+		if progress != null:
+			lives_text = " · VIDAS %d" % progress.lives_left(followed)
+	_label.text = "%sSIGUIENDO %s · %s · %s · %.0f PI%s" % [time_text, followed.name,
 			String(followed.runner_id).to_upper(), brain.state_name() if brain != null else "—",
-			followed.health.current]
+			followed.health.current, lives_text]
 
 
 func _valid(bot: Runner) -> bool:

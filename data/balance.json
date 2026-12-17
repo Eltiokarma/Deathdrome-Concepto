@@ -11,6 +11,7 @@
     "quota_formula": "min(base + floor((domain - 1) / 2) + (round - 1), max)",
     "quota_base": 2,
     "quota_max": 7,
+    "lives_per_round": 3,
     "open_areas_by_round": [[1, 2], [1, 2, 3], [1, 2, 3, 4]],
     "hub_safe_mode": "always",
     "hub_safe_round_start_s": 10,

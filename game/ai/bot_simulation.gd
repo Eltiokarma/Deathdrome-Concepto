@@ -30,6 +30,9 @@ func setup(sandbox: Node, total: int) -> void:
 		if runner.controller is BotBrain:
 			_current.escaped += 1)
 	EventBus.runner_destroyed.connect(_on_destroyed)
+	EventBus.runner_eliminated.connect(func(runner: Runner) -> void:
+		if not _current.is_empty() and runner.controller is BotBrain:
+			_current.eliminated += 1)
 
 
 func _on_destroyed(victim: Runner, killer: Runner, _weapon: StringName) -> void:
@@ -49,7 +52,7 @@ func _on_state(state: int) -> void:
 	if state == RoundManager.State.PLAYING:
 		_current = {"round": rounds.size() + 1, "index": _clock.round_index,
 				"quota_needed": _clock.quota, "quota": 0, "escaped": 0, "kills": 0,
-				"deaths": 0, "quota_at": [], "lost_with_quota": []}
+				"deaths": 0, "eliminated": 0, "quota_at": [], "lost_with_quota": []}
 		_with_quota.clear()
 	elif state == RoundManager.State.RESULTS and not _current.is_empty():
 		rounds.append(_current)
@@ -67,9 +70,12 @@ func summary() -> Dictionary:
 	var quota: int = 0
 	var escaped: int = 0
 	var kills: int = 0
+	var eliminated: int = 0
 	for entry: Dictionary in rounds:
 		quota += entry.quota
 		escaped += entry.escaped
 		kills += entry.kills
+		eliminated += entry.eliminated
 	return {"rounds": rounds.size(), "bots_with_quota": quota, "bots_escaped": escaped,
-			"escape_rate": float(escaped) / maxf(1.0, quota), "bot_kills": kills}
+			"escape_rate": float(escaped) / maxf(1.0, quota), "bot_kills": kills,
+			"bots_eliminated": eliminated}

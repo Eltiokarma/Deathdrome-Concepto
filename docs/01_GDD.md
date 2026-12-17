@@ -63,6 +63,8 @@ Créditos de vida: empiezas con 3. Morir no cuesta créditos (reapareces); **fal
 
 > **Por qué no cuesta morir:** en el original morir te sacaba de la acción y la cuota era el verdadero objetivo. Cobrar por morir castiga al jugador agresivo, que es el que queremos. El costo de morir es **tiempo** (reaparición + volver a armarte).
 
+> **Revisión 2026-12-17 · vidas contadas por ronda:** cada participante (bots y jugador) tiene **3 vidas por ronda** (`round.lives_per_round`). Cada muerte gasta una; con 0 queda fuera hasta la ronda siguiente y cuenta como resuelto para el cierre (como quien muere en la Purga). Los créditos de campaña no cambian. Motivo: con armas más fuertes y más pickups, morir debía volver a pesar sin quitar la reaparición.
+
 ### 3.3 Flujo de pantallas
 
 ```
