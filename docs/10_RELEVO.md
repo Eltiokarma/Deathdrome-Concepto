@@ -1,5 +1,19 @@
 # Relevo de trabajo — Codex / Claude
 
+## 2026-12-17 (cierre, 3) · Claude: bots que usan más armas
+
+Karma eligió que los bots usen más armas en vez de bajar la integridad.
+
+**Cambios:** se desvían por un arma también con slots libres (≤ 25 m; desarmados ≤ 60 m) y lanzan el misil recto a menos de 25 m si el rival está de frente (±6°).
+
+**Medido (`--bots-sim=6`, contra la tanda anterior):**
+- bajas: 45 → 61;
+- bots con cuota: 5 → 11, y escaparon todos;
+- secundarias disparadas: 16–41 → 33–62 por ronda;
+- las secundarias ya ponen más daño que el láser.
+
+La cuota 4 de la ronda 3 sigue sin cumplirse; ahí lo que falta es tiempo o encuentros, no daño.
+
 ## 2026-12-17 (cierre, 2) · Claude: secundarias más fuertes y de dónde sale el daño
 
 Karma eligió subir el daño de las armas, no bajar la cuota. Misil 70 → 100, onda 80 → 25 → 110 → 35 y torre 70 → 25 → 110 → 40: dos impactos matan a 200 PI.
