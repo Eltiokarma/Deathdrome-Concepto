@@ -344,3 +344,23 @@ func test_domain_one_offers_missile_and_shockwave_pickups() -> void:
 			weapons[pickup.weapon_id] = int(weapons.get(pickup.weapon_id, 0)) + 1
 	assert_gt(int(weapons.get(&"missile", 0)), 0, "Hay misiles")
 	assert_gt(int(weapons.get(&"shockwave", 0)), 0, "La onda llega ya en el Dominio 1")
+
+
+func test_every_pickup_rests_on_open_floor() -> void:
+	var space: PhysicsDirectSpaceState3D = greybox.get_world_3d().direct_space_state
+	var probe := PhysicsShapeQueryParameters3D.new()
+	var ball := SphereShape3D.new()
+	ball.radius = 1.0
+	probe.shape = ball
+	probe.collision_mask = 1
+	var pickups: Array[Node] = get_tree().get_nodes_in_group(&"pickups")
+	for pickup: Pickup in pickups:
+		var spot: Vector3 = pickup.global_position
+		var ground: float = _ground_at(spot, spot.y + 0.5)
+		assert_almost_eq(ground, spot.y, 0.3, "%s sobre su piso" % pickup.name)
+		probe.transform = Transform3D(Basis(), spot + Vector3.UP * 1.3)
+		assert_true(space.intersect_shape(probe, 1).is_empty(), "%s lejos de muros" % pickup.name)
+		for other: Pickup in pickups:
+			if other != pickup:
+				assert_gt(spot.distance_to(other.global_position), 8.0,
+						"%s separado de %s" % [pickup.name, other.name])
