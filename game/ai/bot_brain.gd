@@ -12,6 +12,9 @@ enum State { LEAVE_HUB, SEEK_WEAPONS, COMBAT, HUNT, DODGE, RETREAT, ESCAPE, FLEE
 const STATE_NAMES := ["SALIR_HUB", "BUSCAR_ARMAS", "COMBATIR", "CAZAR", "ESQUIVAR",
 		"RETIRADA", "ESCAPAR", "HUIR_PURGA"]
 const ARRIVE_M := 3.0
+## Esquinas de la ruta: se dan por pasadas más cerca que el margen de la malla (radio 2 m).
+## Con 3 m el bot cortaba cada esquina 1 m de más y raspaba rampas y pilares.
+const WAYPOINT_M := 1.5
 const REPATH_S := 1.0
 const CORNER_LOOKAHEAD_M := 10.0
 const CORNER_SPEED_MPS := 11.0
@@ -622,7 +625,8 @@ func _drive(frame: InputFrame, destination: Vector3) -> void:
 	var waypoint: Vector3 = destination
 	while _path_index < _path.size():
 		waypoint = _path[_path_index]
-		if _flat(waypoint - _runner.global_position).length() > ARRIVE_M:
+		var last: bool = _path_index == _path.size() - 1
+		if _flat(waypoint - _runner.global_position).length() > (ARRIVE_M if last else WAYPOINT_M):
 			break
 		_path_index += 1
 	if _path_index >= _path.size():
