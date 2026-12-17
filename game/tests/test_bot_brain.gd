@@ -197,6 +197,32 @@ func test_bot_switches_to_shockwave_when_rival_is_close() -> void:
 	assert_true(frame.secondary, "Y la dispara")
 
 
+
+func test_bot_uses_decoy_against_incoming_missile_and_kit_when_hurt() -> void:
+	var bots: Array[Runner] = sandbox.add_bots(2)
+	var bot: Runner = bots[0]
+	var brain: BotBrain = bot.controller
+	bot.inventory.add(&"missile")
+	bot.inventory.add(&"decoy")
+	bot.inventory.add(&"repair_kit")
+	var frame := InputFrame.new()
+	brain._use_defense(frame)
+	assert_false(frame.secondary, "Sano y sin amenaza, no gasta defensas")
+	assert_eq(frame.cycle_secondary, 0)
+	bot.health.current = bot.health.maximum * 0.4
+	brain._use_defense(frame)
+	assert_eq(frame.cycle_secondary, 1, "Busca el kit")
+	bot.inventory.selected = 2
+	frame = InputFrame.new()
+	brain._use_defense(frame)
+	assert_true(frame.secondary, "Y lo usa")
+	bots[1].missile_lock.target = bot
+	bots[1].missile_lock.progress = 1.0
+	bot.inventory.selected = 1
+	frame = InputFrame.new()
+	brain._use_defense(frame)
+	assert_true(frame.secondary, "Con una fijación encima, primero el señuelo")
+
 func test_bot_turns_around_in_place_without_throttle() -> void:
 	var bot: Runner = sandbox.add_bots(1)[0]
 	var brain: BotBrain = bot.controller

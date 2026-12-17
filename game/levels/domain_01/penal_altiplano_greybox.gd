@@ -709,11 +709,16 @@ func _build_spawns() -> void:
 		index += 1
 
 
-## Arma de un pickup de reserva: los M pares dan onda de choque si ya está desbloqueada
-## en el Dominio 1 (`weapons.shockwave.unlock_domain`); el resto, misil.
-static func reserve_weapon(id: String) -> StringName:
-	var shockwave_open: bool = Balance.get_i("weapons.shockwave.unlock_domain") <= 1
-	if shockwave_open and id.begins_with("M") and id.substr(1).to_int() % 2 == 0:
+## Carga de un pickup de reserva Mn: n impar da misil; n = 2 (mód 4), onda de choque si ya
+## está desbloqueada en el Dominio 1; n = 0 (mód 4), una defensa que rota con n y la sala:
+## las salas 1 y 2 (abiertas en la ronda 1) ya reúnen las cuatro.
+static func reserve_weapon(id: String, room: int = 1) -> StringName:
+	var number: int = id.substr(1).to_int() if id.begins_with("M") else 1
+	if number % 2 == 1:
+		return &"missile"
+	if number % 4 == 0:
+		return DefenseKit.IDS[(number / 4 - 1 + 2 * (room - 1)) % DefenseKit.IDS.size()]
+	if Balance.get_i("weapons.shockwave.unlock_domain") <= 1:
 		return &"shockwave"
 	return &"missile"
 
@@ -730,19 +735,19 @@ func _build_reserves() -> void:
 				var source: Vector3 = table[id]
 				var flat: Vector2 = room_point(source.x, source.z, gate)
 				var prefix: String = "" if gate == 1 else "S%d-" % gate
-				entries.append([prefix + id, Vector3(flat.x, source.y, flat.y)])
+				entries.append([prefix + id, Vector3(flat.x, source.y, flat.y), gate])
 	else:
 		for id: String in RESERVES:
 			var source: Vector3 = RESERVES[id]
 			var flat: Vector2 = map_point(Vector2(source.x, source.z))
-			entries.append([id, Vector3(flat.x, source.y, flat.y)])
+			entries.append([id, Vector3(flat.x, source.y, flat.y), 1])
 	for entry: Array in entries:
 		var id: String = entry[0].get_slice("-", entry[0].get_slice_count("-") - 1)
 		if not id.begins_with("T"):
 			var pickup: Pickup = PICKUP_SCENE.instantiate()
 			pickup.name = entry[0]
 			pickup.kind = &"health_orb" if id.begins_with("H") else &"weapon"
-			pickup.weapon_id = reserve_weapon(id)
+			pickup.weapon_id = reserve_weapon(id, entry[2])
 			pickup.position = entry[1]
 			pickup.add_to_group(&"design_reserve")
 			reserves.add_child(pickup)

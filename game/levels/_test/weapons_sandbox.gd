@@ -80,7 +80,10 @@ func _physics_process(delta: float) -> void:
 		if _time >= 9.0 and not preview_events.has("jump"):
 			targets[3].input_frame.jump = true
 			preview_events["jump"] = true
-		if _time >= 9.45 and not preview_events.has("jump_wave"):
+		# La onda carga antes de estallar: se dispara antes para que estalle a 9.45 s, en el
+		# ápice del salto.
+		var fire_at: float = 9.45 - Balance.get_f("weapons.shockwave.charge_s")
+		if _time >= fire_at and not preview_events.has("jump_wave"):
 			runner.input_frame.secondary = true
 			preview_events["jump_wave"] = true
 	elif _time < 16.0:

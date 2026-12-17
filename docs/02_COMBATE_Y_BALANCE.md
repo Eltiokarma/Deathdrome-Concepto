@@ -121,7 +121,7 @@ Tres slots. Cada pickup llena un slot libre (se pueden repetir). Con los 3 lleno
 | Arma | Dominio | Daño | Efecto | Detalle |
 |---|---|---|---|---|
 | **Misil rastreador** | 1 | 70 PI directo (antes 40) | Sin daño radial | Fijación base de 0.6 s, modificada por la estadística de armas del Runner, en cono de ±20° hasta 175 m. Sin fijación sale recto. Velocidad 60 m/s, giro máximo 90°/s, vida 6 s. El HUD del Dominio 1 muestra el progreso y avisa al blanco desde que empieza la fijación. La eficacia de giros y saltos para esquivarlo requiere playtest |
-| **Onda de choque** | 1 (antes 2; adelantada el 2026-12-17) | 80 PI en el centro → 25 PI en el borde (antes 50 → 15) | Detona torres en el radio | Radio 10 m, altura 1.6 m, requiere línea de visión, no te daña |
+| **Onda de choque** | 1 (antes 2; adelantada el 2026-12-17); carga 0,5 s antes de estallar | 80 PI en el centro → 25 PI en el borde (antes 50 → 15) | Detona torres en el radio | Radio 10 m, altura 1.6 m, requiere línea de visión, no te daña |
 | **Embestida** | 3 | 60 PI + empuje | — | Fijación de 0.3 s a ≤ 25 m. Impulso de 1.0 s a ×2.2 de tu velocidad máxima, con dirección asistida. Si fallas, quedas lento 1.5 s. Te hace 5 PI |
 | **Drenador** | 4 | 30 PI en 5 s (6 PI/s) | Vacía tu barrera y bloquea su regeneración 5 s | Proyectil de 40 m/s, alcance 50 m |
 | **Látigo iónico** | 6 | 20 PI | Aturde 1.5 s: sin dirección ni disparo, conserva el impulso | Rayo instantáneo de 15 m. Tras un aturdimiento, el blanco es inmune al aturdimiento 3 s |
@@ -149,10 +149,32 @@ Combinaciones de referencia contra 200 PI (2026-12-17):
 | **Orbe de salud** | 1 | +35 PI (sin pasar el máximo) | 25 s |
 | **Crédito de vida** | 1 | +1 crédito (máx. 9). Uno por Dominio, en zona de llave | No reaparece en la ronda |
 | **Llave** (roja / verde / azul) | 2 | Abre las puertas de su color en esa ronda | No reaparece en la ronda |
-| **Coraza** | 5 | Invulnerable 5 s, inmune a estados | 45 s |
 | **Camuflaje** | 7 | Invisible 6 s (destello a < 10 m); nadie te puede fijar; se rompe al disparar | 45 s |
 
 Los pickups de arma reaparecen a los **10 s** de ser recogidos (antes 20).
+
+## 6b. Defensas (2026-12-17)
+
+Ocupan un slot de secundaria, como las armas, y se usan con el mismo botón (K / clic derecho); no rompen el escudo de aparición ni el camuflaje. Datos en `defenses.*`.
+
+| Defensa | Efecto | Contra qué sirve |
+|---|---|---|
+| **Escudo** | 4 s que absorben láser y misil. La onda lo rompe y pega igual | Misil y láser |
+| **Kit de reparación** | Cura 60 PI repartidos en 2 s, sin pasar del máximo | Desgaste |
+| **Señuelo** | Bengala 6 m detrás, 3 s: los misiles que te persiguen van a ella y revientan; quien te estaba fijando empieza de cero | Misil fijado |
+| **Coraza** | 3 s inmune a todo daño no letal (antes ítem del Dominio 5, 5 s) | Todo menos Purga |
+
+Reparto en el Dominio 1: en cada sala, de cada cuatro pickups M, dos son misil, uno onda y uno defensa (`PenalAltiplanoGreybox.reserve_weapon`). Las salas 1 y 2, abiertas en la ronda 1, ya reúnen las cuatro defensas.
+
+### Triángulo misil > onda > escudo > misil
+
+- **Escudo > misil:** el escudo absorbe el misil (y el láser).
+- **Onda > escudo:** la onda rompe el escudo y hace su daño completo.
+- **Misil > onda:** la onda carga **0,5 s** antes de estallar (`weapons.shockwave.charge_s`); un misil que te alcance mientras carga la cancela y la carga se pierde.
+
+Los bots usan señuelo, escudo o coraza (en ese orden) ante un misil encima o una fijación de más de la mitad; el kit, por debajo de la mitad de integridad; y coraza o escudo por debajo del 30 % con el rival a menos de 30 m. `--bots-sim` cuenta defensas usadas, escudos rotos y ondas canceladas.
+
+Pendiente de decidir: elementos (fuego / hielo / descarga) y ataque / defensa / movilidad, que necesitan armas y poderes nuevos.
 
 ## 7. Torre de fusión
 

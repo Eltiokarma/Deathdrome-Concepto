@@ -30,6 +30,15 @@ func setup(sandbox: Node, total: int) -> void:
 		if runner.controller is BotBrain:
 			_current.escaped += 1)
 	EventBus.runner_destroyed.connect(_on_destroyed)
+	EventBus.defense_used.connect(func(_runner: Runner, id: StringName) -> void:
+		if not _current.is_empty():
+			_current.defenses[id] = int(_current.defenses.get(id, 0)) + 1)
+	EventBus.shield_broken.connect(func(_runner: Runner) -> void:
+		if not _current.is_empty():
+			_current.shields_broken += 1)
+	EventBus.shockwave_canceled.connect(func(_runner: Runner) -> void:
+		if not _current.is_empty():
+			_current.waves_canceled += 1)
 	EventBus.runner_eliminated.connect(func(runner: Runner) -> void:
 		if not _current.is_empty() and runner.controller is BotBrain:
 			_current.eliminated += 1)
@@ -52,7 +61,8 @@ func _on_state(state: int) -> void:
 	if state == RoundManager.State.PLAYING:
 		_current = {"round": rounds.size() + 1, "index": _clock.round_index,
 				"quota_needed": _clock.quota, "quota": 0, "escaped": 0, "kills": 0,
-				"deaths": 0, "eliminated": 0, "quota_at": [], "lost_with_quota": []}
+				"deaths": 0, "eliminated": 0, "defenses": {},
+				"shields_broken": 0, "waves_canceled": 0, "quota_at": [], "lost_with_quota": []}
 		_with_quota.clear()
 	elif state == RoundManager.State.RESULTS and not _current.is_empty():
 		rounds.append(_current)

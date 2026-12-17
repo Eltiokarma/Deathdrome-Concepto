@@ -137,7 +137,8 @@
       "damage_edge": 25,
       "radius_m": 10,
       "height_m": 1.6,
-      "requires_los": true
+      "requires_los": true,
+      "charge_s": 0.5
     },
     "ram": {
       "unlock_domain": 3,
@@ -176,8 +177,13 @@
     "health_orb": { "unlock_domain": 1, "heal": 35, "respawn_s": 25 },
     "life_credit": { "unlock_domain": 1, "amount": 1, "respawn": false },
     "key": { "unlock_domain": 2, "colors": ["red", "green", "blue"], "respawn": false },
-    "armor_shell": { "unlock_domain": 5, "duration_s": 5, "status_immune": true, "respawn_s": 45 },
     "cloak": { "unlock_domain": 7, "duration_s": 6, "reveal_distance_m": 10, "breaks_on_fire": true, "respawn_s": 45 }
+  },
+  "defenses": {
+    "shield": { "unlock_domain": 1, "duration_s": 4, "blocks_laser": true, "blocks_missile": true, "broken_by_shockwave": true },
+    "repair_kit": { "unlock_domain": 1, "heal": 60, "duration_s": 2 },
+    "decoy": { "unlock_domain": 1, "lifetime_s": 3, "drop_back_m": 6 },
+    "armor_shell": { "unlock_domain": 1, "duration_s": 3, "status_immune": true }
   },
   "hazards": {
     "fusion_tower": {

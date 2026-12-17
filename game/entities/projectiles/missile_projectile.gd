@@ -5,6 +5,8 @@ extends Node3D
 
 const BODY_LENGTH_M := 0.9
 const BODY_RADIUS_M := 0.13
+## Al llegar a esta distancia de un señuelo, el misil revienta en él sin dañar a nadie.
+const DECOY_BURST_M := 1.5
 
 var direction: Vector3 = Vector3.FORWARD
 var remaining: float = 0.0
@@ -13,6 +15,7 @@ var _shooter_life: int = -1
 var _target: WeakRef
 var _target_life: int = -1
 var _spent: bool = false
+var _decoy: WeakRef
 
 
 func _ready() -> void:
@@ -53,6 +56,12 @@ func homing_target() -> Runner:
 	return target if _valid_target(target) else null
 
 
+## Señuelo: deja de perseguir a su blanco y va a la bengala.
+func divert(flare: Node3D) -> void:
+	_target = null
+	_decoy = weakref(flare)
+
+
 func _physics_process(delta: float) -> void:
 	tick(delta)
 
@@ -85,16 +94,23 @@ func tick(delta: float) -> void:
 		return
 	global_position = endpoint
 	_orient()
-	if remaining <= 0.0:
+	var decoy: Node3D = _live_decoy()
+	if remaining <= 0.0 or (decoy != null
+			and global_position.distance_to(decoy.global_position) < DECOY_BURST_M):
 		_finish()
 
 
 func _steer(delta: float) -> void:
-	var target: Runner = _target.get_ref() as Runner if _target != null else null
-	if not _valid_target(target):
-		_target = null
-		return
-	var aim: Vector3 = (target.get_node("CollisionShape3D") as CollisionShape3D).global_position
+	var aim: Vector3
+	var decoy: Node3D = _live_decoy()
+	if decoy != null:
+		aim = decoy.global_position
+	else:
+		var target: Runner = _target.get_ref() as Runner if _target != null else null
+		if not _valid_target(target):
+			_target = null
+			return
+		aim = (target.get_node("CollisionShape3D") as CollisionShape3D).global_position
 	var wanted: Vector3 = (aim - global_position).normalized()
 	if wanted.is_zero_approx():
 		return
@@ -106,6 +122,11 @@ func _steer(delta: float) -> void:
 		axis = direction.cross(Vector3.UP if absf(direction.y) < 0.99 else Vector3.RIGHT)
 	var maximum: float = deg_to_rad(Balance.get_f("weapons.missile.turn_rate_deg_s")) * delta
 	direction = direction.rotated(axis.normalized(), minf(angle, maximum)).normalized()
+
+
+func _live_decoy() -> Node3D:
+	var decoy: Node3D = _decoy.get_ref() as Node3D if _decoy != null else null
+	return decoy if is_instance_valid(decoy) and decoy.is_inside_tree() else null
 
 
 func _valid_target(target: Runner) -> bool:

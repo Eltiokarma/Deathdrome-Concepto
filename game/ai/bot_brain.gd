@@ -63,6 +63,11 @@ const BARRIER_COOLDOWN_S := 6.0
 const BARRIER_PARALLEL_DOT := 0.7
 ## Desarmado, se desvía por un arma a menos de esto si el rival no está más cerca.
 const WEAPON_DETOUR_M := 45.0
+## Defensas: kit por debajo de la mitad; coraza/escudo desesperados, con el rival a la vista
+## y a menos de DEFENSE_CLOSE_M.
+const DEFENSE_REPAIR_FRAC := 0.5
+const DEFENSE_DESPERATE_FRAC := 0.3
+const DEFENSE_CLOSE_M := 30.0
 
 var director: BotDirector
 var difficulty: int = 1
@@ -171,9 +176,52 @@ func think(delta: float) -> InputFrame:
 				_drive(frame, goal)
 			_fire_if_blocked(frame)
 	_use_barrier(frame, delta)
+	_use_defense(frame)
 	_air_moves(frame, delta)
 	_unstick(frame, delta)
 	return frame
+
+
+## Defensas del inventario: señuelo o escudo ante un misil (o una fijación) encima; kit de
+## reparación con la integridad a la mitad; coraza si está muy tocado con un rival cerca.
+## Ciclar hasta la defensa y usarla manda sobre el disparo de la secundaria.
+func _use_defense(frame: InputFrame) -> void:
+	var wanted: StringName = _wanted_defense()
+	if wanted == &"" or _runner.secondary.cooldown_left > 0.0 or _runner.secondary.is_charging():
+		return
+	frame.secondary = _runner.inventory.selected_weapon() == wanted
+	frame.cycle_secondary = 0 if frame.secondary else 1
+
+
+func _wanted_defense() -> StringName:
+	var slots: Array[StringName] = _runner.inventory.slots
+	var health: HealthComponent = _runner.health
+	if slots.is_empty() or health.shield_s > 0.0 or health.armor_s > 0.0:
+		return &""
+	var threatened: bool = perception.incoming_missile() != null or _being_locked()
+	var integrity: float = health.current / health.maximum
+	var close: bool = is_instance_valid(target) and perception.can_see(target) and (
+			_runner.global_position.distance_to(target.global_position) < DEFENSE_CLOSE_M)
+	var order: Array[StringName] = []
+	if threatened:
+		order.append_array([&"decoy", &"shield", &"armor_shell"])
+	if integrity < DEFENSE_REPAIR_FRAC and health.heal_left <= 0.0:
+		order.append(&"repair_kit")
+	if close and integrity < DEFENSE_DESPERATE_FRAC:
+		order.append_array([&"armor_shell", &"shield"])
+	for id: StringName in order:
+		if id in slots:
+			return id
+	return &""
+
+
+## Desde zona franca nadie mantiene una fijación (MissileLock la reinicia): basta el grupo.
+func _being_locked() -> bool:
+	for rival: Runner in _runner.get_tree().get_nodes_in_group(&"runners"):
+		if rival != _runner and rival.missile_lock.target == _runner and (
+				rival.missile_lock.progress >= 0.5):
+			return true
+	return false
 
 
 
