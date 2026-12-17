@@ -38,6 +38,11 @@ const RAMP_ALIGN_M := 1.0
 const FLANK_DEG := 60.0
 const SHOCKWAVE_USE_M := 8.0
 const DODGE_S := 1.0
+## Giro mayor que esto (rad): gira en el sitio.
+const PIVOT_ANGLE := 1.2
+## Barrido del casco (1,2 × 0,5 × 2,4 m) por delante al apuntar en combate.
+const HULL_PROBE_M := 1.5
+const HULL_PROBE_S := 0.4
 ## Táctica "air_attack": en combate a media distancia salta y planea disparando desde arriba
 ## (el láser apunta en 3D). Cada intento consume el enfriamiento aunque la tirada falle.
 const AIR_ATTACK_MIN_M := 12.0
@@ -77,6 +82,7 @@ var _aim_jitter_left: float = 0.0
 var _aim_offset: float = 0.0
 var _state_time: float = 0.0
 var _air_cooldown: float = 0.0
+var _hull_probe := BoxShape3D.new()
 var _barrier_left: float = 0.0
 var _barrier_cooldown: float = 0.0
 var _stuck_s: float = 0.0
@@ -92,6 +98,7 @@ var _clock: float = 0.0
 func _ready() -> void:
 	_runner = get_parent() as Runner
 	perception = BotPerception.new(_runner)
+	_hull_probe.size = Vector3(1.2, 0.5, 2.4)
 
 
 func profile(key: String) -> float:
@@ -164,6 +171,27 @@ func think(delta: float) -> InputFrame:
 	_air_moves(frame, delta)
 	_unstick(frame, delta)
 	return frame
+
+
+
+## Apuntando, la moto va hacia donde mira, no por la ruta: si el casco chocaría con algo
+## (muro, deflector, otro Runner, barrera) en HULL_PROBE_S, frena y termina de girar quieta.
+func _hold_if_blocked(frame: InputFrame) -> void:
+	if frame.throttle <= 0.0 or not _runner.is_on_floor():
+		return
+	var speed: float = _flat(_runner.velocity).length()
+	var forward: Vector3 = _flat(-_runner.global_basis.z).normalized()
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = _hull_probe
+	query.transform = Transform3D(_runner.global_basis, _runner.global_position + Vector3.UP * 0.6)
+	query.motion = forward * (HULL_PROBE_M + speed * HULL_PROBE_S)
+	query.collision_mask = 35
+	query.exclude = [_runner.get_rid()]
+	var fractions: PackedFloat32Array = _runner.get_world_3d().direct_space_state.cast_motion(
+			query)
+	if fractions.size() == 2 and fractions[1] < 1.0:
+		frame.throttle = 0.0
+		frame.brake = 1.0 if speed > 2.0 else 0.0
 
 
 func _on_new_life() -> void:
@@ -394,11 +422,13 @@ func _combat(frame: InputFrame) -> void:
 			# velocidad: rodar despacio deja que el giro alcance y sigue sin ser blanco quieto.
 			frame.throttle = 0.25 if speed < DUEL_SPEED_MPS else 0.0
 			frame.brake = 0.6 if speed > DUEL_SPEED_MPS * 1.5 else 0.0
+		_hold_if_blocked(frame)
 	else:
 		# Pegado al rival el rayo nace dentro de su casco: se abre de costado para separarse.
 		frame.steering = _steer_to(_runner.global_position + to_target.rotated(Vector3.UP,
 				PI / 2.0 * side))
 		frame.throttle = 1.0
+		_hold_if_blocked(frame)
 	if _reaction_left > 0.0:
 		return
 	var aimed: Runner = _runner.laser.acquire_target()
@@ -591,7 +621,9 @@ func _drive(frame: InputFrame, destination: Vector3) -> void:
 	if to_corner < CORNER_LOOKAHEAD_M and _corner_angle() > deg_to_rad(50.0):
 		frame.throttle = 0.5
 		frame.brake = 0.5 if speed > CORNER_SPEED_MPS else 0.0
-	if absf(angle) > 1.2:
+	if absf(angle) > PIVOT_ANGLE:
+		# Media vuelta en el sitio: a medio gas el radio de giro no cabe en un corredor de 8 m.
+		frame.throttle = 0.0
 		frame.brake = 0.6 if speed > CORNER_SPEED_MPS * 0.5 else 0.0
 
 

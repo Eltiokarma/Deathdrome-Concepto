@@ -197,6 +197,21 @@ func test_bot_switches_to_shockwave_when_rival_is_close() -> void:
 	assert_true(frame.secondary, "Y la dispara")
 
 
+func test_bot_turns_around_in_place_without_throttle() -> void:
+	var bot: Runner = sandbox.add_bots(1)[0]
+	var brain: BotBrain = bot.controller
+	bot.set_physics_process(false)
+	var point: Vector2 = sandbox.greybox.room_point(0, 30)
+	bot.reset_at(Vector3(point.x, 0.1, point.y), 0.0)
+	await wait_physics_frames(2)
+	# Destino justo detrás: media vuelta quieto, sin empujar contra nada.
+	var behind: Vector3 = bot.global_position + bot.global_basis.z * 20.0
+	var frame := InputFrame.new()
+	brain._drive(frame, behind)
+	assert_eq(frame.throttle, 0.0)
+	assert_ne(frame.steering, 0.0)
+
+
 func _start_playing() -> void:
 	sandbox.start_round(1)
 	clock.tick(Balance.get_f("round.intro_s") + Balance.get_f("round.countdown_s"))
