@@ -27,6 +27,7 @@
     "respawn.spawn_shield_s": "number",
     "respawn.spawn_shield_breaks_on_fire": "bool",
     "respawn.keep_secondaries": "bool",
+    "respawn.spawn_drop_m": "number",
     "death": "object",
     "death.pyre_s": "number",
     "death.pilot_window_s": "number",

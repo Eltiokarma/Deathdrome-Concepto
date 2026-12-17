@@ -30,7 +30,8 @@
     "mercy_kill_extra_s": 2.0,
     "spawn_shield_s": 3.0,
     "spawn_shield_breaks_on_fire": true,
-    "keep_secondaries": false
+    "keep_secondaries": false,
+    "spawn_drop_m": 3.0
   },
   "death": {
     "pyre_s": 6.0,

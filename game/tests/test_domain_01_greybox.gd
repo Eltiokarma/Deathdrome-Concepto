@@ -141,6 +141,19 @@ func test_spawns_clear_of_podium_ramps_with_margin() -> void:
 		assert_eq(hits.size(), 0, "%s libre de rampas y podio" % spawn.name)
 		var outward := Vector3(spawn.global_position.x, 0, spawn.global_position.z).normalized()
 		assert_gt((-spawn.global_basis.z).dot(outward), 0.99, "%s mira hacia afuera" % spawn.name)
+		assert_almost_eq(spawn.global_position.y, Balance.get_f("respawn.spawn_drop_m"), 0.01,
+				"%s sale desde arriba" % spawn.name)
+
+
+func test_spawn_drops_to_hub_floor() -> void:
+	var runner: Runner = sandbox.runner
+	var spawn: Marker3D = get_tree().get_nodes_in_group(&"spawn_points")[0]
+	runner.reset_at(spawn.global_position, spawn.global_rotation.y)
+	await wait_physics_frames(2)
+	assert_false(runner.is_on_floor(), "Arranca en el aire")
+	await wait_seconds(1.2)
+	assert_true(runner.is_on_floor(), "Aterriza en el piso del hub")
+	assert_almost_eq(runner.global_position.y, 0.0, 0.1, "Sobre el suelo, no sobre el podio")
 
 
 func test_reserves_hidden_from_hub_at_gun_and_jump_height() -> void:

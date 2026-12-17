@@ -692,7 +692,8 @@ func _build_spawns() -> void:
 	for data: Dictionary in spawn_transforms():
 		var marker := Marker3D.new()
 		marker.name = "Spawn%d" % index
-		marker.position = data.position
+		# Se sale cayendo desde arriba: un saltito al piso del hub, no arrancar pegado al suelo.
+		marker.position = data.position + Vector3.UP * Balance.get_f("respawn.spawn_drop_m")
 		marker.rotation.y = data.yaw
 		marker.add_to_group(&"spawn_points")
 		spawns.add_child(marker)
