@@ -6,6 +6,8 @@ var throttle: float = 0.0
 var brake: float = 0.0
 var steering: float = 0.0
 var jump: bool = false
+## Salto mantenido: en caída activa el planeo.
+var glide: bool = false
 var laser: bool = false
 var secondary: bool = false
 var barrier: bool = false
@@ -22,6 +24,7 @@ func sanitized() -> InputFrame:
 	result.brake = clampf(brake, 0.0, 1.0) if is_finite(brake) else 0.0
 	result.steering = clampf(steering, -1.0, 1.0) if is_finite(steering) else 0.0
 	result.jump = jump
+	result.glide = glide
 	result.laser = laser
 	result.secondary = secondary
 	result.barrier = barrier
