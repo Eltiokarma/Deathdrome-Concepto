@@ -198,6 +198,44 @@ func test_bot_switches_to_shockwave_when_rival_is_close() -> void:
 
 
 
+
+func test_bot_fires_missile_straight_at_short_range_without_lock() -> void:
+	var bot: Runner = sandbox.add_bots(1)[0]
+	var brain: BotBrain = bot.controller
+	_start_playing()
+	bot.set_physics_process(false)
+	var rival: Runner = sandbox.spawn_targets([Vector2(0, 40)])[0]
+	var point: Vector2 = sandbox.greybox.room_point(0, 25)
+	bot.reset_at(Vector3(point.x, 0.1, point.y), 0.0)
+	await wait_physics_frames(2)
+	brain.perception.update(0.1, brain.director.rivals_of(bot))
+	brain.target = rival
+	bot.inventory.add(&"missile")
+	assert_null(bot.missile_lock.locked_target(), "Sin fijación")
+	var frame := InputFrame.new()
+	brain._use_secondary(frame, 15.0)
+	assert_true(frame.secondary, "De frente y cerca, lo lanza recto")
+	frame = InputFrame.new()
+	brain._use_secondary(frame, BotBrain.MISSILE_DUMBFIRE_M + 10.0)
+	assert_false(frame.secondary, "Lejos espera la fijación")
+
+
+func test_armed_bot_still_tops_up_with_a_nearby_weapon() -> void:
+	var bot: Runner = sandbox.add_bots(1)[0]
+	var brain: BotBrain = bot.controller
+	_start_playing()
+	bot.set_physics_process(false)
+	var pickup: Pickup = get_tree().get_nodes_in_group(&"pickups").filter(
+			func(node: Pickup) -> bool: return node.kind == &"weapon" and (
+				sandbox.greybox.area_at(node.global_position) == 1))[0]
+	bot.reset_at(pickup.global_position + Vector3(BotBrain.WEAPON_TOPUP_M * 0.5, 0.1, 0), 0.0)
+	await wait_physics_frames(2)
+	bot.inventory.add(&"missile")
+	assert_eq(brain._detour_state(), BotBrain.State.SEEK_WEAPONS, "Con un slot libre, recarga")
+	bot.inventory.add(&"missile")
+	bot.inventory.add(&"missile")
+	assert_eq(brain._detour_state(), -1, "Lleno, no se desvía")
+
 func test_bot_uses_decoy_against_incoming_missile_and_kit_when_hurt() -> void:
 	var bots: Array[Runner] = sandbox.add_bots(2)
 	var bot: Runner = bots[0]

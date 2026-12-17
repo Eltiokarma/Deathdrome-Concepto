@@ -62,7 +62,13 @@ const BARRIER_COOLDOWN_S := 6.0
 ## Barrera casi paralela a su rumbo: saltarla lo deja caer encima; se aparta de su línea.
 const BARRIER_PARALLEL_DOT := 0.7
 ## Desarmado, se desvía por un arma a menos de esto si el rival no está más cerca.
-const WEAPON_DETOUR_M := 45.0
+## Desvío por un arma: desarmado, hasta WEAPON_DETOUR_M; con slots libres, hasta
+## WEAPON_TOPUP_M. Más armas en mano = más bajas (desde 2026-12-17 deciden los duelos).
+const WEAPON_DETOUR_M := 60.0
+const WEAPON_TOPUP_M := 25.0
+## Misil sin fijación: a corta distancia y de frente sale recto y acierta igual.
+const MISSILE_DUMBFIRE_M := 25.0
+const MISSILE_DUMBFIRE_RAD := 0.1
 ## Defensas: kit por debajo de la mitad; coraza/escudo desesperados, con el rival a la vista
 ## y a menos de DEFENSE_CLOSE_M.
 const DEFENSE_REPAIR_FRAC := 0.5
@@ -339,10 +345,11 @@ func _priority_state() -> int:
 	return -1
 
 
-## Sin secundarias y con un arma cerca, la recoge antes de seguir peleando: si no, los bots
-## pasaban la ronda entera solo con el láser. No se desvía si el rival está más cerca.
+## Con slots libres y un arma cerca, la recoge antes de seguir peleando: si no, los bots
+## pasaban la ronda casi solo con el láser. Desarmado se desvía más lejos que con armas en
+## mano. No se desvía si el rival está más cerca.
 func _detour_state() -> int:
-	if not _runner.inventory.slots.is_empty() or director.area_at(_runner.global_position) <= 0:
+	if _runner.inventory.is_full() or director.area_at(_runner.global_position) <= 0:
 		return -1
 	if not _seek_pickup(&"weapon"):
 		return -1
@@ -350,7 +357,8 @@ func _detour_state() -> int:
 	var rival_reach: float = INF
 	for rival: Runner in perception.visible_rivals():
 		rival_reach = minf(rival_reach, _runner.global_position.distance_to(rival.global_position))
-	if reach < WEAPON_DETOUR_M and reach < rival_reach:
+	var limit: float = WEAPON_DETOUR_M if _runner.inventory.slots.is_empty() else WEAPON_TOPUP_M
+	if reach < limit and reach < rival_reach:
 		return State.SEEK_WEAPONS
 	director.release_pickup(_runner)
 	_pickup = null
@@ -540,12 +548,18 @@ func _use_secondary(frame: InputFrame, distance: float) -> void:
 	elif selected == &"missile" and distance < SHOCKWAVE_USE_M and &"shockwave" in inventory.slots:
 		# Con el rival encima, la onda pega seguro; el misil puede esperar.
 		frame.cycle_secondary = 1
-	elif selected == &"missile" and _runner.missile_lock.locked_target() == target:
+	elif selected == &"missile" and (_runner.missile_lock.locked_target() == target
+			or _dumbfire_ready(distance)):
 		frame.secondary = true
 	elif selected == &"shockwave" and &"missile" in inventory.slots:
 		frame.cycle_secondary = 1
 	elif selected not in [&"missile", &"shockwave"]:
 		frame.cycle_secondary = 1
+
+
+func _dumbfire_ready(distance: float) -> bool:
+	return distance < MISSILE_DUMBFIRE_M and perception.can_see(target) and (
+			absf(_angle_to(target.global_position)) < MISSILE_DUMBFIRE_RAD)
 
 
 func _dodge(frame: InputFrame) -> void:
