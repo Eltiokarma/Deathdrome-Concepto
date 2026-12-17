@@ -335,3 +335,12 @@ func _ceiling_above(point: Vector3, limit: float = 20.0) -> float:
 	var query := PhysicsRayQueryParameters3D.create(point, point + Vector3.UP * limit, 1)
 	var hit: Dictionary = greybox.get_world_3d().direct_space_state.intersect_ray(query)
 	return INF if hit.is_empty() else hit.position.y
+
+
+func test_domain_one_offers_missile_and_shockwave_pickups() -> void:
+	var weapons: Dictionary = {}
+	for pickup: Pickup in get_tree().get_nodes_in_group(&"pickups"):
+		if pickup.kind == &"weapon":
+			weapons[pickup.weapon_id] = int(weapons.get(pickup.weapon_id, 0)) + 1
+	assert_gt(int(weapons.get(&"missile", 0)), 0, "Hay misiles")
+	assert_gt(int(weapons.get(&"shockwave", 0)), 0, "La onda llega ya en el Dominio 1")

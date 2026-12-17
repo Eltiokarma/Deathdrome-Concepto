@@ -123,7 +123,7 @@
       "lifetime_s": 6.0
     },
     "shockwave": {
-      "unlock_domain": 2,
+      "unlock_domain": 1,
       "damage_center": 50,
       "damage_edge": 15,
       "radius_m": 10,

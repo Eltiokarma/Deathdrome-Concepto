@@ -44,7 +44,9 @@ func _ready() -> void:
 	else:
 		var box := BoxMesh.new()
 		box.size = Vector3(0.5, 0.5, 1.1)
-		material.albedo_color = Color(0.35, 0.8, 1.0)
+		# Misil celeste, onda de choque naranja: se distinguen de lejos.
+		var shockwave: bool = weapon_id == &"shockwave"
+		material.albedo_color = Color(1.0, 0.55, 0.2) if shockwave else Color(0.35, 0.8, 1.0)
 		box.material = material
 		mesh.mesh = box
 	material.emission = material.albedo_color * 0.7

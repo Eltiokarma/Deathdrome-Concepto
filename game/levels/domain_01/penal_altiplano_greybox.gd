@@ -700,6 +700,15 @@ func _build_spawns() -> void:
 		index += 1
 
 
+## Arma de un pickup de reserva: los M pares dan onda de choque si ya está desbloqueada
+## en el Dominio 1 (`weapons.shockwave.unlock_domain`); el resto, misil.
+static func reserve_weapon(id: String) -> StringName:
+	var shockwave_open: bool = Balance.get_i("weapons.shockwave.unlock_domain") <= 1
+	if shockwave_open and id.begins_with("M") and id.substr(1).to_int() % 2 == 0:
+		return &"shockwave"
+	return &"missile"
+
+
 func _build_reserves() -> void:
 	var reserves := Node3D.new()
 	reserves.name = "DesignReserves"
@@ -721,11 +730,10 @@ func _build_reserves() -> void:
 	for entry: Array in entries:
 		var id: String = entry[0].get_slice("-", entry[0].get_slice_count("-") - 1)
 		if not id.begins_with("T"):
-			# Dominio 1 conserva sus pickups de misil y salud; onda desbloqueada en D2.
 			var pickup: Pickup = PICKUP_SCENE.instantiate()
 			pickup.name = entry[0]
 			pickup.kind = &"health_orb" if id.begins_with("H") else &"weapon"
-			pickup.weapon_id = &"missile"
+			pickup.weapon_id = reserve_weapon(id)
 			pickup.position = entry[1]
 			pickup.add_to_group(&"design_reserve")
 			reserves.add_child(pickup)

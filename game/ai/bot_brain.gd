@@ -397,6 +397,9 @@ func _use_secondary(frame: InputFrame, distance: float) -> void:
 	var selected: StringName = inventory.selected_weapon()
 	if selected == &"shockwave" and distance < SHOCKWAVE_USE_M:
 		frame.secondary = true
+	elif selected == &"missile" and distance < SHOCKWAVE_USE_M and &"shockwave" in inventory.slots:
+		# Con el rival encima, la onda pega seguro; el misil puede esperar.
+		frame.cycle_secondary = 1
 	elif selected == &"missile" and _runner.missile_lock.locked_target() == target:
 		frame.secondary = true
 	elif selected == &"shockwave" and &"missile" in inventory.slots:
