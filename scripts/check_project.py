@@ -7,9 +7,13 @@ import tempfile
 ROOT = Path(__file__).resolve().parent.parent
 
 
+# La suite GUT ya ronda los 110 s en local; el trabajo de CI tiene su propio tope de 10 min.
+TIMEOUT_S = 300
+
+
 def run(args, cwd=ROOT):
     result = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE,
-                            stderr=subprocess.STDOUT, timeout=120)
+                            stderr=subprocess.STDOUT, timeout=TIMEOUT_S)
     print(result.stdout, end="")
     if result.returncode or "SCRIPT ERROR:" in result.stdout or "\nERROR:" in result.stdout:
         raise SystemExit(result.returncode or 1)
