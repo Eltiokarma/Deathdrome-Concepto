@@ -2,7 +2,7 @@
 
 Todos los números de este documento están en [`data/balance.json`](../data/balance.json). **Si hay diferencia, manda el JSON.**
 
-Unidades: metros (m), segundos (s), puntos de integridad (PI). Un Runner de blindaje medio tiene **100 PI**; el HUD muestra la integridad como % de su máximo.
+Unidades: metros (m), segundos (s), puntos de integridad (PI). Un Runner de blindaje medio tiene **200 PI** (desde 2026-12-17; antes 100); el HUD muestra la integridad como % de su máximo.
 
 ---
 
@@ -10,9 +10,9 @@ Unidades: metros (m), segundos (s), puntos de integridad (PI). Un Runner de blin
 
 | Meta | Valor objetivo | Por qué |
 |---|---|---|
-| TTK solo con láser, por los costados, Runner medio | **4–5 s** | Suficiente para reaccionar y escapar; corto para que el láser sirva |
-| TTK con láser de frente | **~6.5 s** | Encarar al rival es una defensa real |
-| Kill con secundarias | **2–3 impactos** | Las secundarias deciden duelos, no los cierran solas |
+| TTK solo con láser, por los costados, Runner medio | **~13 s** (antes 4–5 s) | Desde 2026-12-17 el láser es daño bajo: hostiga y remata, no decide el duelo |
+| TTK con láser de frente | **~18 s** | Encarar al rival es una defensa real |
+| Kill con secundarias | **2–3 impactos** (misil 70, onda 80 → 25) | Las armas son de daño medio a fulminante: deciden los duelos |
 | Muerte instantánea | Solo Purga y combo torre + otro daño (la barrera dejó de serlo el 2026-12-17) | Lo instantáneo debe ser evitable y legible |
 | Tiempo medio por kill del jugador | **40–70 s** en Dominio 1 | La cuota de 2 se cumple en ~2 min de 5 |
 
@@ -57,12 +57,18 @@ Cada impacto produce un `DamageInfo { amount, type, source, direction, position 
 - Las torres dañan a todos, incluido quien las detona.
 - Tu barrera no te daña; la de otros sí, según la velocidad del choque.
 
+### 2.5 Reparación por defecto (2026-12-17)
+
+- Todo Runner repara **2 PI/s** tras **4 s** sin recibir daño, sin pasar del máximo (`damage.repair.per_s`, `delay_s`). Cualquier golpe reinicia la espera.
+- Es mínima a propósito: de 0 a 200 PI tarda 100 s. Sirve para que retirarse valga la pena, no para aguantar un duelo.
+- Las demos de práctica del sandbox la apagan en sus blancos (`HealthComponent.repairs = false`).
+
 ## 3. Arma primaria: Láser
 
 | Parámetro | Valor |
 |---|---|
 | Cadencia | 8 disparos/s (mantener botón) |
-| Daño base | 1.5 PI por disparo → 12 DPS |
+| Daño base | 1.0 PI por disparo → 8 DPS (antes 1.5 → 12) |
 | Alcance | 150 m (desde 2026-11-06; antes 60 m, ajustado a la escala de dominios ×6) |
 | Auto-apuntado | Cono de ±15° frente al Runner; elige el blanco más cercano al centro de la mira |
 | Rampa | El multiplicador sube linealmente de ×1.0 a **×2.0** en 2 s de impacto continuo sobre el **mismo** blanco |
@@ -72,20 +78,20 @@ Cada impacto produce un `DamageInfo { amount, type, source, direction, position 
 
 **Daño acumulado** en impacto continuo, por los costados, multiplicador de armas 1.0:
 
-- Durante la rampa (t ≤ 2 s): `D(t) = 12t + 3t²` → a los 2 s, 36 PI.
-- Después: +24 PI/s.
+- Durante la rampa (t ≤ 2 s): `D(t) = 8t + 2t²` → a los 2 s, 24 PI.
+- Después: +16 PI/s.
 
 ### TTK solo láser (impacto continuo)
 
 | Integridad del blanco | Costado | Espalda (×1.2) | Frente (×0.7) |
 |---|---|---|---|
-| 70 PI (blindaje 1) | 3.42 s | 2.93 s | 4.67 s |
-| 85 PI (blindaje 2) | 4.04 s | 3.45 s | 5.56 s |
-| **100 PI (blindaje 3)** | **4.67 s** | **3.97 s** | **6.45 s** |
-| 115 PI (blindaje 4) | 5.29 s | 4.49 s | 7.35 s |
-| 130 PI (blindaje 5) | 5.92 s | 5.01 s | 8.24 s |
+| 140 PI (blindaje 1) | 9.25 s | 7.79 s | 13.00 s |
+| 170 PI (blindaje 2) | 11.12 s | 9.35 s | 15.68 s |
+| **200 PI (blindaje 3)** | **13.00 s** | **10.92 s** | **18.36 s** |
+| 230 PI (blindaje 4) | 14.88 s | 12.48 s | 21.04 s |
+| 260 PI (blindaje 5) | 16.75 s | 14.04 s | 23.71 s |
 
-Cálculo para el frente con 100 PI: hacen falta 100 / 0.7 = 142.9 PI "de costado" → 2 + (142.9 − 36) / 24 = 6.45 s.
+Cálculo para el frente con 200 PI: hacen falta 200 / 0.7 = 285.7 PI "de costado" → 2 + (285.7 − 24) / 16 = 18.36 s.
 
 ### Discretización del prototipo (PUR-021)
 
@@ -102,7 +108,7 @@ La tabla anterior es continua. A 8 Hz, un impacto se resuelve cada 0,125 s; el p
 | Regeneración | 10/s, empieza 1.5 s después de soltar |
 | Vida de cada segmento | 3.5 s |
 | Altura del segmento | 1.2 m → **se puede saltar** (apogeo del salto 2.5 m) |
-| Efecto (2026-12-17) | Ya no mata al contacto: cada golpe quita 10 PI + 2 PI por m/s de la velocidad con que el rival venía contra ella, con tope de 70. Un golpe por rival cada 0,6 s. Rozarla de largo o quedar encima quita solo los 10 base (`weapons.barrier.impact_damage_*`, `hit_cooldown_s`, `lethal: false`) |
+| Efecto (2026-12-17) | Ya no mata al contacto: cada golpe quita 5 PI + 1 PI por m/s de la velocidad con que el rival venía contra ella, con tope de 35 (antes 10 + 2/m/s, tope 70). Un golpe por rival cada 0,6 s. Rozarla de largo o quedar encima quita solo los 5 base (`weapons.barrier.impact_damage_*`, `hit_cooldown_s`, `lethal: false`) |
 | Restricción | Deshabilitada en el Área 0; los segmentos que entren al Área 0 se disipan |
 | Bonus | +250 puntos por kill con barrera |
 
@@ -114,8 +120,8 @@ Tres slots. Cada pickup llena un slot libre (se pueden repetir). Con los 3 lleno
 
 | Arma | Dominio | Daño | Efecto | Detalle |
 |---|---|---|---|---|
-| **Misil rastreador** | 1 | 40 PI directo | Sin daño radial | Fijación base de 0.6 s, modificada por la estadística de armas del Runner, en cono de ±20° hasta 175 m. Sin fijación sale recto. Velocidad 60 m/s, giro máximo 90°/s, vida 6 s. El HUD del Dominio 1 muestra el progreso y avisa al blanco desde que empieza la fijación. La eficacia de giros y saltos para esquivarlo requiere playtest |
-| **Onda de choque** | 1 (antes 2; adelantada el 2026-12-17) | 50 PI en el centro → 15 PI en el borde | Detona torres en el radio | Radio 10 m, altura 1.6 m, requiere línea de visión, no te daña |
+| **Misil rastreador** | 1 | 70 PI directo (antes 40) | Sin daño radial | Fijación base de 0.6 s, modificada por la estadística de armas del Runner, en cono de ±20° hasta 175 m. Sin fijación sale recto. Velocidad 60 m/s, giro máximo 90°/s, vida 6 s. El HUD del Dominio 1 muestra el progreso y avisa al blanco desde que empieza la fijación. La eficacia de giros y saltos para esquivarlo requiere playtest |
+| **Onda de choque** | 1 (antes 2; adelantada el 2026-12-17) | 80 PI en el centro → 25 PI en el borde (antes 50 → 15) | Detona torres en el radio | Radio 10 m, altura 1.6 m, requiere línea de visión, no te daña |
 | **Embestida** | 3 | 60 PI + empuje | — | Fijación de 0.3 s a ≤ 25 m. Impulso de 1.0 s a ×2.2 de tu velocidad máxima, con dirección asistida. Si fallas, quedas lento 1.5 s. Te hace 5 PI |
 | **Drenador** | 4 | 30 PI en 5 s (6 PI/s) | Vacía tu barrera y bloquea su regeneración 5 s | Proyectil de 40 m/s, alcance 50 m |
 | **Látigo iónico** | 6 | 20 PI | Aturde 1.5 s: sin dirección ni disparo, conserva el impulso | Rayo instantáneo de 15 m. Tras un aturdimiento, el blanco es inmune al aturdimiento 3 s |
@@ -126,15 +132,15 @@ Tres slots. Cada pickup llena un slot libre (se pueden repetir). Con los 3 lleno
 - La fijación exige un blanco vivo, visible, fuera de zona franca y no camuflado. Perder cono, alcance o línea de visión, cambiar a otra arma, morir o reaparecer reinicia el progreso. Una vez lanzado, el misil conserva su blanco mientras sea válido; si deja de serlo sigue recto, sin elegir otro automáticamente.
 - El misil comprueba por rayos todo el tramo recorrido en cada paso de física para no atravesar paredes o barreras. Solo causa daño directo. Al golpear una torre la detona; el daño de esa explosión pertenece a la torre.
 - La velocidad pasó de **32 a 60 m/s**. Contra Kuntur a 28.5 m/s, seis segundos permitían cerrar solo 21 m; ahora permiten cerrar 189 m y cubrir una persecución recta desde 175 m. Recorre como máximo 360 m respecto al mundo, sin heredar velocidad de la moto. Es un ajuste provisional comprobado en una persecución recta, no una medición de dificultad para esquivarlo.
-- Las explosiones usan un cilindro analítico: distancia horizontal al centro del vehículo, solapamiento vertical de su colisionador y comprobación de visión. Suelo, plataformas y barreras pueden bloquearlas. Onda: 50 → 15 PI lineales, sin autodaño; torre: 70 → 25 PI, incluido el detonador. Ambas tienen 1.6 m de altura. Saltar evita el daño cuando el colisionador queda entero por encima.
+- Las explosiones usan un cilindro analítico: distancia horizontal al centro del vehículo, solapamiento vertical de su colisionador y comprobación de visión. Suelo, plataformas y barreras pueden bloquearlas. Onda: 80 → 25 PI lineales, sin autodaño; torre: 70 → 25 PI, incluido el detonador. Ambas tienen 1.6 m de altura. Saltar evita el daño cuando el colisionador queda entero por encima.
 - Disparar rompe escudo de aparición y camuflaje. El indicador `cloaked` ya es respetado por las armas, pero el ítem y sus efectos visuales siguen pendientes de PUR-048.
 - En el Dominio 1 están disponibles misil y torres. La onda se prueba en `weapons_sandbox.tscn`; su desbloqueo de campaña sigue en Dominio 2. Embestida, drenador y látigo siguen siendo diseño pendiente.
 
-Combinaciones de referencia contra 100 PI:
-- Misil + misil + ~1.5 s de láser.
-- Embestida + misil.
-- Látigo (aturdir) + láser por la espalda: 20 + ~3.3 s.
-- Torre (70 en el centro) + misil.
+Combinaciones de referencia contra 200 PI (2026-12-17):
+- Misil × 3, o misil + misil + ~4 s de láser.
+- Onda en el centro + misil + ~4 s de láser.
+- Torre (70 en el centro) + misil + ~4 s de láser.
+- Embestida, drenador y látigo se rebalancean cuando se implementen.
 
 ## 6. Ítems (uso inmediato, no ocupan slot)
 
@@ -146,7 +152,7 @@ Combinaciones de referencia contra 100 PI:
 | **Coraza** | 5 | Invulnerable 5 s, inmune a estados | 45 s |
 | **Camuflaje** | 7 | Invisible 6 s (destello a < 10 m); nadie te puede fijar; se rompe al disparar | 45 s |
 
-Los pickups de arma reaparecen a los **20 s** de ser recogidos.
+Los pickups de arma reaparecen a los **10 s** de ser recogidos (antes 20).
 
 ## 7. Torre de fusión
 

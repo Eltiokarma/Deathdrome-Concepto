@@ -49,6 +49,10 @@
       "front_mult": 0.7,
       "side_mult": 1.0,
       "rear_mult": 1.2
+    },
+    "repair": {
+      "per_s": 2.0,
+      "delay_s": 4.0
     }
   },
   "movement": {
@@ -87,7 +91,7 @@
   "weapons": {
     "laser": {
       "fire_rate_hz": 8,
-      "damage_per_shot": 1.5,
+      "damage_per_shot": 1.0,
       "range_m": 150,
       "autoaim_half_angle_deg": 15,
       "ramp_max_mult": 2.0,
@@ -109,14 +113,14 @@
       "rear_offset_m": 1.2,
       "max_gap_m": 6.0,
       "lethal": false,
-      "impact_damage_base": 10,
-      "impact_damage_per_mps": 2.0,
-      "impact_damage_max": 70,
+      "impact_damage_base": 5,
+      "impact_damage_per_mps": 1.0,
+      "impact_damage_max": 35,
       "hit_cooldown_s": 0.6
     },
     "missile": {
       "unlock_domain": 1,
-      "damage": 40,
+      "damage": 70,
       "lock_time_s": 0.6,
       "lock_reference_weapons": 3,
       "lock_time_per_weapon_point_s": -0.05,
@@ -128,8 +132,8 @@
     },
     "shockwave": {
       "unlock_domain": 1,
-      "damage_center": 50,
-      "damage_edge": 15,
+      "damage_center": 80,
+      "damage_edge": 25,
       "radius_m": 10,
       "height_m": 1.6,
       "requires_los": true
@@ -164,7 +168,7 @@
   "inventory": {
     "secondary_slots": 3,
     "allow_duplicates": true,
-    "weapon_pickup_respawn_s": 20,
+    "weapon_pickup_respawn_s": 10,
     "secondary_cooldown_s": 0.6
   },
   "items": {

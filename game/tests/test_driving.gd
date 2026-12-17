@@ -132,7 +132,7 @@ func test_runner_switch_applies_stats_and_resets_velocity() -> void:
 	runner.setup(&"lloqlla")
 	runner.reset_at(Vector3(-20, 0.05, 20))
 	assert_eq(runner.stats.max_speed_mps, 21.0)
-	assert_eq(runner.current_integrity, 130.0)
+	assert_eq(runner.current_integrity, 260.0)
 	assert_eq(runner.velocity, Vector3.ZERO)
 
 

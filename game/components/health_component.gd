@@ -22,11 +22,15 @@ var spawn_shield_s: float = 0.0
 ## Tras un golpe de barrera, otro no cuenta hasta que esto llega a cero.
 var barrier_cooldown_s: float = 0.0
 var armored: bool = false
+## Reparación por defecto (`damage.repair`); las demos la apagan en sus blancos de práctica.
+var repairs: bool = true
 ## Contrato de fijación; el pickup de camuflaje se implementará en PUR-048.
 var cloaked: bool = false
 var _manual_safe_zone: bool = false
 var _clock: float = 0.0
 var _last_damage_at: float = -INF
+## Último daño recibido de cualquier fuente: la reparación por defecto espera desde aquí.
+var _last_hurt_at: float = -INF
 var _last_attacker: WeakRef
 @onready var runner: Runner = get_parent() as Runner
 
@@ -42,6 +46,7 @@ func reset(value: float) -> void:
 	cloaked = false
 	_last_attacker = null
 	_last_damage_at = -INF
+	_last_hurt_at = _clock
 
 
 ## Cura sin pasar del máximo (orbe de salud). Devuelve lo curado.
@@ -59,6 +64,10 @@ func tick(delta: float) -> void:
 	_clock += delta
 	spawn_shield_s = maxf(0.0, spawn_shield_s - delta)
 	barrier_cooldown_s = maxf(0.0, barrier_cooldown_s - delta)
+	# Reparación por defecto: solo cuenta el tiempo pasado tras la espera sin recibir daño.
+	var repair_s: float = minf(delta, _clock - _last_hurt_at - Balance.get_f("damage.repair.delay_s"))
+	if repairs and not destroyed and repair_s > 0.0:
+		current = minf(maximum, current + Balance.get_f("damage.repair.per_s") * repair_s)
 
 
 func apply(info: DamageInfo) -> float:
@@ -85,6 +94,7 @@ func apply(info: DamageInfo) -> float:
 		_last_attacker = weakref(source)
 		_last_damage_at = _clock
 	var applied: float = minf(amount, current)
+	_last_hurt_at = _clock
 	current -= applied
 	var died: bool = current <= 0.0
 	destroyed = died

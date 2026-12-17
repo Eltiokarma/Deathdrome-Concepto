@@ -27,6 +27,8 @@ func _ready() -> void:
 		var target: Runner = _runner("Blanco%d" % (index + 1), TARGET_SPOTS[index])
 		target.controller = null
 		target.get_node("RunnerCamera").set_physics_process(false)
+		# Blanco de práctica: sin reparación por defecto, para leer el daño de cada arma.
+		target.health.repairs = false
 		targets.append(target)
 	for point: Vector3 in [Vector3(8, 0, -7), Vector3(14, 0, -7)]:
 		var tower := FusionTower.new()

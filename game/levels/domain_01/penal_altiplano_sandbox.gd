@@ -115,6 +115,10 @@ const STRAFE_ROUTE := [
 ## Acelerador mientras dispara en marcha: más tiempo de fuego por pasada sin detenerse.
 const STRAFE_THROTTLE := 0.6
 const GUNNER_SPOT := Vector2(0, 70)
+## Demos de láser (cuota, muerte y tiro en marcha): desde 2026-12-17 el láser es daño bajo
+## y la integridad se duplicó, así que blancos y piloto llegan tocados, con un tercio de su PI;
+## los blancos de práctica no se reparan solos mientras esperan la pasada.
+const DEMO_INTEGRITY_FRACTION := 1.0 / 3.0
 const ARRIVE_M := 3.0
 ## Distancia al centro donde termina una ruta de exploración: rampa del podio, junto al portal.
 const PORTAL_FOOT_M := 7.5
@@ -328,6 +332,8 @@ func start_quota_preview() -> void:
 	_prey = spawn_targets(QUOTA_TARGETS)
 	for prey: Runner in _prey:
 		_prey_lives[prey] = prey.health.life_id
+		prey.health.current = prey.health.maximum * DEMO_INTEGRITY_FRACTION
+		prey.health.repairs = false
 	_gate = 1
 	_reset_runner()
 	_route_name = "cuota"
@@ -359,6 +365,7 @@ func start_death_preview() -> void:
 	gunner.input_frame.laser = true
 	var spot: Vector2 = greybox.room_point(DEATH_SPOT.x, DEATH_SPOT.y)
 	runner.reset_at(Vector3(spot.x, 0.1, spot.y), 0.0)
+	runner.health.current = runner.health.maximum * DEMO_INTEGRITY_FRACTION
 	runner.controller = null
 	_route_name = "muerte"
 	route_events = {}
@@ -388,6 +395,8 @@ func start_strafe_preview() -> void:
 	_prey = spawn_targets(STRAFE_TARGETS, STRAFE_GATE)
 	for prey: Runner in _prey:
 		_prey_lives[prey] = prey.health.life_id
+		prey.health.current = prey.health.maximum * DEMO_INTEGRITY_FRACTION
+		prey.health.repairs = false
 	_reset_runner()
 	_route_name = "tiro en marcha"
 	_route = [greybox.corridor_point(_gate, 2, 24), greybox.corridor_point(_gate, -2, 84)]

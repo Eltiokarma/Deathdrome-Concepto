@@ -14,25 +14,25 @@ func before_each() -> void:
 
 
 func test_autoload_and_typed_access() -> void:
-	assert_eq(Balance.get_f("weapons.laser.damage_per_shot"), 1.5)
+	assert_eq(Balance.get_f("weapons.laser.damage_per_shot"), 1.0)
 	assert_eq(Balance.get_i("round.quota_base"), 2)
 	assert_true(Balance.get_b("purge.lethal"))
 	assert_eq(Balance.get_s("round.hub_safe_mode"), "always")
-	assert_eq(Balance.runner(&"amaru").max_integrity, 100.0)
+	assert_eq(Balance.runner(&"amaru").max_integrity, 200.0)
 
 
 func test_all_eight_runners_match_documented_values() -> void:
 	assert_true(catalog.load_files())
 	# Velocidad, aceleración, PI, masa, giro, agarre, láser, barrera, fijación.
 	var expected: Dictionary = {
-		"puma": [26.0, 1.8, 85.0, 1.0, 150.0, 0.94, 0.95, 100.0, 0.65],
-		"kuntur": [28.5, 1.6, 85.0, 1.0, 130.0, 0.88, 0.95, 100.0, 0.65],
-		"chikchi": [21.0, 2.2, 115.0, 1.2, 110.0, 0.82, 1.05, 120.0, 0.55],
-		"lloqlla": [21.0, 2.2, 130.0, 1.3, 110.0, 0.82, 1.0, 110.0, 0.6],
-		"illapa": [23.5, 2.0, 85.0, 1.0, 130.0, 0.88, 1.05, 120.0, 0.55],
-		"wikuna": [23.5, 2.0, 100.0, 1.1, 170.0, 1.0, 0.9, 90.0, 0.7],
-		"supay": [26.0, 1.8, 100.0, 1.1, 110.0, 0.82, 1.0, 110.0, 0.6],
-		"amaru": [23.5, 2.0, 100.0, 1.1, 130.0, 0.88, 1.0, 110.0, 0.6],
+		"puma": [26.0, 1.8, 170.0, 1.0, 150.0, 0.94, 0.95, 100.0, 0.65],
+		"kuntur": [28.5, 1.6, 170.0, 1.0, 130.0, 0.88, 0.95, 100.0, 0.65],
+		"chikchi": [21.0, 2.2, 230.0, 1.2, 110.0, 0.82, 1.05, 120.0, 0.55],
+		"lloqlla": [21.0, 2.2, 260.0, 1.3, 110.0, 0.82, 1.0, 110.0, 0.6],
+		"illapa": [23.5, 2.0, 170.0, 1.0, 130.0, 0.88, 1.05, 120.0, 0.55],
+		"wikuna": [23.5, 2.0, 200.0, 1.1, 170.0, 1.0, 0.9, 90.0, 0.7],
+		"supay": [26.0, 1.8, 200.0, 1.1, 110.0, 0.82, 1.0, 110.0, 0.6],
+		"amaru": [23.5, 2.0, 200.0, 1.1, 130.0, 0.88, 1.0, 110.0, 0.6],
 	}
 	var fields: Array[String] = [
 		"max_speed_mps", "accel_time_s", "max_integrity", "mass", "turn_rate_deg_s",
@@ -81,13 +81,13 @@ func test_missing_formula_rejected() -> void:
 func test_returned_stats_cannot_mutate_catalog() -> void:
 	assert_true(catalog.load_files())
 	catalog.runner(&"amaru").max_integrity = 1
-	assert_eq(catalog.runner(&"amaru").max_integrity, 100.0)
+	assert_eq(catalog.runner(&"amaru").max_integrity, 200.0)
 
 
 func test_input_mutation_cannot_mutate_catalog() -> void:
 	assert_true(catalog.load_data(balance_data, runner_data, schema))
 	balance_data.weapons.laser.damage_per_shot = 99
-	assert_eq(catalog.get_f("weapons.laser.damage_per_shot"), 1.5)
+	assert_eq(catalog.get_f("weapons.laser.damage_per_shot"), 1.0)
 
 
 func test_missing_files_fail_clearly() -> void:
