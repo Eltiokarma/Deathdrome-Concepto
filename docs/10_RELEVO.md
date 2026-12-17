@@ -1,5 +1,14 @@
 # Relevo de trabajo — Codex / Claude
 
+## 2026-12-17 (cierre, 2) · Claude: secundarias más fuertes y de dónde sale el daño
+
+Karma eligió subir el daño de las armas, no bajar la cuota. Misil 70 → 100, onda 80 → 25 → 110 → 35 y torre 70 → 25 → 110 → 40: dos impactos matan a 200 PI.
+
+**Medido (`--bots-sim=6`):** 45 bajas (antes 47, es ruido). Subir el daño no movió el ritmo.
+**Por qué (`--bots-sim=3`, nuevo desglose):** por ronda los 8 bots disparan solo 16–41 secundarias (2–5 por bot) y el láser sigue poniendo la mitad del daño (1700–2300 PI). Se reparten 3100–4300 PI por ronda (unas 20 bajas posibles), pero salen 6–12: el daño queda repartido entre muchos y la reparación y los kits lo recuperan.
+
+**Siguiente palanca (pendiente de Karma):** que los bots carguen y usen más secundarias: recoger armas aunque no tengan los slots vacíos, desviarse más lejos y lanzar el misil sin esperar la fijación completa a corta distancia. Alternativa: bajar la integridad de ×2 a ×1,5.
+
 ## 2026-12-17 (cierre) · Claude: armas fuertes, vidas contadas, defensas y triángulo
 
 **Rama:** `claude/epic-rubin-yyyhoc` (PR #15). Karma pidió armas más fuertes y regadas, más vidas por bot, defensas, reparación mínima y un piedra-papel-tijera entre poderes. Eligió: vidas contadas, las cuatro defensas, el rebalance propuesto y «las tres» mecánicas de triángulo.
