@@ -1,5 +1,26 @@
 # Relevo de trabajo — Codex / Claude
 
+## 2026-12-17 (cierre) · Claude: armas fuertes, vidas contadas, defensas y triángulo
+
+**Rama:** `claude/epic-rubin-yyyhoc` (PR #15). Karma pidió armas más fuertes y regadas, más vidas por bot, defensas, reparación mínima y un piedra-papel-tijera entre poderes. Eligió: vidas contadas, las cuatro defensas, el rebalance propuesto y «las tres» mecánicas de triángulo.
+
+**Cambios (un commit cada uno):**
+- Rebalance: láser 8 PI/s, barrera 5–35 por golpe, misil 70, onda 80 → 25, integridad ×2 (Runner medio 200 PI) y reparación por defecto de 2 PI/s tras 4 s sin daño. Las demos de láser del sandbox usan blancos con un tercio de PI y sin reparación (`HealthComponent.repairs`).
+- Doble de pickups de arma en las cuatro salas (sala 1: 12; salas 2–4: 10), reaparición a 10 s y prueba de que cada pickup apoya en piso libre.
+- Vidas contadas: 3 por ronda (`round.lives_per_round`); sin vidas no reapareces hasta la ronda siguiente y cuentas como resuelto.
+- Defensas en el inventario: escudo, kit, señuelo y coraza (`defenses.*`), usadas por los bots. Triángulo A: escudo > misil, onda > escudo (lo rompe) y misil > onda (la onda carga 0,5 s y un misil la cancela).
+- Ruta 4s centrada en su rampa de salto: los nodos nuevos cambiaron el orden de la física y el salto quedaba corto (falló en CI).
+- `check_project.py`: tope de 300 s por paso (GUT ya tarda ~110 s).
+
+**Medido (`--bots-sim=6`):** 47 bajas (antes 95), 80 muertes, 15 bots eliminados, 7 bots con cuota y los 7 escaparon. En las rondas 3 y 6 (cuota 4) ningún bot llegó. Defensas usadas: sobre todo señuelo (36) y kit (20); escudos rotos y ondas canceladas: 0.
+
+**Lectura franca:** con el doble de integridad y el láser más débil, las bajas se partieron por la mitad y la cuota 4 de la ronda 3 quedó fuera del alcance de los bots. Hay que decidir entre bajar la cuota, subir el daño de las armas o dar más tiempo. El triángulo casi no aparece porque es raro que un bot tenga escudo y el rival onda a la vez.
+
+**Pendiente:**
+- Decidir el ajuste de cuota o de daño (arriba).
+- Triángulos B (elementos fuego / hielo / descarga) y C (ataque / defensa / movilidad): necesitan armas y poderes nuevos; falta que Karma confirme el reparto.
+- Video `previews/purga_bots_dominio1_v7.mp4` (no versionado).
+
 ## 2026-12-17 (noche) · Claude: bots fuera del hub y esquinas bien tomadas
 
 **Rama:** `claude/epic-rubin-yyyhoc` (PR #15). Karma pidió seguir con los bots: peleas apretadas en corredores y bots que volvían al hub.
