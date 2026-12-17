@@ -1,5 +1,27 @@
 # Relevo de trabajo — Codex / Claude
 
+## 2026-12-17 (tarde) · Claude: barrera por golpe y bots menos torpes contra paredes
+
+**Rama:** `claude/epic-rubin-yyyhoc` (PR #15). Pedidos de Karma tras el video v4: "los bots no deberían ser tan torpes" y "la barrera no debe matar al contacto, debe bajar la vida por golpe y velocidad".
+
+**Barrera (revisa D-04):** cada golpe quita 10 PI + 2 PI por m/s de la velocidad con que el rival venía contra ella (medida antes de chocar), con tope de 70; un golpe por víctima cada 0,6 s. `weapons.barrier.lethal` = false: ahora respeta coraza y escudo de aparición. Las pruebas que la usaban como atajo para matar traen el daño en el golpe.
+
+**Torpeza, medida con una sonda en `--bots-sim=6`:**
+- Causa: unos 43 choques por bot y minuto. Eran de punta contra la pared del corredor al dar media vuelta a medio gas y, en combate, acelerando hacia donde apuntaban contra deflectores y muros.
+- Cambios:
+  - Con un giro de más de 70°, media vuelta en el sitio.
+  - Apuntando, barrido del casco por delante: si chocaría, frena y termina de girar quieto.
+- Resultado, antes → después:
+  - Choques: 43,4 → 26,6 por minuto.
+  - Vuelta al hub sin motivo: 9,1 % → 5,7 %.
+  - Atascado: 4,5 % → 4,7 %.
+  - Combate disparando: 31 % → 31 %.
+  - Bajas: 93 → 96.
+- Descartado (empeoraba): soltar el acelerador ante cualquier muro (bucle de giro y empuje) y seguir la ruta de navegación cuando no era recta (disparaban menos y había menos bajas).
+- Ojo: una sola corrida de 5 min no sirve para comparar. Con el mismo código salieron 27 y 80 choques en el primer minuto. Hay que medir en varias rondas.
+
+**Pendiente:** todavía hay roces con los costados de las rampas grandes al buscar pickups sobre las pasarelas (BUSCAR_ARMAS) y roces entre bots en combate.
+
 ## 2026-12-17 · Claude: más armas, planeo, salida desde arriba y cámara de grabación
 
 **Rama:** `claude/epic-rubin-yyyhoc` (PR #15). Pedido de Karma: más tipos de armas, aprovechar la altura (saltos, planeo, disparo desde el aire), salir desde arriba en el hub y mejorar la cámara de los videos. Decisiones suyas: todo lo ya programado en D1 (onda adelantada), planeo = mantener el salto, salida cayendo desde arriba, y de cámaras solo la de grabación.
