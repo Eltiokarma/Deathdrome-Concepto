@@ -78,7 +78,9 @@ const LARGE_ROUTES := {
 	# Sala 4: rampa de salto desde el patio sureste a la torre y bajada por su rampa sur.
 	"4s": [
 		Vector2(20, 5), Vector2(14, 20), Vector2(40, 24), Vector2(55, 40), Vector2(75, 70),
-		Vector2(75, 98), Vector2(70, 102), Vector2(27.5, 102), Vector2(0, 102),
+		# Por el centro de la rampa de salto (d 104): entrar 2 m descentrado rozaba su borde y
+		# el salto quedaba corto contra la torre.
+		Vector2(75, 98), Vector2(70, 104), Vector2(27.5, 104), Vector2(0, 104),
 		Vector2(0, 92), Vector2(0, 85),
 		Vector2(6, 80), Vector2(14, 60), Vector2(14, 20), Vector2(12, 5), Vector2(2, 2),
 	],
