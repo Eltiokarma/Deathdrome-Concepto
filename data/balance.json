@@ -121,7 +121,7 @@
     },
     "missile": {
       "unlock_domain": 1,
-      "damage": 70,
+      "damage": 100,
       "lock_time_s": 0.6,
       "lock_reference_weapons": 3,
       "lock_time_per_weapon_point_s": -0.05,
@@ -133,8 +133,8 @@
     },
     "shockwave": {
       "unlock_domain": 1,
-      "damage_center": 80,
-      "damage_edge": 25,
+      "damage_center": 110,
+      "damage_edge": 35,
       "radius_m": 10,
       "height_m": 1.6,
       "requires_los": true,
@@ -187,8 +187,8 @@
   },
   "hazards": {
     "fusion_tower": {
-      "damage_center": 70,
-      "damage_edge": 25,
+      "damage_center": 110,
+      "damage_edge": 40,
       "radius_m": 8,
       "height_m": 1.6,
       "requires_los": true,
