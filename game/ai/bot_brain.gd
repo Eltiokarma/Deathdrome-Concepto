@@ -243,6 +243,8 @@ func _set_state(next: State, force: bool = false) -> void:
 func _choose_state() -> void:
 	var next: int = _priority_state()
 	if next == -1:
+		next = _hub_state()
+	if next == -1:
 		next = _detour_state()
 	if next == -1:
 		next = _combat_state()
@@ -252,6 +254,18 @@ func _choose_state() -> void:
 		_set_state(State.LEAVE_HUB, true)
 	elif next >= 0:
 		_set_state(next as State)
+
+
+## En el hub (zona franca) nadie hace daño: combatir o cazar desde ahí era disparar al aire y
+## los bots pasaban un 14 % del tiempo dando vueltas por el hub. Sale hacia su sala.
+func _hub_state() -> int:
+	if director.area_at(_runner.global_position) != 0:
+		return -1
+	if state != State.LEAVE_HUB:
+		target = null
+		director.set_target(_runner, null)
+		return -2
+	return State.LEAVE_HUB
 
 
 ## Purga, cuota, esquiva y retirada mandan sobre el resto (−1: ninguna aplica).

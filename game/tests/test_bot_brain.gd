@@ -212,6 +212,24 @@ func test_bot_turns_around_in_place_without_throttle() -> void:
 	assert_ne(frame.steering, 0.0)
 
 
+func test_bot_in_hub_does_not_fight_from_the_safe_zone() -> void:
+	var bot: Runner = sandbox.add_bots(1)[0]
+	var brain: BotBrain = bot.controller
+	_start_playing()
+	bot.set_physics_process(false)
+	# Rival en el corredor 1, a la vista desde el borde del hub (que mira hacia −Z).
+	var rival: Runner = sandbox.spawn_targets([Vector2(0, 10)])[0]
+	await wait_physics_frames(2)
+	bot.reset_at(Vector3(0, 0.1, -45), 0.0)
+	rival.global_position = Vector3(0, 0.1, -90)
+	await wait_physics_frames(2)
+	assert_eq(sandbox.director.area_at(bot.global_position), 0)
+	for i: int in range(10):
+		brain.think(1.0 / 30.0)
+	assert_eq(brain.state, BotBrain.State.LEAVE_HUB, "Desde la zona franca no combate")
+	assert_null(brain.target)
+
+
 func _start_playing() -> void:
 	sandbox.start_round(1)
 	clock.tick(Balance.get_f("round.intro_s") + Balance.get_f("round.countdown_s"))
