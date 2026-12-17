@@ -209,11 +209,11 @@
     "mercy_assist_deaths_without_kill": 3,
     "states": { "retreat_below_frac": 0.30, "retreat_until_frac": 0.60, "hunt_timeout_s": 8, "dodge_jump_s": 0.4, "max_bots_per_room": 3, "max_bots_per_target": 2, "combat_grace_s": 0.75 },
     "difficulty": {
-      "1": { "reaction_s": 0.60, "aim_error_deg": 18, "dodge_chance": 0.20, "aggression": 0.3, "tactics": [] },
-      "2": { "reaction_s": 0.45, "aim_error_deg": 12, "dodge_chance": 0.35, "aggression": 0.4, "tactics": ["flank"] },
-      "3": { "reaction_s": 0.35, "aim_error_deg": 8, "dodge_chance": 0.50, "aggression": 0.5, "tactics": ["flank", "tower", "barrier"] },
-      "4": { "reaction_s": 0.25, "aim_error_deg": 5, "dodge_chance": 0.65, "aggression": 0.6, "tactics": ["flank", "tower", "barrier", "ram", "whip_combo"] },
-      "5": { "reaction_s": 0.18, "aim_error_deg": 3, "dodge_chance": 0.80, "aggression": 0.7, "tactics": ["flank", "tower", "barrier", "ram", "whip_combo", "tower_jump"] }
+      "1": { "reaction_s": 0.60, "aim_error_deg": 18, "dodge_chance": 0.20, "aggression": 0.3, "tactics": ["barrier", "air_attack"] },
+      "2": { "reaction_s": 0.45, "aim_error_deg": 12, "dodge_chance": 0.35, "aggression": 0.4, "tactics": ["flank", "barrier", "air_attack"] },
+      "3": { "reaction_s": 0.35, "aim_error_deg": 8, "dodge_chance": 0.50, "aggression": 0.5, "tactics": ["flank", "tower", "barrier", "air_attack"] },
+      "4": { "reaction_s": 0.25, "aim_error_deg": 5, "dodge_chance": 0.65, "aggression": 0.6, "tactics": ["flank", "tower", "barrier", "ram", "whip_combo", "air_attack"] },
+      "5": { "reaction_s": 0.18, "aim_error_deg": 3, "dodge_chance": 0.80, "aggression": 0.7, "tactics": ["flank", "tower", "barrier", "ram", "whip_combo", "tower_jump", "air_attack"] }
     },
     "difficulty_by_domain": {
       "1": [1, 2], "2": [1, 2], "3": [2, 3], "4": [2, 3],

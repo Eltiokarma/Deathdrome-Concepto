@@ -51,16 +51,18 @@ func test_one_shot_orders_are_not_repeated_between_thoughts() -> void:
 
 func test_bots_leave_hub_into_open_rooms_only() -> void:
 	var bots: Array[Runner] = sandbox.add_bots(7)
+	# Cuenta a quien llegó a una sala aunque después muera y reaparezca en el hub.
+	var reached: Dictionary = {}
+	var on_area := func(who: Runner, area: int) -> void:
+		if area > 0 and who in bots:
+			reached[who] = true
+			assert_true(sandbox.greybox.is_gate_open(area), "%s en sala cerrada" % who.name)
+	EventBus.area_changed.connect(on_area)
 	_start_playing()
 	await wait_physics_frames(60 * 25)
+	EventBus.area_changed.disconnect(on_area)
 	var director: BotDirector = sandbox.director
-	var outside: int = 0
-	for bot: Runner in bots:
-		var area: int = director.area_at(bot.global_position)
-		if area > 0:
-			outside += 1
-			assert_true(sandbox.greybox.is_gate_open(area), "%s en sala cerrada" % bot.name)
-	assert_gte(outside, 6, "Casi todos dejan el hub en 25 s")
+	assert_gte(reached.size(), 6, "Casi todos dejan el hub en 25 s")
 	# Ronda 1 abre dos salas: con siete bots el reparto más parejo es 4 + 3.
 	var per_room: Dictionary = {}
 	for bot: Runner in bots:
@@ -128,6 +130,71 @@ func test_bot_fights_a_visible_rival_with_the_laser() -> void:
 	assert_true(brain.transitions.any(func(entry: Dictionary) -> bool:
 		return entry.to == "COMBATIR" and entry.target == rival.name), "Entra en combate")
 	assert_lt(rival.health.current, start, "Le hace daño con el láser")
+
+
+func test_bot_drops_barrier_when_chased_from_behind() -> void:
+	var bot: Runner = sandbox.add_bots(1)[0]
+	var brain: BotBrain = bot.controller
+	_start_playing()
+	var chaser: Runner = sandbox.spawn_targets([Vector2(0, 50)])[0]
+	await wait_physics_frames(2)
+	var point: Vector2 = sandbox.greybox.room_point(0, 60)
+	bot.reset_at(Vector3(point.x, 0.1, point.y), 0.0)
+	await wait_physics_frames(2)
+	# Va hacia −Z a 20 m/s; el perseguidor, 10 m detrás, se acerca disparando (lo oye).
+	bot.velocity = -bot.global_basis.z * 20.0
+	chaser.velocity = bot.velocity * 1.3
+	chaser.last_input.laser = true
+	var frame: InputFrame = brain.think(1.0 / 30.0)
+	assert_ne(brain.state, BotBrain.State.COMBAT)
+	assert_true(frame.barrier, "Suelta la barrera al perseguidor")
+	assert_true(brain.think(1.0 / 30.0).barrier, "La mantiene un momento")
+
+
+func test_bot_jumps_and_glides_to_fight_from_the_air() -> void:
+	var bot: Runner = sandbox.add_bots(1)[0]
+	var brain: BotBrain = bot.controller
+	_start_playing()
+	var rival: Runner = sandbox.spawn_targets([Vector2(0, 55)])[0]
+	var point: Vector2 = sandbox.greybox.room_point(0, 30)
+	# Sin física propia el bot no salta por su cuenta: cada pensamiento se prueba a mano.
+	bot.set_physics_process(false)
+	bot.reset_at(Vector3(point.x, 0.1, point.y), 0.0)
+	await wait_physics_frames(2)
+	bot.velocity = Vector3.DOWN * 30.0
+	bot.move_and_slide()
+	assert_true(bot.is_on_floor())
+	var jumped: bool = false
+	for attempt: int in range(30):
+		brain._air_cooldown = 0.0
+		brain._reaction_left = 0.0
+		bot.velocity = -bot.global_basis.z * 10.0
+		var frame: InputFrame = brain.think(1.0 / 30.0)
+		if frame.jump:
+			assert_true(frame.glide)
+			assert_eq(brain.state, BotBrain.State.COMBAT)
+			jumped = true
+			break
+	assert_true(jumped, "Con un rival a media distancia salta para atacar desde arriba")
+	bot.reset_at(bot.global_position + Vector3.UP * 6.0, 0.0)
+	bot.velocity = Vector3.DOWN * 30.0
+	bot.move_and_slide()
+	assert_true(brain.think(1.0 / 30.0).glide, "En el aire mantiene el planeo")
+	assert_true(is_instance_valid(rival))
+
+
+func test_bot_switches_to_shockwave_when_rival_is_close() -> void:
+	var bot: Runner = sandbox.add_bots(1)[0]
+	var brain: BotBrain = bot.controller
+	bot.inventory.add(&"missile")
+	bot.inventory.add(&"shockwave")
+	var frame := InputFrame.new()
+	brain._use_secondary(frame, BotBrain.SHOCKWAVE_USE_M - 2.0)
+	assert_eq(frame.cycle_secondary, 1, "Cambia del misil a la onda")
+	bot.inventory.cycle(1)
+	frame = InputFrame.new()
+	brain._use_secondary(frame, BotBrain.SHOCKWAVE_USE_M - 2.0)
+	assert_true(frame.secondary, "Y la dispara")
 
 
 func _start_playing() -> void:

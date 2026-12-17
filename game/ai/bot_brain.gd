@@ -38,6 +38,23 @@ const RAMP_ALIGN_M := 1.0
 const FLANK_DEG := 60.0
 const SHOCKWAVE_USE_M := 8.0
 const DODGE_S := 1.0
+## Táctica "air_attack": en combate a media distancia salta y planea disparando desde arriba
+## (el láser apunta en 3D). Cada intento consume el enfriamiento aunque la tirada falle.
+const AIR_ATTACK_MIN_M := 12.0
+const AIR_ATTACK_MAX_M := 45.0
+const AIR_ATTACK_COOLDOWN_S := 4.0
+const AIR_MIN_SPEED_MPS := 4.0
+## Ve una barrera ajena a menos de este tiempo de llegada: la salta (mide 1,2 m).
+const BARRIER_HOP_S := 0.45
+## Táctica "barrier": la suelta si un rival lo persigue de cerca por detrás.
+const BARRIER_REAR_M := 15.0
+const BARRIER_MIN_SPEED_MPS := 8.0
+const BARRIER_HOLD_S := 1.0
+const BARRIER_COOLDOWN_S := 6.0
+## Barrera casi paralela a su rumbo: saltarla lo deja caer encima; se aparta de su línea.
+const BARRIER_PARALLEL_DOT := 0.7
+## Desarmado, se desvía por un arma a menos de esto si el rival no está más cerca.
+const WEAPON_DETOUR_M := 45.0
 
 var director: BotDirector
 var difficulty: int = 1
@@ -59,6 +76,9 @@ var _reacted_to: int = 0
 var _aim_jitter_left: float = 0.0
 var _aim_offset: float = 0.0
 var _state_time: float = 0.0
+var _air_cooldown: float = 0.0
+var _barrier_left: float = 0.0
+var _barrier_cooldown: float = 0.0
 var _stuck_s: float = 0.0
 var _unstick_left: float = 0.0
 var _unstick_dir := Vector3.FORWARD
@@ -140,6 +160,8 @@ func think(delta: float) -> InputFrame:
 			else:
 				_drive(frame, goal)
 			_fire_if_blocked(frame)
+	_use_barrier(frame, delta)
+	_air_moves(frame, delta)
 	_unstick(frame, delta)
 	return frame
 
@@ -154,6 +176,9 @@ func _on_new_life() -> void:
 	_stuck_s = 0.0
 	_unstick_left = 0.0
 	_dodged.clear()
+	_air_cooldown = 0.0
+	_barrier_left = 0.0
+	_barrier_cooldown = 0.0
 	target = null
 	_reacted_to = 0
 	director.set_target(_runner, null)
@@ -190,6 +215,8 @@ func _set_state(next: State, force: bool = false) -> void:
 func _choose_state() -> void:
 	var next: int = _priority_state()
 	if next == -1:
+		next = _detour_state()
+	if next == -1:
 		next = _combat_state()
 	if next == -1:
 		next = _roam_state()
@@ -216,6 +243,24 @@ func _priority_state() -> int:
 			state == State.RETREAT and integrity <= Balance.get_f("ai.states." + limit))
 	if hurt and _seek_pickup(&"health_orb"):
 		return State.RETREAT
+	return -1
+
+
+## Sin secundarias y con un arma cerca, la recoge antes de seguir peleando: si no, los bots
+## pasaban la ronda entera solo con el láser. No se desvía si el rival está más cerca.
+func _detour_state() -> int:
+	if not _runner.inventory.slots.is_empty() or director.area_at(_runner.global_position) <= 0:
+		return -1
+	if not _seek_pickup(&"weapon"):
+		return -1
+	var reach: float = _runner.global_position.distance_to(_pickup.global_position)
+	var rival_reach: float = INF
+	for rival: Runner in perception.visible_rivals():
+		rival_reach = minf(rival_reach, _runner.global_position.distance_to(rival.global_position))
+	if reach < WEAPON_DETOUR_M and reach < rival_reach:
+		return State.SEEK_WEAPONS
+	director.release_pickup(_runner)
+	_pickup = null
 	return -1
 
 
@@ -420,6 +465,96 @@ func _dodge(frame: InputFrame) -> void:
 	var speed: float = Balance.get_f("weapons.missile.speed_mps")
 	if away.length() / speed < Balance.get_f("ai.states.dodge_jump_s"):
 		frame.jump = true
+
+
+## Saltos: por encima de barreras ajenas y, en combate, para disparar desde arriba. En el
+## aire mantiene el salto para planear, salvo esquivando, donde conviene caer rápido.
+func _air_moves(frame: InputFrame, delta: float) -> void:
+	_air_cooldown = maxf(0.0, _air_cooldown - delta)
+	if not _runner.is_on_floor():
+		frame.glide = state != State.DODGE
+		return
+	var segment: BarrierSegment = _barrier_ahead()
+	if segment != null:
+		_avoid_barrier(frame, segment)
+		return
+	if state != State.COMBAT or _air_cooldown > 0.0 or not has_tactic("air_attack"):
+		return
+	if not is_instance_valid(target) or not perception.can_see(target):
+		return
+	var distance: float = _runner.global_position.distance_to(target.global_position)
+	var in_band: bool = distance > AIR_ATTACK_MIN_M and distance < AIR_ATTACK_MAX_M
+	if not in_band or _flat(_runner.velocity).length() < AIR_MIN_SPEED_MPS:
+		return
+	_air_cooldown = AIR_ATTACK_COOLDOWN_S
+	if rng.randf() < profile("aggression"):
+		frame.jump = true
+		frame.glide = true
+
+
+## Barrera cruzada: la salta. Barrera a lo largo del rumbo (persiguiendo a quien la suelta):
+## saltar lo haría caer encima, así que se abre hacia su lado.
+func _avoid_barrier(frame: InputFrame, segment: BarrierSegment) -> void:
+	var line: Vector3 = _flat(segment.global_basis.z).normalized()
+	var forward: Vector3 = _flat(-_runner.global_basis.z).normalized()
+	if absf(line.dot(forward)) < BARRIER_PARALLEL_DOT:
+		frame.jump = true
+		frame.glide = true
+		return
+	var away: Vector3 = _flat(_runner.global_position - segment.global_position)
+	var side: Vector3 = line.cross(Vector3.UP)
+	side *= signf(side.dot(away)) if absf(side.dot(away)) > 0.01 else 1.0
+	frame.steering = _steer_to(_runner.global_position + forward * 6.0 + side * 6.0)
+
+
+## Barrera de otro Runner delante, a menos de BARRIER_HOP_S de llegar (null si no hay).
+func _barrier_ahead() -> BarrierSegment:
+	var speed: float = _flat(_runner.velocity).length()
+	if speed < AIR_MIN_SPEED_MPS:
+		return null
+	var origin: Vector3 = _runner.global_position + Vector3.UP * 0.6
+	var forward: Vector3 = _flat(-_runner.global_basis.z).normalized()
+	var query := PhysicsRayQueryParameters3D.create(origin,
+			origin + forward * (speed * BARRIER_HOP_S + 2.0), 32)
+	var hit: Dictionary = _runner.get_world_3d().direct_space_state.intersect_ray(query)
+	var segment := hit.get("collider") as BarrierSegment
+	if segment == null or segment.source == null or segment.source.get_ref() == _runner:
+		return null
+	return segment
+
+
+## Táctica "barrier": suelta la barrera BARRIER_HOLD_S si lo persiguen de cerca.
+func _use_barrier(frame: InputFrame, delta: float) -> void:
+	_barrier_cooldown = maxf(0.0, _barrier_cooldown - delta)
+	if _barrier_left > 0.0:
+		_barrier_left -= delta
+		frame.barrier = true
+		return
+	# En COMBATIR mira al rival: la barrera queda detrás, donde no estorba a nadie útil.
+	if state == State.COMBAT or _barrier_cooldown > 0.0 or not has_tactic("barrier"):
+		return
+	if _chaser() == null:
+		return
+	_barrier_left = BARRIER_HOLD_S
+	_barrier_cooldown = BARRIER_COOLDOWN_S
+	frame.barrier = true
+
+
+## Rival que lo persigue: por detrás, cerca y acercándose. Solo cuenta si lo percibió (lo vio
+## o lo oyó disparar); sin memoria de él no sabe que está ahí.
+func _chaser() -> Runner:
+	if _flat(_runner.velocity).length() < BARRIER_MIN_SPEED_MPS:
+		return null
+	var forward: Vector3 = _flat(-_runner.global_basis.z).normalized()
+	for rival: Runner in director.rivals_of(_runner):
+		if not perception.remembers(rival):
+			continue
+		var offset: Vector3 = _flat(perception.last_known(rival) - _runner.global_position)
+		var behind: bool = forward.dot(offset.normalized()) < -0.5
+		var closing: bool = _flat(rival.velocity).dot(-offset.normalized()) > 2.0
+		if behind and closing and offset.length() < BARRIER_REAR_M:
+			return rival
+	return null
 
 
 ## Durante la huida solo dispara si un rival le cierra el paso por delante.
