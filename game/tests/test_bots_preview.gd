@@ -30,3 +30,19 @@ func test_preview_follows_bots_without_player_control() -> void:
 	assert_false(sandbox.get_node("UI/Status").visible, "Sin HUD del jugador aparcado")
 	assert_false(sandbox.get_node("UI/Help").visible, "Sin ayuda de teclas")
 	assert_eq(camera.clock, sandbox.get_node("RoundManager"), "El rótulo lleva el reloj")
+
+
+func test_camera_stays_close_and_clear_of_world() -> void:
+	sandbox.add_bots(7)
+	sandbox.start_round(1)
+	var camera: BotsPreviewCamera = sandbox.start_bots_preview()
+	await wait_physics_frames(90)
+	assert_not_null(camera.followed)
+	var bot_pos: Vector3 = camera.followed.global_position
+	var distance: float = camera.global_position.distance_to(bot_pos)
+	assert_lt(distance, 25.0, "Plano cercano al bot seguido")
+	var probe := PhysicsPointQueryParameters3D.new()
+	probe.position = camera.global_position
+	probe.collision_mask = BotsPreviewCamera.WORLD_MASK
+	var inside: Array = camera.get_world_3d().direct_space_state.intersect_point(probe)
+	assert_eq(inside.size(), 0, "La cámara no queda dentro de un muro o techo")
