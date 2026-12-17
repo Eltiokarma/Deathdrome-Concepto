@@ -115,7 +115,7 @@ Tres slots. Cada pickup llena un slot libre (se pueden repetir). Con los 3 lleno
 | Arma | Dominio | Daño | Efecto | Detalle |
 |---|---|---|---|---|
 | **Misil rastreador** | 1 | 40 PI directo | Sin daño radial | Fijación base de 0.6 s, modificada por la estadística de armas del Runner, en cono de ±20° hasta 175 m. Sin fijación sale recto. Velocidad 60 m/s, giro máximo 90°/s, vida 6 s. El HUD del Dominio 1 muestra el progreso y avisa al blanco desde que empieza la fijación. La eficacia de giros y saltos para esquivarlo requiere playtest |
-| **Onda de choque** | 2 | 50 PI en el centro → 15 PI en el borde | Detona torres en el radio | Radio 10 m, altura 1.6 m, requiere línea de visión, no te daña |
+| **Onda de choque** | 1 (antes 2; adelantada el 2026-12-17) | 50 PI en el centro → 15 PI en el borde | Detona torres en el radio | Radio 10 m, altura 1.6 m, requiere línea de visión, no te daña |
 | **Embestida** | 3 | 60 PI + empuje | — | Fijación de 0.3 s a ≤ 25 m. Impulso de 1.0 s a ×2.2 de tu velocidad máxima, con dirección asistida. Si fallas, quedas lento 1.5 s. Te hace 5 PI |
 | **Drenador** | 4 | 30 PI en 5 s (6 PI/s) | Vacía tu barrera y bloquea su regeneración 5 s | Proyectil de 40 m/s, alcance 50 m |
 | **Látigo iónico** | 6 | 20 PI | Aturde 1.5 s: sin dirección ni disparo, conserva el impulso | Rayo instantáneo de 15 m. Tras un aturdimiento, el blanco es inmune al aturdimiento 3 s |
@@ -168,6 +168,8 @@ Los pickups de arma reaparecen a los **20 s** de ser recogidos.
 |---|---|
 | Salto | Apogeo 2.5 m, tiempo de vuelo ~1.4 s, recarga 1.2 s |
 | Sin control aéreo | Solo una corrección del 20 % de la dirección en el aire |
+| Planeo (2026-12-17) | Salto mantenido en caída: cae a 2,5 m/s como máximo, 50 % de control, 3 s por vuelo (`movement.glide`) |
+| Salida del hub | Los puntos de aparición están a 3 m (`respawn.spawn_drop_m`): se arranca cayendo |
 | Choque contra pared | Sin daño; pierdes el 60 % de la velocidad |
 | Choque Runner contra Runner | Sin daño (salvo embestida); rebote |
 

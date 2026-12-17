@@ -101,7 +101,7 @@ Todos los menús son navegables con teclado, mando y ratón. Fuente pixel monoes
 |---|---|---|
 | Acelerar / frenar | W / S | RT / LT |
 | Girar | A / D | Stick izquierdo |
-| Saltar | Espacio | A |
+| Saltar / planear (mantener en caída) | Espacio | A |
 | Láser | Clic izq. / J | RB |
 | Secundaria | Clic der. / K | LB |
 | Ciclar secundaria | Q / E | D-pad ← / → |

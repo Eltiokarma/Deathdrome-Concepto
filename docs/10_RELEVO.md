@@ -1,5 +1,26 @@
 # Relevo de trabajo — Codex / Claude
 
+## 2026-12-17 · Claude: más armas, planeo, salida desde arriba y cámara de grabación
+
+**Rama:** `claude/epic-rubin-yyyhoc` (PR #15). Pedido de Karma: más tipos de armas, aprovechar la altura (saltos, planeo, disparo desde el aire), salir desde arriba en el hub y mejorar la cámara de los videos. Decisiones suyas: todo lo ya programado en D1 (onda adelantada), planeo = mantener el salto, salida cayendo desde arriba, y de cámaras solo la de grabación.
+
+**Cambios (un commit cada uno):**
+- Salida: los puntos de aparición están a 3 m (`respawn.spawn_drop_m`). Durante la intro los Runners quedan quietos en el aire y caen al empezar.
+- Planeo: `movement.glide` (caída máx. 2,5 m/s, 50 % de control, 3 s por vuelo). `InputFrame.glide` = salto mantenido.
+- Onda de choque en D1: `weapons.shockwave.unlock_domain` = 1; los pickups M pares dan onda (naranja), los impares misil (celeste).
+- Bots: barrera y ataque aéreo en todas las dificultades, salto o esquive de barreras ajenas, desvío por armas si van desarmados. Detalle en docs/06 §6.
+- Cámara de `--bots-preview`: persecución baja, lateral y plano alto con cortes, y rayo contra el mundo para no meterse en muros.
+
+**Medido:**
+- 7 bots, 5 min, escena del video: 9 bajas (base 5): barrera 5, láser 2, onda 1, misil 1. Secundarias disparadas: 11 (base 1).
+- `--bots-sim=20`: 310 bajas (antes 283), 75 bots con cuota (antes 66), todos escaparon.
+
+**Pendiente / a vigilar:**
+- La barrera es ahora la primera causa de bajas entre bots: ajustar en playtest (enfriamiento, distancia de persecución o dificultad mínima).
+- Algunos planos laterales de la cámara encuadran al bot chico o en el borde.
+- Los techos ocultos del video siguen colisionando, así que la cámara queda bajo ellos.
+- La cámara del jugador no se tocó: no acompaña el planeo con inclinación.
+
 ## 2026-12-16 · Claude: los bots ya no se pelean dentro de los corredores
 
 **Rama:** `claude/epic-rubin-yyyhoc` (PR #15). Karma vio 3–4 bots trabados en la boca del corredor junto al hub (R1 4:29 y 4:11).
