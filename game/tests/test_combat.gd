@@ -61,7 +61,10 @@ func test_protections_and_lethal_exceptions() -> void:
 	victim.health.in_safe_zone = true
 	assert_eq(victim.health.apply(_damage(Enums.DamageType.BARRIER)), 0.0)
 	victim.health.in_safe_zone = false
-	assert_eq(victim.health.apply(_damage(Enums.DamageType.BARRIER)), 100.0)
+	# La barrera ya no es letal: respeta la coraza y, sin ella, quita lo que trae el golpe.
+	assert_eq(victim.health.apply(_damage(Enums.DamageType.BARRIER)), 0.0)
+	victim.health.armored = false
+	assert_eq(victim.health.apply(_damage(Enums.DamageType.BARRIER)), 10.0)
 	victim.health.reset(100)
 	victim.health.in_safe_zone = true
 	victim.health.armored = true
@@ -134,13 +137,13 @@ func test_autoaim_rejects_outside_cone_and_range() -> void:
 
 func test_laser_real_shots_match_continuous_ttk_with_one_shot_tolerance() -> void:
 	victim.rotation.y = PI / 2.0
-	victim.health.reset(100)
+	victim.health.reset(200)
 	var seconds: float = 0.0
-	while not victim.health.destroyed and seconds < 6.0:
+	while not victim.health.destroyed and seconds < 15.0:
 		attacker.laser.tick(1.0 / 60.0, true)
 		seconds += 1.0 / 60.0
 	assert_true(victim.health.destroyed)
-	assert_almost_eq(seconds, 4.6666667, 0.125)
+	assert_almost_eq(seconds, 13.0, 0.125)
 	assert_eq(victim.health.credited_attacker(), attacker)
 
 
@@ -161,9 +164,9 @@ func test_ramp_resets_after_gap_and_target_switch() -> void:
 
 
 func test_continuous_curve_matches_table_for_all_integrities_and_directions() -> void:
-	for hp: float in [70.0, 85.0, 100.0, 115.0, 130.0]:
+	for hp: float in [140.0, 170.0, 200.0, 230.0, 260.0]:
 		for multiplier: float in [0.7, 1.0, 1.2]:
-			var seconds: float = 2.0 + (hp / multiplier - 36.0) / 24.0
+			var seconds: float = 2.0 + (hp / multiplier - 24.0) / 16.0
 			assert_almost_eq(attacker.laser.integrated_damage(seconds) * multiplier, hp, 0.001)
 
 
@@ -188,7 +191,7 @@ func test_nonfinite_damage_cannot_corrupt_health_or_attribution() -> void:
 	info.amount = 10.0
 	attacker.stats.laser_mult = INF
 	assert_eq(victim.health.apply(info), 0.0)
-	assert_eq(victim.current_integrity, 100.0)
+	assert_eq(victim.current_integrity, 200.0)
 	assert_null(victim.health.credited_attacker())
 
 
@@ -219,3 +222,24 @@ func test_invalid_time_cannot_extend_shield_or_poison_attribution_clock() -> voi
 	assert_eq(victim.health.credited_attacker(), attacker)
 	victim.health.tick(5.1)
 	assert_null(victim.health.credited_attacker())
+
+
+func test_default_repair_waits_after_damage_then_heals_slowly() -> void:
+	var health: HealthComponent = victim.health
+	health.apply(_damage())
+	var hurt: float = health.current
+	var delay: float = Balance.get_f("damage.repair.delay_s")
+	health.tick(delay - 0.5)
+	assert_eq(health.current, hurt, "Sin reparar antes de la espera")
+	health.tick(1.5)
+	assert_almost_eq(health.current, hurt + Balance.get_f("damage.repair.per_s"), 0.01)
+	health.apply(_damage())
+	var again: float = health.current
+	health.tick(delay - 0.5)
+	assert_eq(health.current, again, "Un golpe nuevo reinicia la espera")
+	health.tick(60.0)
+	assert_eq(health.current, health.maximum, "Nunca pasa del máximo")
+	health.apply(_damage())
+	health.repairs = false
+	health.tick(60.0)
+	assert_lt(health.current, health.maximum, "Los blancos de práctica no se reparan")

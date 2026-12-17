@@ -19,12 +19,24 @@ var in_safe_zone: bool:
 	set(value):
 		_manual_safe_zone = value
 var spawn_shield_s: float = 0.0
+## Tras un golpe de barrera, otro no cuenta hasta que esto llega a cero.
+var barrier_cooldown_s: float = 0.0
 var armored: bool = false
+## Reparación por defecto (`damage.repair`); las demos la apagan en sus blancos de práctica.
+var repairs: bool = true
+## Defensas activas (`defenses.*`): escudo contra láser y misil, coraza contra todo
+## (salvo lo letal) y kit de reparación que cura por tramos.
+var shield_s: float = 0.0
+var armor_s: float = 0.0
+var heal_left: float = 0.0
 ## Contrato de fijación; el pickup de camuflaje se implementará en PUR-048.
 var cloaked: bool = false
+var _heal_rate: float = 0.0
 var _manual_safe_zone: bool = false
 var _clock: float = 0.0
 var _last_damage_at: float = -INF
+## Último daño recibido de cualquier fuente: la reparación por defecto espera desde aquí.
+var _last_hurt_at: float = -INF
 var _last_attacker: WeakRef
 @onready var runner: Runner = get_parent() as Runner
 
@@ -35,10 +47,24 @@ func reset(value: float) -> void:
 	current = value
 	destroyed = false
 	spawn_shield_s = 0.0
+	barrier_cooldown_s = 0.0
 	armored = false
 	cloaked = false
+	shield_s = 0.0
+	armor_s = 0.0
+	heal_left = 0.0
+	_heal_rate = 0.0
 	_last_attacker = null
 	_last_damage_at = -INF
+	_last_hurt_at = _clock
+
+
+## Kit de reparación: cura `amount` repartido en `seconds`, sin pasar del máximo.
+func heal_over_time(amount: float, seconds: float) -> void:
+	if destroyed or not is_finite(amount) or amount <= 0.0:
+		return
+	heal_left += amount
+	_heal_rate = heal_left / maxf(seconds, 0.001)
 
 
 ## Cura sin pasar del máximo (orbe de salud). Devuelve lo curado.
@@ -55,6 +81,17 @@ func tick(delta: float) -> void:
 		return
 	_clock += delta
 	spawn_shield_s = maxf(0.0, spawn_shield_s - delta)
+	barrier_cooldown_s = maxf(0.0, barrier_cooldown_s - delta)
+	shield_s = maxf(0.0, shield_s - delta)
+	armor_s = maxf(0.0, armor_s - delta)
+	if heal_left > 0.0:
+		var dose: float = minf(heal_left, _heal_rate * delta)
+		heal_left -= dose
+		heal(dose)
+	# Reparación por defecto: solo cuenta el tiempo pasado tras la espera sin recibir daño.
+	var repair_s: float = minf(delta, _clock - _last_hurt_at - Balance.get_f("damage.repair.delay_s"))
+	if repairs and not destroyed and repair_s > 0.0:
+		current = minf(maximum, current + Balance.get_f("damage.repair.per_s") * repair_s)
 
 
 func apply(info: DamageInfo) -> float:
@@ -62,12 +99,13 @@ func apply(info: DamageInfo) -> float:
 		return 0.0
 	var source: Runner = info.source if is_instance_valid(info.source) else null
 	var purge: bool = info.type == Enums.DamageType.PURGE
-	var lethal: bool = purge or info.type == Enums.DamageType.BARRIER
+	var lethal: bool = purge or (info.type == Enums.DamageType.BARRIER and Balance.get_b(
+			"weapons.barrier.lethal"))
 	if source == runner and info.type not in [Enums.DamageType.RAM, Enums.DamageType.TOWER]:
 		return 0.0
 	if not purge and (in_safe_zone or (source != null and source.health.in_safe_zone)):
 		return 0.0
-	if not lethal and (spawn_shield_s > 0.0 or armored):
+	if not lethal and _protected(info.type):
 		return 0.0
 	var amount: float = current if lethal else info.amount
 	if info.type == Enums.DamageType.LASER:
@@ -80,6 +118,7 @@ func apply(info: DamageInfo) -> float:
 		_last_attacker = weakref(source)
 		_last_damage_at = _clock
 	var applied: float = minf(amount, current)
+	_last_hurt_at = _clock
 	current -= applied
 	var died: bool = current <= 0.0
 	destroyed = died
@@ -89,6 +128,21 @@ func apply(info: DamageInfo) -> float:
 	if died:
 		EventBus.runner_destroyed.emit(runner, killer, info.weapon_id)
 	return applied
+
+
+## Escudo de aparición, coraza y escudo. Triángulo misil > onda > escudo > misil: el escudo
+## absorbe láser y misil, y la onda lo rompe (y pega igual).
+func _protected(type: Enums.DamageType) -> bool:
+	if spawn_shield_s > 0.0 or armored or armor_s > 0.0:
+		return true
+	if shield_s <= 0.0:
+		return false
+	if type == Enums.DamageType.SHOCKWAVE and Balance.get_b("defenses.shield.broken_by_shockwave"):
+		shield_s = 0.0
+		EventBus.shield_broken.emit(runner)
+		return false
+	return (type == Enums.DamageType.LASER and Balance.get_b("defenses.shield.blocks_laser")) or (
+			type == Enums.DamageType.MISSILE and Balance.get_b("defenses.shield.blocks_missile"))
 
 
 func directional_multiplier(direction: Vector3) -> float:

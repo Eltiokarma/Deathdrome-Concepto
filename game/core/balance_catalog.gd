@@ -110,6 +110,14 @@ func get_a(path: String) -> Array:
 	return (value as Array).duplicate(true)
 
 
+## Ids de Runner en el orden de runners.json.
+func runner_ids() -> Array[StringName]:
+	var ids: Array[StringName] = []
+	for id: StringName in _runners:
+		ids.append(id)
+	return ids
+
+
 func runner(id: StringName) -> RunnerStats:
 	if not _runners.has(id):
 		push_error("Balance: Runner desconocido: " + str(id))

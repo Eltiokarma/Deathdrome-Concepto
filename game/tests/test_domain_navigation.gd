@@ -1,0 +1,91 @@
+extends GutTest
+## Malla de navegación horneada en ejecución sobre el greybox del Dominio 1 (PUR-050).
+
+const SANDBOX := preload("res://levels/domain_01/penal_altiplano_sandbox.tscn")
+const Layout := preload("res://levels/domain_01/penal_altiplano_greybox.gd")
+const BAKE_LIMIT_S := 2.0
+## Fin de ruta aceptado alrededor del destino: radio del agente y una celda.
+const ARRIVE_M := DomainNavigation.AGENT_RADIUS + DomainNavigation.CELL_SIZE + 0.5
+
+var sandbox: Node3D
+var greybox: PenalAltiplanoGreybox
+var navigation: DomainNavigation
+
+
+func before_each() -> void:
+	sandbox = add_child_autofree(SANDBOX.instantiate())
+	greybox = sandbox.get_node("Greybox")
+	navigation = DomainNavigation.new()
+	sandbox.add_child(navigation)
+	await wait_physics_frames(2)
+
+
+func test_not_baked_until_requested() -> void:
+	assert_false(navigation.is_ready(), "El sandbox no hornea por su cuenta")
+	assert_true(navigation.path(Vector3.ZERO, Vector3(0, 0, -100)).is_empty())
+
+
+func test_bake_is_fast_and_produces_polygons() -> void:
+	navigation.bake_from(greybox)
+	gut.p("Horneado: %.3f s, %d polígonos" % [navigation.bake_seconds, navigation.polygon_count])
+	assert_true(navigation.is_ready())
+	assert_lt(navigation.bake_seconds, BAKE_LIMIT_S, "Horneado síncrono en menos de 2 s")
+	assert_gt(navigation.polygon_count, 100)
+
+
+func test_routes_from_spawn_to_every_room_stay_under_ceilings() -> void:
+	navigation.bake_from(greybox)
+	var spawn: Vector3 = Layout.spawn_transforms()[0].position
+	for gate: int in Layout.GATES:
+		var center: Vector2 = greybox.room_point(0, 40, gate)
+		var target := Vector3(center.x, 0, center.y)
+		var route: PackedVector3Array = navigation.path(spawn, target)
+		assert_false(route.is_empty(), "Ruta del hub a la sala %d" % gate)
+		if route.is_empty():
+			continue
+		assert_lt(route[route.size() - 1].distance_to(target), ARRIVE_M,
+				"La ruta llega a la sala %d" % gate)
+		for point: Vector3 in route:
+			assert_lt(point.y, DomainNavigation.MAX_Y, "Sala %d: sin pasar por techos" % gate)
+
+
+func test_every_room_has_a_reachable_pickup() -> void:
+	navigation.bake_from(greybox)
+	var spawn: Vector3 = Layout.spawn_transforms()[3].position
+	var reached: Dictionary = {}
+	var missing: Array[String] = []
+	for node: Node in get_tree().get_nodes_in_group(&"design_reserve"):
+		var pickup := node as Pickup
+		if pickup == null or not sandbox.is_ancestor_of(pickup):
+			continue
+		var gate: int = 1 if not pickup.name.begins_with("S") else String(pickup.name)[1].to_int()
+		var target: Vector3 = pickup.global_position
+		var route: PackedVector3Array = navigation.path(spawn, target)
+		var ok: bool = not route.is_empty() and Vector2(route[-1].x, route[-1].z).distance_to(
+				Vector2(target.x, target.z)) < ARRIVE_M and absf(route[-1].y - target.y) < 1.0
+		if ok:
+			reached[gate] = true
+		else:
+			missing.append(String(pickup.name))
+	if not missing.is_empty():
+		gut.p("Reservas sin ruta: %s" % ", ".join(missing))
+	for gate: int in Layout.GATES:
+		assert_true(reached.has(gate), "Sala %d: al menos un pickup alcanzable" % gate)
+
+
+func test_closed_gate_slab_is_not_baked_in() -> void:
+	# Una sola región con todas las compuertas abiertas: cerrar una no cambia la malla, la
+	# elección de destino (solo áreas abiertas) es responsabilidad del bot.
+	greybox.set_gate_open(3, false)
+	navigation.bake_from(greybox)
+	var axis: Vector3 = Layout.GATES[3]
+	var beyond: Vector3 = axis * (greybox.hub_radius + 10.0)
+	assert_false(navigation.path(Vector3.ZERO + axis * 20.0, beyond).is_empty())
+
+
+func test_rebake_replaces_previous_map() -> void:
+	navigation.bake_from(greybox)
+	var first: RID = navigation.get_map()
+	navigation.bake_from(greybox)
+	assert_ne(navigation.get_map(), first)
+	assert_true(navigation.is_ready())

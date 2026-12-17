@@ -63,6 +63,8 @@ Créditos de vida: empiezas con 3. Morir no cuesta créditos (reapareces); **fal
 
 > **Por qué no cuesta morir:** en el original morir te sacaba de la acción y la cuota era el verdadero objetivo. Cobrar por morir castiga al jugador agresivo, que es el que queremos. El costo de morir es **tiempo** (reaparición + volver a armarte).
 
+> **Revisión 2026-12-17 · vidas contadas por ronda:** cada participante (bots y jugador) tiene **3 vidas por ronda** (`round.lives_per_round`). Cada muerte gasta una; con 0 queda fuera hasta la ronda siguiente y cuenta como resuelto para el cierre (como quien muere en la Purga). Los créditos de campaña no cambian. Motivo: con armas más fuertes y más pickups, morir debía volver a pesar sin quitar la reaparición.
+
 ### 3.3 Flujo de pantallas
 
 ```
@@ -112,7 +114,7 @@ Registro de decisiones. Para cambiar una, abrir un issue con etiqueta `design-de
 | **D-01** | El Área 0 es **zona franca permanente**: nadie inflige daño dentro. | Elimina el spawn camping del original (F1) y respeta el recuerdo de que al inicio no se podía dañar. El tiempo sigue corriendo: esconderse no da nada. | Zona franca solo los primeros 10 s (configurable en `balance.json` como `hub_safe_mode: "round_start"`). |
 | **D-02** | Reaparición en el Área 0, con 3 s de escudo que se cancela al disparar. | Coherente con D-01; el escudo evita emboscadas en las compuertas. | Puntos de reaparición en las salas. |
 | **D-03** | Morir no cuesta créditos; fallar la ronda sí. | Premia la agresividad; el castigo real es el tiempo. | Créditos por muerte (original probable). |
-| **D-04** | La barrera mata al instante, pero dura poco (~3 s de energía) y se puede saltar. | Es el arma con más carácter; el salto le da contrajuego. | Daño fijo de 80. |
+| **D-04** | ~~La barrera mata al instante~~ → **revisado 2026-12-17 (Karma):** la barrera quita vida por golpe según la velocidad del choque (10 + 2/m/s, tope 70). Dura poco (~3 s de energía) y se puede saltar. | Matar al contacto la volvía la primera causa de bajas entre bots y castigaba demasiado un roce. | Volver a letal con `weapons.barrier.lethal`. |
 | **D-05** | El láser hace +20 % por la espalda y −30 % de frente. | Premia el posicionamiento (en el original, de frente se aguantaba más). | Daño uniforme. |
 | **D-06** | Las explosiones (torres y onda de choque; el misil solo hace daño directo) tienen **altura limitada** y requieren **línea de visión**. | Hace funcionar el truco de saltar la explosión y corrige el bug de la pared (F5). | Esferas de daño. |
 | **D-07** | El portal se abre solo para quien cumplió la cuota. | Evita que otros escapen "de arrastre" y crea un objetivo personal. | Portal abierto para todos al cumplir alguien. |

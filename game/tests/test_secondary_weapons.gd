@@ -20,6 +20,7 @@ func test_cycle_and_fire_use_the_selected_slot_through_input_frame() -> void:
 	shooter.input_frame.secondary = true
 	shooter._physics_process(1.0 / 60.0)
 	shooter.input_frame = InputFrame.new()
+	shooter.secondary.tick(Balance.get_f("weapons.shockwave.charge_s"), false)
 	assert_eq(shooter.inventory.slots, [&"missile", &"ram"] as Array[StringName])
 	assert_lt(rival.health.current, rival.health.maximum, "La onda seleccionada alcanza al rival")
 	assert_eq(shooter.health.current, health, "La onda no causa autodaño")
@@ -134,6 +135,7 @@ func test_secondary_kills_use_normal_quota_and_score_attribution() -> void:
 		shooter.input_frame.secondary = true
 		shooter._physics_process(1.0 / 60.0)
 		shooter.input_frame = InputFrame.new()
+		shooter.secondary.tick(Balance.get_f("weapons.shockwave.charge_s"), false)
 		assert_true(rival.health.destroyed)
 		assert_eq(progress.kills_for(shooter), index + 1)
 	assert_true(progress.has_quota(shooter))

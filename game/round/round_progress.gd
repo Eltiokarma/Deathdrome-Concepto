@@ -1,10 +1,12 @@
 class_name RoundProgress
 extends Node
-## Cuotas por participante. Consume atribución de HealthComponent, no la recalcula.
+## Cuotas y vidas contadas por participante. Consume atribución de HealthComponent, no la
+## recalcula. Cada muerte en juego gasta una de `round.lives_per_round`; con 0, queda fuera.
 
 var _participants: Dictionary = {}
 var _kills: Dictionary = {}
 var _counted_lives: Dictionary = {}
+var _lives: Dictionary = {}
 @onready var manager: RoundManager = get_parent() as RoundManager
 
 
@@ -20,6 +22,8 @@ func register(runner: Runner) -> void:
 	_participants[id] = weakref(runner)
 	if not _kills.has(id):
 		_kills[id] = 0
+	if not _lives.has(id):
+		_lives[id] = Balance.get_i("round.lives_per_round")
 
 
 ## Incluye a quienes ya salieron del grupo runners al entrar en el portal.
@@ -36,6 +40,17 @@ func kills_for(runner: Runner) -> int:
 	if not _registered(runner):
 		return 0
 	return _kills.get(runner.get_instance_id(), 0)
+
+
+func lives_left(runner: Runner) -> int:
+	if not _registered(runner):
+		return 0
+	return _lives.get(runner.get_instance_id(), 0)
+
+
+## Sin vidas: no reaparece hasta la ronda siguiente.
+func is_eliminated(runner: Runner) -> bool:
+	return _registered(runner) and lives_left(runner) <= 0
 
 
 func has_quota(runner: Runner) -> bool:
@@ -58,9 +73,12 @@ func _on_intro(_domain: int, _round: int, _quota: int) -> void:
 		if runner == null:
 			_participants.erase(id)
 			_kills.erase(id)
+			_lives.erase(id)
 			continue
 		_kills[id] = 0
+		_lives[id] = Balance.get_i("round.lives_per_round")
 		EventBus.quota_progress_changed.emit(runner, 0, manager.quota)
+		EventBus.lives_changed.emit(runner, _lives[id])
 
 
 func _on_destroyed(victim: Runner, killer: Runner, _weapon: StringName) -> void:
@@ -73,6 +91,10 @@ func _on_destroyed(victim: Runner, killer: Runner, _weapon: StringName) -> void:
 	if _counted_lives.get(id, -1) == victim.health.life_id:
 		return
 	_counted_lives[id] = victim.health.life_id
+	_lives[id] = maxi(0, int(_lives.get(id, 0)) - 1)
+	EventBus.lives_changed.emit(victim, _lives[id])
+	if _lives[id] == 0:
+		EventBus.runner_eliminated.emit(victim)
 	if killer == victim or not _registered(killer):
 		return
 	var killer_id: int = killer.get_instance_id()

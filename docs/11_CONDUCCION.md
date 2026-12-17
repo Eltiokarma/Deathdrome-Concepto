@@ -10,7 +10,7 @@ Godot 4.6.3.stable. Desde la raíz: `python3 scripts/prepare_data.py`, abrir `ga
 |---|---|---|
 | Acelerar / frenar | W / S | RT / LT |
 | Girar | A / D | Stick izquierdo |
-| Saltar | Espacio | A |
+| Saltar / planear (mantener en caída) | Espacio | A |
 | Cámara cercana / lejana / cabina | C | D-pad arriba |
 | Mirar atrás | V mantenido | Clic stick derecho |
 | Pausar / continuar | Esc | Start |

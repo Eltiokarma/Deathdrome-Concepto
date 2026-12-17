@@ -11,6 +11,7 @@
     "quota_formula": "min(base + floor((domain - 1) / 2) + (round - 1), max)",
     "quota_base": 2,
     "quota_max": 7,
+    "lives_per_round": 3,
     "open_areas_by_round": [[1, 2], [1, 2, 3], [1, 2, 3, 4]],
     "hub_safe_mode": "always",
     "hub_safe_round_start_s": 10,
@@ -30,7 +31,8 @@
     "mercy_kill_extra_s": 2.0,
     "spawn_shield_s": 3.0,
     "spawn_shield_breaks_on_fire": true,
-    "keep_secondaries": false
+    "keep_secondaries": false,
+    "spawn_drop_m": 3.0
   },
   "death": {
     "pyre_s": 6.0,
@@ -48,6 +50,10 @@
       "front_mult": 0.7,
       "side_mult": 1.0,
       "rear_mult": 1.2
+    },
+    "repair": {
+      "per_s": 2.0,
+      "delay_s": 4.0
     }
   },
   "movement": {
@@ -61,7 +67,8 @@
     "grip_damping": 10.0,
     "pose_response": 12.0,
     "floor_max_angle_deg": 30.0,
-    "floor_snap_m": 0.4
+    "floor_snap_m": 0.4,
+    "glide": { "gravity_mult": 0.3, "max_fall_mps": 2.5, "air_control": 0.5, "max_s": 3.0 }
   },
   "camera": {
     "fov_vertical_deg": 60.0,
@@ -85,7 +92,7 @@
   "weapons": {
     "laser": {
       "fire_rate_hz": 8,
-      "damage_per_shot": 1.5,
+      "damage_per_shot": 1.0,
       "range_m": 150,
       "autoaim_half_angle_deg": 15,
       "ramp_max_mult": 2.0,
@@ -106,11 +113,15 @@
       "pool_size": 96,
       "rear_offset_m": 1.2,
       "max_gap_m": 6.0,
-      "lethal": true
+      "lethal": false,
+      "impact_damage_base": 5,
+      "impact_damage_per_mps": 1.0,
+      "impact_damage_max": 35,
+      "hit_cooldown_s": 0.6
     },
     "missile": {
       "unlock_domain": 1,
-      "damage": 40,
+      "damage": 100,
       "lock_time_s": 0.6,
       "lock_reference_weapons": 3,
       "lock_time_per_weapon_point_s": -0.05,
@@ -121,12 +132,13 @@
       "lifetime_s": 6.0
     },
     "shockwave": {
-      "unlock_domain": 2,
-      "damage_center": 50,
-      "damage_edge": 15,
+      "unlock_domain": 1,
+      "damage_center": 110,
+      "damage_edge": 35,
       "radius_m": 10,
       "height_m": 1.6,
-      "requires_los": true
+      "requires_los": true,
+      "charge_s": 0.5
     },
     "ram": {
       "unlock_domain": 3,
@@ -158,20 +170,25 @@
   "inventory": {
     "secondary_slots": 3,
     "allow_duplicates": true,
-    "weapon_pickup_respawn_s": 20,
+    "weapon_pickup_respawn_s": 10,
     "secondary_cooldown_s": 0.6
   },
   "items": {
     "health_orb": { "unlock_domain": 1, "heal": 35, "respawn_s": 25 },
     "life_credit": { "unlock_domain": 1, "amount": 1, "respawn": false },
     "key": { "unlock_domain": 2, "colors": ["red", "green", "blue"], "respawn": false },
-    "armor_shell": { "unlock_domain": 5, "duration_s": 5, "status_immune": true, "respawn_s": 45 },
     "cloak": { "unlock_domain": 7, "duration_s": 6, "reveal_distance_m": 10, "breaks_on_fire": true, "respawn_s": 45 }
+  },
+  "defenses": {
+    "shield": { "unlock_domain": 1, "duration_s": 4, "blocks_laser": true, "blocks_missile": true, "broken_by_shockwave": true },
+    "repair_kit": { "unlock_domain": 1, "heal": 60, "duration_s": 2 },
+    "decoy": { "unlock_domain": 1, "lifetime_s": 3, "drop_back_m": 6 },
+    "armor_shell": { "unlock_domain": 1, "duration_s": 3, "status_immune": true }
   },
   "hazards": {
     "fusion_tower": {
-      "damage_center": 70,
-      "damage_edge": 25,
+      "damage_center": 110,
+      "damage_edge": 40,
       "radius_m": 8,
       "height_m": 1.6,
       "requires_los": true,
@@ -205,12 +222,13 @@
     "memory_s": 4,
     "max_bots_targeting_player": 2,
     "mercy_assist_deaths_without_kill": 3,
+    "states": { "retreat_below_frac": 0.30, "retreat_until_frac": 0.60, "hunt_timeout_s": 8, "dodge_jump_s": 0.4, "max_bots_per_room": 3, "max_bots_per_target": 2, "combat_grace_s": 0.75 },
     "difficulty": {
-      "1": { "reaction_s": 0.60, "aim_error_deg": 18, "dodge_chance": 0.20, "aggression": 0.3, "tactics": [] },
-      "2": { "reaction_s": 0.45, "aim_error_deg": 12, "dodge_chance": 0.35, "aggression": 0.4, "tactics": ["flank"] },
-      "3": { "reaction_s": 0.35, "aim_error_deg": 8, "dodge_chance": 0.50, "aggression": 0.5, "tactics": ["flank", "tower", "barrier"] },
-      "4": { "reaction_s": 0.25, "aim_error_deg": 5, "dodge_chance": 0.65, "aggression": 0.6, "tactics": ["flank", "tower", "barrier", "ram", "whip_combo"] },
-      "5": { "reaction_s": 0.18, "aim_error_deg": 3, "dodge_chance": 0.80, "aggression": 0.7, "tactics": ["flank", "tower", "barrier", "ram", "whip_combo", "tower_jump"] }
+      "1": { "reaction_s": 0.60, "aim_error_deg": 18, "dodge_chance": 0.20, "aggression": 0.3, "tactics": ["barrier", "air_attack"] },
+      "2": { "reaction_s": 0.45, "aim_error_deg": 12, "dodge_chance": 0.35, "aggression": 0.4, "tactics": ["flank", "barrier", "air_attack"] },
+      "3": { "reaction_s": 0.35, "aim_error_deg": 8, "dodge_chance": 0.50, "aggression": 0.5, "tactics": ["flank", "tower", "barrier", "air_attack"] },
+      "4": { "reaction_s": 0.25, "aim_error_deg": 5, "dodge_chance": 0.65, "aggression": 0.6, "tactics": ["flank", "tower", "barrier", "ram", "whip_combo", "air_attack"] },
+      "5": { "reaction_s": 0.18, "aim_error_deg": 3, "dodge_chance": 0.80, "aggression": 0.7, "tactics": ["flank", "tower", "barrier", "ram", "whip_combo", "tower_jump", "air_attack"] }
     },
     "difficulty_by_domain": {
       "1": [1, 2], "2": [1, 2], "3": [2, 3], "4": [2, 3],

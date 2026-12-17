@@ -54,6 +54,40 @@ func test_airborne_jump_does_not_double_jump() -> void:
 	assert_lt(runner.velocity.y, before)
 
 
+func test_glide_slows_fall_and_lands_later() -> void:
+	var origin: float = runner.position.y
+	var frame := InputFrame.new()
+	frame.jump = true
+	frame.glide = true
+	await _drive(frame, 1)
+	frame.jump = false
+	var slowest: float = 0.0
+	for i: int in 90:
+		await _drive(frame, 1)
+		slowest = minf(slowest, runner.velocity.y)
+	assert_true(runner.motor.gliding, "Sigue planeando a 1.5 s, el salto normal ya aterrizó")
+	assert_gt(slowest, -Balance.get_f("movement.glide.max_fall_mps") - 0.05, "Caída limitada")
+	assert_gt(runner.position.y, origin + 0.2)
+
+
+func test_glide_runs_out_and_resets_on_landing() -> void:
+	runner.reset_at(Vector3(-20, 20, 20))
+	var frame := InputFrame.new()
+	frame.glide = true
+	await _drive(frame, 90)
+	assert_almost_eq(runner.velocity.y, -Balance.get_f("movement.glide.max_fall_mps"), 0.1)
+	await _drive(frame, 120)
+	assert_false(runner.motor.gliding, "El planeo dura glide.max_s")
+	assert_lt(runner.velocity.y, -5.0, "Después cae libre")
+	frame.glide = false
+	for i: int in 180:
+		await _drive(frame, 1)
+		if runner.is_on_floor():
+			break
+	await _drive(frame, 1)
+	assert_almost_eq(runner.motor.glide_left, Balance.get_f("movement.glide.max_s"), 0.01)
+
+
 func test_ramp_25_climbs_and_keeps_contact() -> void:
 	runner.reset_at(Vector3(-2, 0.05, -8))
 	await _drive(InputFrame.new(), 12)
@@ -98,7 +132,7 @@ func test_runner_switch_applies_stats_and_resets_velocity() -> void:
 	runner.setup(&"lloqlla")
 	runner.reset_at(Vector3(-20, 0.05, 20))
 	assert_eq(runner.stats.max_speed_mps, 21.0)
-	assert_eq(runner.current_integrity, 130.0)
+	assert_eq(runner.current_integrity, 260.0)
 	assert_eq(runner.velocity, Vector3.ZERO)
 
 

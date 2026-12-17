@@ -4,7 +4,10 @@ extends Node3D
 ## --round=N (ronda N con compuertas, reloj, Purga, portal y cuota), --quota-preview (caza de
 ## dos blancos y ascenso por el portal), --purge-preview (huida de la Purga hasta el portal),
 ## --death-preview (un blanco artillado derriba al jugador y remata a su piloto; reaparición),
-## --strafe-preview (ronda 2: tres blancos derribados disparando en marcha en la sala 3).
+## --strafe-preview (ronda 2: tres blancos derribados disparando en marcha en la sala 3),
+## --bots=N (ronda 1 con N bots rivales; F8 añade siete en una ronda interactiva),
+## --bots-debug (capa F4 visible: estado, ruta y cono de cada bot), --bots-log (CSV en user://logs).
+## --bots-preview (siete bots sin techos, jugador aparcado y cámara que sigue a un bot).
 
 ## Ruta A (alta) y B (suelo) de la ficha, como puntos de paso en X/Z del mundo.
 const ROUTES := {
@@ -75,7 +78,9 @@ const LARGE_ROUTES := {
 	# Sala 4: rampa de salto desde el patio sureste a la torre y bajada por su rampa sur.
 	"4s": [
 		Vector2(20, 5), Vector2(14, 20), Vector2(40, 24), Vector2(55, 40), Vector2(75, 70),
-		Vector2(75, 98), Vector2(70, 102), Vector2(27.5, 102), Vector2(0, 102),
+		# Por el centro de la rampa de salto (d 104): entrar 2 m descentrado rozaba su borde y
+		# el salto quedaba corto contra la torre.
+		Vector2(75, 98), Vector2(70, 104), Vector2(27.5, 104), Vector2(0, 104),
 		Vector2(0, 92), Vector2(0, 85),
 		Vector2(6, 80), Vector2(14, 60), Vector2(14, 20), Vector2(12, 5), Vector2(2, 2),
 	],
@@ -112,6 +117,10 @@ const STRAFE_ROUTE := [
 ## Acelerador mientras dispara en marcha: más tiempo de fuego por pasada sin detenerse.
 const STRAFE_THROTTLE := 0.6
 const GUNNER_SPOT := Vector2(0, 70)
+## Demos de láser (cuota, muerte y tiro en marcha): desde 2026-12-17 el láser es daño bajo
+## y la integridad se duplicó, así que blancos y piloto llegan tocados, con un tercio de su PI;
+## los blancos de práctica no se reparan solos mientras esperan la pasada.
+const DEMO_INTEGRITY_FRACTION := 1.0 / 3.0
 const ARRIVE_M := 3.0
 ## Distancia al centro donde termina una ruta de exploración: rampa del podio, junto al portal.
 const PORTAL_FOOT_M := 7.5
@@ -120,6 +129,8 @@ const CORNER_SPEED_MPS := 14.0
 
 var route_events: Dictionary = {}
 var route_finished: bool = false
+var director: BotDirector
+var bot_debug: BotDebugOverlay
 var _route: Array = []
 var _route_name: String = ""
 var _waypoint: int = 0
@@ -188,7 +199,98 @@ func _ready() -> void:
 		start_death_preview()
 	if "--strafe-preview" in args:
 		start_strafe_preview()
+	_start_bots_from_args(args)
 	runner.get_node("RunnerCamera/SpringArm3D/Camera3D").make_current()
+
+
+## Los CSG del greybox se construyen al primer fotograma: hornear antes deja fuera las rampas.
+func _start_bots_from_args(args: PackedStringArray) -> void:
+	var simulate: bool = false
+	var count: int = 0
+	for arg: String in args:
+		if arg.begins_with("--bots-sim="):
+			simulate = true
+			count = arg.get_slice("=", 1).to_int()
+		elif arg.begins_with("--bots="):
+			count = arg.get_slice("=", 1).to_int()
+		elif arg == "--bots-preview":
+			count = 7
+	if count <= 0:
+		return
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	if simulate:
+		start_bot_simulation(count)
+		return
+	add_bots(count)
+	if clock.state == RoundManager.State.LOADING:
+		start_round(1)
+	if "--bots-preview" in args:
+		start_bots_preview()
+
+
+## Vista de revisión: el jugador queda aparcado en la zona franca sin control y una cámara
+## sigue a los bots sin techos. No regala cuotas ni adelanta el reloj.
+func start_bots_preview() -> BotsPreviewCamera:
+	runner.controller = null
+	greybox.set_ceilings_visible(false)
+	# El HUD del jugador aparcado (área 0, cuota 0/2) no describe lo que se ve: solo el título.
+	$UI/Help.hide()
+	status.hide()
+	var camera := BotsPreviewCamera.new()
+	camera.name = "BotsPreviewCamera"
+	camera.fov = 65.0
+	camera.bots = director.bots
+	camera.clock = clock
+	add_child(camera)
+	camera.make_current()
+	return camera
+
+
+## Crea el director (y hornea la navegación) la primera vez; los bots se suman al reinicio.
+func add_bots(count: int) -> Array[Runner]:
+	if director == null:
+		director = BotDirector.new()
+		director.name = "BotDirector"
+		director.greybox_path = ^"../Greybox"
+		director.manager_path = ^"../RoundManager"
+		director.progress_path = ^"../RoundManager/RoundProgress"
+		director.portal_path = ^"../Portal"
+		director.player_path = ^"../Runner"
+		add_child(director)
+	var spawned: Array[Runner] = director.spawn_bots(count - director.bots.size())
+	_ensure_bot_debug().refresh()
+	return spawned
+
+
+## Capa F4 de depuración de bots (solo lectura); `--bots-debug` la muestra al iniciar y
+## `--bots-log` escribe el CSV de transiciones sin mostrarla.
+func _ensure_bot_debug() -> BotDebugOverlay:
+	if bot_debug == null:
+		var args: PackedStringArray = OS.get_cmdline_user_args()
+		bot_debug = BotDebugOverlay.new()
+		bot_debug.name = "BotDebugOverlay"
+		bot_debug.director = director
+		bot_debug.logging = "--bots-log" in args
+		add_child(bot_debug)
+		bot_debug.set_shown("--bots-debug" in args)
+	bot_debug.director = director
+	return bot_debug
+
+
+## Medición sin jugador: siete bots juegan `rounds` rondas; el Runner del jugador queda
+## aparcado en la zona franca sin control. Imprime SIM/SIM_SUMMARY y cierra el juego.
+func start_bot_simulation(rounds: int) -> BotSimulation:
+	add_bots(7)
+	var simulation := BotSimulation.new()
+	simulation.name = "BotSimulation"
+	add_child(simulation)
+	simulation.setup(self, rounds)
+	if "--bots-sim-quit" in OS.get_cmdline_user_args():
+		simulation.finished.connect(func(_summary: Dictionary) -> void: get_tree().quit())
+	start_round(1)
+	runner.controller = null
+	return simulation
 
 
 ## Ronda de prueba: compuertas por ronda, reloj, Purga, portal y cuota del dominio.
@@ -219,6 +321,7 @@ func start_purge_preview() -> void:
 		hit.type = Enums.DamageType.BARRIER
 		hit.source = runner
 		hit.weapon_id = &"barrier"
+		hit.amount = prey.health.current
 		prey.health.apply(hit)
 	EventBus.purge_started.connect(_start_escape, CONNECT_ONE_SHOT)
 
@@ -231,6 +334,8 @@ func start_quota_preview() -> void:
 	_prey = spawn_targets(QUOTA_TARGETS)
 	for prey: Runner in _prey:
 		_prey_lives[prey] = prey.health.life_id
+		prey.health.current = prey.health.maximum * DEMO_INTEGRITY_FRACTION
+		prey.health.repairs = false
 	_gate = 1
 	_reset_runner()
 	_route_name = "cuota"
@@ -262,6 +367,7 @@ func start_death_preview() -> void:
 	gunner.input_frame.laser = true
 	var spot: Vector2 = greybox.room_point(DEATH_SPOT.x, DEATH_SPOT.y)
 	runner.reset_at(Vector3(spot.x, 0.1, spot.y), 0.0)
+	runner.health.current = runner.health.maximum * DEMO_INTEGRITY_FRACTION
 	runner.controller = null
 	_route_name = "muerte"
 	route_events = {}
@@ -291,6 +397,8 @@ func start_strafe_preview() -> void:
 	_prey = spawn_targets(STRAFE_TARGETS, STRAFE_GATE)
 	for prey: Runner in _prey:
 		_prey_lives[prey] = prey.health.life_id
+		prey.health.current = prey.health.maximum * DEMO_INTEGRITY_FRACTION
+		prey.health.repairs = false
 	_reset_runner()
 	_route_name = "tiro en marcha"
 	_route = [greybox.corridor_point(_gate, 2, 24), greybox.corridor_point(_gate, -2, 84)]
@@ -394,8 +502,8 @@ func _process(_delta: float) -> void:
 		if clock.state == RoundManager.State.PURGE:
 			text += "   |   FRENTE A %.0f m DEL HUB" % purge.front_along()
 	if clock.state != RoundManager.State.LOADING:
-		text += "\nCUOTA %d / %d   |   PUNTAJE %d" % [progress.kills_for(runner), clock.quota,
-				score.points_for(runner)]
+		text += "\nCUOTA %d / %d   |   VIDAS %d   |   PUNTAJE %d" % [progress.kills_for(runner),
+				clock.quota, progress.lives_left(runner), score.points_for(runner)]
 		text += "   |   PORTAL ABIERTO" if portal.eligible(runner) else ""
 	var slots: Array[String] = []
 	for index: int in range(runner.inventory.capacity()):
@@ -733,6 +841,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F9:
 		get_tree().change_scene_to_file("res://levels/_test/weapons_sandbox.tscn")
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F4:
+		_ensure_bot_debug().toggle()
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F8:
+		add_bots(7)
+		start_round(1)
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F7:
 		start_round(clock.round_index % 3 + 1 if clock.state != RoundManager.State.LOADING else 1)

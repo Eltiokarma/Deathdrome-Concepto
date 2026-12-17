@@ -5,6 +5,7 @@ extends Node
 ## con escudo de `respawn.spawn_shield_s`, integridad y barrera llenas. Sin reaparición
 ## durante la Purga (`purge.respawn_allowed`). Al empezar cada ronda, los caídos vuelven.
 ## Los slots de secundarias se vaciarán aquí cuando exista el inventario (PUR-040).
+## Vidas contadas: quien gastó sus `round.lives_per_round` no reaparece en esta ronda.
 
 @export var manager_path: NodePath
 @export var progress_path: NodePath
@@ -39,7 +40,8 @@ func tick(delta: float) -> void:
 	for id: int in pending.keys():
 		var entry: Dictionary = pending[id]
 		var runner: Runner = entry.runner.get_ref() as Runner
-		if runner == null or not runner.health.destroyed or runner.health.life_id != entry.life:
+		if (runner == null or not runner.health.destroyed or runner.health.life_id != entry.life
+				or progress.is_eliminated(runner)):
 			pending.erase(id)
 			continue
 		entry.remaining = maxf(0.0, entry.remaining - delta)
