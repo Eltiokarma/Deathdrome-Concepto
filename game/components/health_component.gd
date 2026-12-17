@@ -19,6 +19,8 @@ var in_safe_zone: bool:
 	set(value):
 		_manual_safe_zone = value
 var spawn_shield_s: float = 0.0
+## Tras un golpe de barrera, otro no cuenta hasta que esto llega a cero.
+var barrier_cooldown_s: float = 0.0
 var armored: bool = false
 ## Contrato de fijación; el pickup de camuflaje se implementará en PUR-048.
 var cloaked: bool = false
@@ -35,6 +37,7 @@ func reset(value: float) -> void:
 	current = value
 	destroyed = false
 	spawn_shield_s = 0.0
+	barrier_cooldown_s = 0.0
 	armored = false
 	cloaked = false
 	_last_attacker = null
@@ -55,6 +58,7 @@ func tick(delta: float) -> void:
 		return
 	_clock += delta
 	spawn_shield_s = maxf(0.0, spawn_shield_s - delta)
+	barrier_cooldown_s = maxf(0.0, barrier_cooldown_s - delta)
 
 
 func apply(info: DamageInfo) -> float:
@@ -62,7 +66,8 @@ func apply(info: DamageInfo) -> float:
 		return 0.0
 	var source: Runner = info.source if is_instance_valid(info.source) else null
 	var purge: bool = info.type == Enums.DamageType.PURGE
-	var lethal: bool = purge or info.type == Enums.DamageType.BARRIER
+	var lethal: bool = purge or (info.type == Enums.DamageType.BARRIER and Balance.get_b(
+			"weapons.barrier.lethal"))
 	if source == runner and info.type not in [Enums.DamageType.RAM, Enums.DamageType.TOWER]:
 		return 0.0
 	if not purge and (in_safe_zone or (source != null and source.health.in_safe_zone)):

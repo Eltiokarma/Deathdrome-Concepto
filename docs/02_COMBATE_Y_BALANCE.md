@@ -13,7 +13,7 @@ Unidades: metros (m), segundos (s), puntos de integridad (PI). Un Runner de blin
 | TTK solo con láser, por los costados, Runner medio | **4–5 s** | Suficiente para reaccionar y escapar; corto para que el láser sirva |
 | TTK con láser de frente | **~6.5 s** | Encarar al rival es una defensa real |
 | Kill con secundarias | **2–3 impactos** | Las secundarias deciden duelos, no los cierran solas |
-| Muerte instantánea | Solo barrera, Purga y combo torre + otro daño | Lo instantáneo debe ser evitable y legible |
+| Muerte instantánea | Solo Purga y combo torre + otro daño (la barrera dejó de serlo el 2026-12-17) | Lo instantáneo debe ser evitable y legible |
 | Tiempo medio por kill del jugador | **40–70 s** en Dominio 1 | La cuota de 2 se cumple en ~2 min de 5 |
 
 ## 2. Reglas de daño
@@ -31,7 +31,7 @@ Cada impacto produce un `DamageInfo { amount, type, source, direction, position 
 
 **Precedencia de excepciones:** después de zona franca y autodaño, resolver los tipos letales antes del escudo/coraza. La regla letal siguiente prevalece sobre los pasos 2–3.
 
-`PURGE` y `BARRIER` son daño **letal**: ignoran todo excepto la zona franca (la barrera no existe dentro del Área 0; la Purga sí entra).
+`PURGE` es daño **letal**: ignora todo excepto la zona franca. `BARRIER` solo es letal si `weapons.barrier.lethal` es true (hoy false: daño por golpe y velocidad); la barrera no existe dentro del Área 0, la Purga sí entra.
 
 ### 2.2 Dirección (láser)
 
@@ -55,7 +55,7 @@ Cada impacto produce un `DamageInfo { amount, type, source, direction, position 
 
 - Tus propias armas no te dañan, **excepto** la embestida (5 PI al impactar).
 - Las torres dañan a todos, incluido quien las detona.
-- Tu barrera no te mata; la de otros sí.
+- Tu barrera no te daña; la de otros sí, según la velocidad del choque.
 
 ## 3. Arma primaria: Láser
 
@@ -102,7 +102,7 @@ La tabla anterior es continua. A 8 Hz, un impacto se resuelve cada 0,125 s; el p
 | Regeneración | 10/s, empieza 1.5 s después de soltar |
 | Vida de cada segmento | 3.5 s |
 | Altura del segmento | 1.2 m → **se puede saltar** (apogeo del salto 2.5 m) |
-| Efecto | Muerte instantánea a cualquier Runner rival que la toque |
+| Efecto (2026-12-17) | Ya no mata al contacto: cada golpe quita 10 PI + 2 PI por m/s de la velocidad con que el rival venía contra ella, con tope de 70. Un golpe por rival cada 0,6 s. Rozarla de largo o quedar encima quita solo los 10 base (`weapons.barrier.impact_damage_*`, `hit_cooldown_s`, `lethal: false`) |
 | Restricción | Deshabilitada en el Área 0; los segmentos que entren al Área 0 se disipan |
 | Bonus | +250 puntos por kill con barrera |
 

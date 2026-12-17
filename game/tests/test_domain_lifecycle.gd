@@ -222,6 +222,8 @@ func _kill(victim: Runner, killer: Runner) -> void:
 	hit.type = Enums.DamageType.BARRIER
 	hit.source = killer
 	hit.weapon_id = &"barrier"
+	# La barrera ya no es letal: el golpe trae toda la vida que le queda.
+	hit.amount = victim.health.current
 	victim.health.apply(hit)
 
 

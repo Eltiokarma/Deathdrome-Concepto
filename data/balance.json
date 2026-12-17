@@ -108,7 +108,11 @@
       "pool_size": 96,
       "rear_offset_m": 1.2,
       "max_gap_m": 6.0,
-      "lethal": true
+      "lethal": false,
+      "impact_damage_base": 10,
+      "impact_damage_per_mps": 2.0,
+      "impact_damage_max": 70,
+      "hit_cooldown_s": 0.6
     },
     "missile": {
       "unlock_domain": 1,

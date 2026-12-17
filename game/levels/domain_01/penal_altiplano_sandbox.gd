@@ -315,6 +315,7 @@ func start_purge_preview() -> void:
 		hit.type = Enums.DamageType.BARRIER
 		hit.source = runner
 		hit.weapon_id = &"barrier"
+		hit.amount = prey.health.current
 		prey.health.apply(hit)
 	EventBus.purge_started.connect(_start_escape, CONNECT_ONE_SHOT)
 

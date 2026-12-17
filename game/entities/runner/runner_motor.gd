@@ -6,6 +6,8 @@ var jump_cooldown: float = 0.0
 ## Planeo: con el salto mantenido en caída, cae lento y gira mejor durante `glide.max_s`.
 var gliding: bool = false
 var glide_left: float = 0.0
+## Velocidad justo antes de mover (el choque la recorta): la barrera mide el golpe con ella.
+var impact_velocity := Vector3.ZERO
 var _wall_contact: bool = false
 
 
@@ -13,6 +15,7 @@ func reset() -> void:
 	jump_cooldown = 0.0
 	gliding = false
 	glide_left = 0.0
+	impact_velocity = Vector3.ZERO
 	_wall_contact = false
 
 
@@ -65,6 +68,7 @@ func step(body: Runner, frame: InputFrame, delta: float) -> void:
 			body.velocity.y = maxf(body.velocity.y - glide_gravity * delta, fall_limit)
 	else:
 		body.velocity.y -= gravity * delta
+	impact_velocity = body.velocity
 	body.move_and_slide()
 	var touching_wall: bool = body.is_on_wall()
 	if touching_wall and not _wall_contact:

@@ -61,7 +61,10 @@ func test_protections_and_lethal_exceptions() -> void:
 	victim.health.in_safe_zone = true
 	assert_eq(victim.health.apply(_damage(Enums.DamageType.BARRIER)), 0.0)
 	victim.health.in_safe_zone = false
-	assert_eq(victim.health.apply(_damage(Enums.DamageType.BARRIER)), 100.0)
+	# La barrera ya no es letal: respeta la coraza y, sin ella, quita lo que trae el golpe.
+	assert_eq(victim.health.apply(_damage(Enums.DamageType.BARRIER)), 0.0)
+	victim.health.armored = false
+	assert_eq(victim.health.apply(_damage(Enums.DamageType.BARRIER)), 10.0)
 	victim.health.reset(100)
 	victim.health.in_safe_zone = true
 	victim.health.armored = true

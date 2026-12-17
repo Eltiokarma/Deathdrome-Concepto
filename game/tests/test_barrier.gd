@@ -21,6 +21,11 @@ func before_each() -> void:
 	await wait_physics_frames(2)
 
 
+func _expected(speed: float) -> float:
+	return minf(Balance.get_f("weapons.barrier.impact_damage_base") + speed * Balance.get_f(
+			"weapons.barrier.impact_damage_per_mps"), Balance.get_f("weapons.barrier.impact_damage_max"))
+
+
 func _segment() -> BarrierSegment:
 	return weapon.emit_segment(Vector3(0, 0, -3), Vector3(0, 0, 3))
 
@@ -52,12 +57,41 @@ func test_owner_can_cross_but_rival_hits_solid_segment_at_speed() -> void:
 	var collision: KinematicCollision3D = target.move_and_collide(Vector3(20, 0, 0))
 	assert_not_null(collision)
 	assert_eq(collision.get_collider(), segment)
+	# A 20 m/s de frente: 10 + 2 × 20 = 50 PI. Ya no mata al contacto.
+	target.motor.impact_velocity = Vector3(20, 0, 0)
+	var before: float = target.health.current
 	segment.hit(target)
-	assert_true(target.health.destroyed)
+	assert_false(target.health.destroyed)
+	assert_almost_eq(before - target.health.current, _expected(20.0), 0.01)
 	assert_eq(target.health.credited_attacker(), player)
 
 
-func test_runner_motor_contact_applies_lethal_damage() -> void:
+func test_damage_grows_with_impact_speed_and_has_a_cap() -> void:
+	var segment: BarrierSegment = _segment()
+	target.motor.impact_velocity = Vector3(5, 0, 0)
+	var slow: float = segment.impact_damage(target)
+	target.motor.impact_velocity = Vector3(25, 0, 0)
+	var fast: float = segment.impact_damage(target)
+	assert_gt(fast, slow, "Más rápido, más daño")
+	target.motor.impact_velocity = Vector3(0, 0, 30)
+	assert_almost_eq(segment.impact_damage(target), _expected(0.0), 0.01, "Rozarla de largo")
+	target.motor.impact_velocity = Vector3(500, 0, 0)
+	assert_eq(segment.impact_damage(target), Balance.get_f("weapons.barrier.impact_damage_max"))
+
+
+func test_hit_cooldown_counts_one_blow_at_a_time() -> void:
+	var segment: BarrierSegment = _segment()
+	target.motor.impact_velocity = Vector3(10, 0, 0)
+	var before: float = target.health.current
+	segment.hit(target)
+	segment.hit(target)
+	assert_almost_eq(before - target.health.current, _expected(10.0), 0.01, "Un solo golpe")
+	target.health.tick(Balance.get_f("weapons.barrier.hit_cooldown_s") + 0.01)
+	segment.hit(target)
+	assert_almost_eq(before - target.health.current, 2.0 * _expected(10.0), 0.01)
+
+
+func test_runner_motor_contact_applies_capped_damage() -> void:
 	_segment()
 	target.position = Vector3(-2, 0.1, 0)
 	target.rotation.y = -PI / 2.0
@@ -66,10 +100,11 @@ func test_runner_motor_contact_applies_lethal_damage() -> void:
 	target.set_physics_process(true)
 	await wait_physics_frames(2)
 	target.set_physics_process(false)
-	assert_true(target.health.destroyed)
+	var lost: float = target.health.maximum - target.health.current
+	assert_almost_eq(lost, Balance.get_f("weapons.barrier.impact_damage_max"), 0.01)
 
 
-func test_high_crossing_clears_barrier_and_overlap_is_lethal() -> void:
+func test_high_crossing_clears_barrier_and_overlap_hurts() -> void:
 	_segment()
 	target.position = Vector3(-5, 2.5, 0)
 	await wait_physics_frames(2)
@@ -78,7 +113,9 @@ func test_high_crossing_clears_barrier_and_overlap_is_lethal() -> void:
 	target.position = Vector3(0, 0.1, 0)
 	await wait_physics_frames(2)
 	weapon.advance_segments(0.01)
-	assert_true(target.health.destroyed)
+	assert_false(target.health.destroyed)
+	assert_almost_eq(target.health.maximum - target.health.current, _expected(0.0), 0.01,
+			"Quedar encima quita el daño base")
 
 
 func test_segments_expire_reuse_pool_and_do_not_follow_owner() -> void:
@@ -156,7 +193,7 @@ func test_trail_outlives_owner_until_expiry() -> void:
 	weapon.advance_segments(1.0)
 	segment.hit(target)
 	assert_true(player.health.destroyed)
-	assert_true(target.health.destroyed)
+	assert_lt(target.health.current, target.health.maximum, "La estela del caído sigue pegando")
 	assert_eq(target.health.credited_attacker(), player)
 	weapon.advance_segments(3.0)
 	assert_eq(segment.remaining, 0.0)
