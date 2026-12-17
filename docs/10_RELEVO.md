@@ -1,5 +1,19 @@
 # Relevo de trabajo — Codex / Claude
 
+## 2026-12-17 (noche) · Claude: bots fuera del hub y esquinas bien tomadas
+
+**Rama:** `claude/epic-rubin-yyyhoc` (PR #15). Karma pidió seguir con los bots: peleas apretadas en corredores y bots que volvían al hub.
+
+**Medido (`--bots-sim=6` con sonda, 3 primeras rondas):** el 14 % del tiempo de bot se iba en el hub, en COMBATIR (504 s) y CAZAR (317 s), disparando desde la zona franca, donde nadie hace daño. Tiempo amontonados (2+ bots a < 12 m): hub 230 s, corredores 208 s, salas 100 s.
+
+**Cambios (un commit cada uno):**
+- En el hub el bot no combate ni caza: sale a su sala (salvo escapar, huir de la Purga o retirarse por vida). Resultado: tiempo en el hub sin motivo 8,3 % → 0,6 %; amontonados en hub 230 s → 0 y en corredores 208 s → 37; choques 34,8 → 20,0 por minuto; impactos por segundo de disparo 5,0 → 7,2.
+- Esquinas de la ruta a 1,5 m en vez de 3 m. La malla deja 2 m de margen, así que con 3 m cortaban cada esquina y raspaban rampas y pilares. Resultado: choques 21,5 → 15,9 por minuto; bajas en 6 rondas 84 → 95. Todos los bots con cuota escaparon.
+
+**Pendiente:**
+- Ahora las peleas de tres se concentran en las salas (unos 110 s de COMBATIR amontonados en 3 rondas). Es donde deben ocurrir, pero se pueden repartir con el límite de dos bots por rival o con flanqueo.
+- La sonda está en `/tmp` y no se versiona. Si se repite la medición, convendría llevar estas métricas a `bot_simulation.gd`.
+
 ## 2026-12-17 (tarde) · Claude: barrera por golpe y bots menos torpes contra paredes
 
 **Rama:** `claude/epic-rubin-yyyhoc` (PR #15). Pedidos de Karma tras el video v4: "los bots no deberían ser tan torpes" y "la barrera no debe matar al contacto, debe bajar la vida por golpe y velocidad".
