@@ -30,6 +30,14 @@ func setup(sandbox: Node, total: int) -> void:
 		if runner.controller is BotBrain:
 			_current.escaped += 1)
 	EventBus.runner_destroyed.connect(_on_destroyed)
+	# De dónde sale el daño (PI por arma) y cuántas secundarias se disparan.
+	EventBus.runner_damaged.connect(func(_victim: Runner, info: DamageInfo, _left: float) -> void:
+		if not _current.is_empty():
+			var key: String = String(info.weapon_id)
+			_current.damage[key] = snappedf(float(_current.damage.get(key, 0.0)) + info.amount, 1.0))
+	EventBus.secondary_fired.connect(func(_runner: Runner, id: StringName) -> void:
+		if not _current.is_empty():
+			_current.fired[id] = int(_current.fired.get(id, 0)) + 1)
 	EventBus.defense_used.connect(func(_runner: Runner, id: StringName) -> void:
 		if not _current.is_empty():
 			_current.defenses[id] = int(_current.defenses.get(id, 0)) + 1)
@@ -61,7 +69,7 @@ func _on_state(state: int) -> void:
 	if state == RoundManager.State.PLAYING:
 		_current = {"round": rounds.size() + 1, "index": _clock.round_index,
 				"quota_needed": _clock.quota, "quota": 0, "escaped": 0, "kills": 0,
-				"deaths": 0, "eliminated": 0, "defenses": {},
+				"deaths": 0, "eliminated": 0, "defenses": {}, "damage": {}, "fired": {},
 				"shields_broken": 0, "waves_canceled": 0, "quota_at": [], "lost_with_quota": []}
 		_with_quota.clear()
 	elif state == RoundManager.State.RESULTS and not _current.is_empty():
