@@ -4,8 +4,14 @@ extends Node
 ## cuántos cumplieron la cuota, cuántos de ellos escaparon y cuántas bajas hubo.
 ## Meta de PUR-055: escapa ≥ 90 % de los bots que cumplen la cuota.
 ## Pensado para `godot --headless --fixed-fps 60`: la física avanza sin esperar al reloj.
+## Cada ronda lleva además `metrics` (BotSimMetrics): tiempo en el hub sin motivo, bots
+## amontonados por zona, choques por bot y minuto, impactos por segundo de láser y cuánto
+## tardan en ver a un rival. Solo observa: no cambia lo que hacen los bots.
 
 signal finished(summary: Dictionary)
+
+const SUMMARY_METRICS: Array[String] = ["hub_idle_frac", "clumped_frac", "alone_in_room_frac",
+		"sees_rival_frac", "has_target_frac", "search_s_per_life", "laser_hits_per_fire_s"]
 
 var rounds_total: int = 1
 var rounds: Array[Dictionary] = []
@@ -14,6 +20,11 @@ var _current: Dictionary = {}
 var _with_quota: Dictionary = {}
 var _sandbox: Node
 var _clock: RoundManager
+var _metrics: BotSimMetrics
+## Por bot (instance_id): vida en curso, segundo de ronda en que empezó y choques en curso.
+var _lives: Dictionary = {}
+var _touching: Dictionary = {}
+var _round_s: float = 0.0
 
 
 func setup(sandbox: Node, total: int) -> void:
@@ -34,7 +45,9 @@ func setup(sandbox: Node, total: int) -> void:
 	EventBus.runner_damaged.connect(func(_victim: Runner, info: DamageInfo, _left: float) -> void:
 		if not _current.is_empty():
 			var key: String = String(info.weapon_id)
-			_current.damage[key] = snappedf(float(_current.damage.get(key, 0.0)) + info.amount, 1.0))
+			_current.damage[key] = snappedf(float(_current.damage.get(key, 0.0)) + info.amount, 1.0)
+			if info.weapon_id == &"laser" and _is_bot(info.source):
+				_metrics.add_laser_hit())
 	EventBus.secondary_fired.connect(func(_runner: Runner, id: StringName) -> void:
 		if not _current.is_empty():
 			_current.fired[id] = int(_current.fired.get(id, 0)) + 1)
@@ -59,8 +72,65 @@ func _on_destroyed(victim: Runner, killer: Runner, _weapon: StringName) -> void:
 	if _with_quota.has(victim.get_instance_id()):
 		var reason: String = "purge" if _clock.state == RoundManager.State.PURGE else "kill"
 		_current.lost_with_quota.append(reason)
-	if killer != null and killer.controller is BotBrain:
+	if _is_bot(killer):
 		_current.kills += 1
+		_current.kills_by_bot[killer.name] = int(_current.kills_by_bot.get(killer.name, 0)) + 1
+
+
+func _is_bot(runner: Runner) -> bool:
+	return is_instance_valid(runner) and runner.controller is BotBrain
+
+
+## Una muestra por fotograma de física mientras la ronda está en juego (la Purga no cuenta).
+func _physics_process(delta: float) -> void:
+	if _current.is_empty() or _clock.state != RoundManager.State.PLAYING:
+		return
+	_round_s += delta
+	var director: BotDirector = _sandbox.director
+	var samples: Array[Dictionary] = []
+	var others: Array[Dictionary] = []
+	for runner: Runner in director.progress.participants():
+		if runner.health.destroyed or not runner.is_in_group("runners"):
+			continue
+		if _is_bot(runner):
+			samples.append(_sample(runner, director))
+			_note_crashes(runner)
+		else:
+			others.append({"area": director.area_at(runner.global_position)})
+	_metrics.add_sample(delta, _round_s, samples, others)
+
+
+func _sample(bot: Runner, director: BotDirector) -> Dictionary:
+	var brain: BotBrain = bot.controller
+	var id: int = bot.get_instance_id()
+	var life: Dictionary = _lives.get(id, {})
+	if life.is_empty() or life.id != bot.health.life_id:
+		life = {"id": bot.health.life_id, "since": _round_s}
+		_lives[id] = life
+	var area: int = director.area_at(bot.global_position)
+	var zone: String = "hub" if area == 0 else (
+			"corridor" if director.is_corridor(bot.global_position) else "room")
+	return {"name": String(bot.name), "position": bot.global_position, "zone": zone,
+			"area": area, "state": brain.state_name(), "life_s": _round_s - float(life.since),
+			"purposeful": brain.state in [BotBrain.State.ESCAPE, BotBrain.State.FLEE_PURGE],
+			"sees": not brain.perception.visible_rivals().is_empty(),
+			"tracks": is_instance_valid(brain.target),
+			"firing": bot.last_input.laser and not bot.health.in_safe_zone}
+
+
+## Choque = contacto lateral nuevo (el suelo y las rampas de frente no cuentan). Rozar un
+## muro varios fotogramas seguidos es un solo choque.
+func _note_crashes(bot: Runner) -> void:
+	var now: Dictionary = {}
+	for index: int in range(bot.get_slide_collision_count()):
+		var hit: KinematicCollision3D = bot.get_slide_collision(index)
+		if absf(hit.get_normal().y) < 0.5:
+			now["runner" if hit.get_collider() is Runner else "wall"] = true
+	var before: Dictionary = _touching.get(bot.get_instance_id(), {})
+	for kind: String in now:
+		if not before.has(kind):
+			_metrics.add_crash(bot.name, kind)
+	_touching[bot.get_instance_id()] = now
 
 
 func _on_state(state: int) -> void:
@@ -70,9 +140,16 @@ func _on_state(state: int) -> void:
 		_current = {"round": rounds.size() + 1, "index": _clock.round_index,
 				"quota_needed": _clock.quota, "quota": 0, "escaped": 0, "kills": 0,
 				"deaths": 0, "eliminated": 0, "defenses": {}, "damage": {}, "fired": {},
-				"shields_broken": 0, "waves_canceled": 0, "quota_at": [], "lost_with_quota": []}
+				"shields_broken": 0, "waves_canceled": 0, "quota_at": [], "lost_with_quota": [],
+				"kills_by_bot": {}, "open_rooms": _sandbox.director.open_rooms(),
+				"bots": _sandbox.director.bots.size()}
 		_with_quota.clear()
+		_metrics = BotSimMetrics.new()
+		_lives.clear()
+		_touching.clear()
+		_round_s = 0.0
 	elif state == RoundManager.State.RESULTS and not _current.is_empty():
+		_current["metrics"] = _metrics.report()
 		rounds.append(_current)
 		print("SIM %s" % JSON.stringify(_current))
 		_current = {}
@@ -96,4 +173,34 @@ func summary() -> Dictionary:
 		eliminated += entry.eliminated
 	return {"rounds": rounds.size(), "bots_with_quota": quota, "bots_escaped": escaped,
 			"escape_rate": float(escaped) / maxf(1.0, quota), "bot_kills": kills,
-			"bots_eliminated": eliminated}
+			"bots_eliminated": eliminated, "by_round_index": by_round_index(rounds)}
+
+
+## Promedio de las métricas por número de ronda (1–3): la cuota y las salas abiertas cambian
+## con la ronda, así que mezclar las tres esconde dónde falta tiempo o encuentros.
+static func by_round_index(entries: Array[Dictionary]) -> Dictionary:
+	var groups: Dictionary = {}
+	for entry: Dictionary in entries:
+		var key: String = str(entry.index)
+		if not groups.has(key):
+			groups[key] = []
+		groups[key].append(entry)
+	var result: Dictionary = {}
+	for key: String in groups:
+		var group: Array = groups[key]
+		var row: Dictionary = {"rounds": group.size(), "quota_needed": group[0].quota_needed,
+				"open_rooms": group[0].get("open_rooms", []).size(),
+				"kills_per_bot": snappedf(_average(group, "kills") / maxf(1.0, group[0].get("bots", 1)), 0.01),
+				"bots_with_quota": _average(group, "quota")}
+		for metric: String in SUMMARY_METRICS:
+			row[metric] = _average(group, metric, true)
+		result[key] = row
+	return result
+
+
+static func _average(group: Array, key: String, in_metrics: bool = false) -> float:
+	var total: float = 0.0
+	for entry: Dictionary in group:
+		var source: Dictionary = entry.get("metrics", {}) if in_metrics else entry
+		total += float(source.get(key, 0.0))
+	return snappedf(total / maxf(1.0, group.size()), 0.001)
