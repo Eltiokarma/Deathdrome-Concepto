@@ -201,6 +201,7 @@ func _ready() -> void:
 	if "--strafe-preview" in args:
 		start_strafe_preview()
 	_start_bots_from_args(args)
+	_start_from_match_setup()
 	runner.get_node("RunnerCamera/SpringArm3D/Camera3D").make_current()
 
 
@@ -228,6 +229,19 @@ func _start_bots_from_args(args: PackedStringArray) -> void:
 		start_round(1)
 	if "--bots-preview" in args:
 		start_bots_preview()
+
+
+## Partida encargada desde el menú (MatchSetup): el jugador lleva el Runner elegido antes de
+## crear los bots, para que el director no lo repita, y empieza la ronda 1. Sin encargo no
+## hace nada: la escena sigue siendo el banco de pruebas.
+func _start_from_match_setup() -> void:
+	if not MatchSetup.consume():
+		return
+	runner.setup(MatchSetup.runner_id)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	add_bots(MatchSetup.bot_count)
+	start_round(1)
 
 
 ## Vista de revisión: el jugador queda aparcado en la zona franca sin control y una cámara

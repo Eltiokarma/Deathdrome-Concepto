@@ -114,19 +114,25 @@ func test_accept_leaves_pending_setup_and_changes_to_domain() -> void:
 	await _press("ui_right")
 	await _press("ui_right")
 	var chosen: StringName = menu.select.current_id()
-	await _press("ui_accept")
+	assert_true(menu.select.go_button.has_focus(), "Aceptar pulsa ¡VAMOS!")
+	menu.select.go_button.pressed.emit()
 	assert_true(MatchSetup.pending, "Aceptar deja el encargo pendiente")
 	assert_eq(MatchSetup.runner_id, chosen)
 	assert_eq(MatchSetup.runner_id, Balance.runner_ids()[2])
 	assert_eq(MatchSetup.bot_count, 7)
-	# El encargo se retira antes de que cargue la escena: aquí solo se comprueba el cambio.
-	MatchSetup.clear()
 	await wait_process_frames(3)
 	var current: Node = get_tree().current_scene
 	assert_not_null(current, "Hay escena nueva")
-	if current != null:
-		assert_eq(current.scene_file_path, MainMenu.DOMAIN_SCENE)
-		current.free()
+	if current == null:
+		return
+	assert_eq(current.scene_file_path, MainMenu.DOMAIN_SCENE)
+	# De punta a punta: la escena cargada atiende el encargo del menú.
+	await wait_physics_frames(4)
+	assert_false(MatchSetup.pending, "El Dominio consume el encargo")
+	assert_eq((current.get_node("Runner") as Runner).runner_id, chosen)
+	assert_eq(current.director.bots.size(), 7)
+	assert_ne(current.get_node("RoundManager").state, RoundManager.State.LOADING)
+	current.free()
 	get_tree().current_scene = null
 
 

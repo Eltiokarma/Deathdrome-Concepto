@@ -222,10 +222,13 @@ func _build_ui() -> void:
 	layer.add_child(help)
 	help.position = Vector2(24, 54)
 	help.text = "WASD: conducir · Espacio: salto · J/clic: láser · K/clic derecho: secundaria\n" + (
-			"Q/E: selección · R: reiniciar · F7: volver · Esc: pausa · Cargas junto al inicio")
+			"Q/E: selección · R: reiniciar · F7: conducción · Esc: pausa / menú · Cargas al inicio")
 	layer.add_child(_status)
 	_status.position = Vector2(24, 104)
 	_status.add_theme_font_size_override("font_size", 18)
+	var pause_menu := PauseMenu.new()
+	pause_menu.name = "PauseMenu"
+	add_child(pause_menu)
 
 
 func _unhandled_input(event: InputEvent) -> void:
