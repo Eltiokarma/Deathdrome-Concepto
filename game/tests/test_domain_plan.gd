@@ -5,6 +5,15 @@ extends GutTest
 ## documentación no se quede atrás cuando alguien mueve algo.
 
 const PLAN := preload("res://tools/domain_plan.gd")
+## Ancho de un carácter en veces el cuerpo, un poco por arriba de lo medido en Chrome con
+## DejaVu Sans: 0,52 en «desde la ronda 3» (normal) y 0,59 en «3 ↔ 4» (negrita).
+const CHAR_WIDTH := 0.54
+const BOLD_CHAR_WIDTH := 0.6
+## Alto de la caja de un renglón, en veces el cuerpo (ascendentes y descendentes).
+const LINE_HEIGHT := 1.25
+## Hueco mínimo entre un renglón y una curva de enlace, en unidades del plano (~10 m).
+const LABEL_CLEAR := 12.0
+const CURVE_SAMPLES := 48
 
 var _greybox: PenalAltiplanoGreybox
 var _svg: String
@@ -225,8 +234,71 @@ func test_documented_plan_matches_the_level_data() -> void:
 	)
 
 
+func test_link_labels_keep_clear_of_every_link_curve() -> void:
+	var curves: Array[PackedVector2Array] = _link_curves()
+	assert_eq(curves.size(), PenalAltiplanoGreybox.LINK_PORTALS.size(), "Una curva por enlace")
+	var labels: Array[Rect2] = _link_label_boxes()
+	assert_eq(labels.size(), curves.size() * 2, "Dos renglones por enlace")
+	for box: Rect2 in labels:
+		var gap: float = INF
+		for curve: PackedVector2Array in curves:
+			for point: Vector2 in curve:
+				gap = minf(gap, _gap_to_box(point, box))
+		assert_gt(gap, LABEL_CLEAR, "Renglón en %s: a %.1f de una curva" % [box, gap])
+
+
 func _page(world: Vector2) -> Vector2:
 	return PLAN.PLAN_CENTER + world * PLAN.PX_PER_M
+
+
+## Las curvas de enlace del plano, muestreadas: cada una es una Bézier cuadrática.
+func _link_curves() -> Array[PackedVector2Array]:
+	var number := "(-?[0-9.]+)"
+	var regex := RegEx.new()
+	regex.compile(
+		'<path class="link" d="M%s %s Q%s %s %s %s"' % [number, number, number, number, number, number]
+	)
+	var result: Array[PackedVector2Array] = []
+	for found: RegExMatch in regex.search_all(_svg):
+		var a := Vector2(found.get_string(1).to_float(), found.get_string(2).to_float())
+		var handle := Vector2(found.get_string(3).to_float(), found.get_string(4).to_float())
+		var b := Vector2(found.get_string(5).to_float(), found.get_string(6).to_float())
+		var curve := PackedVector2Array()
+		for step: int in CURVE_SAMPLES + 1:
+			curve.append(a.bezier_interpolate(
+				a.lerp(handle, 2.0 / 3.0), b.lerp(handle, 2.0 / 3.0), b,
+				float(step) / CURVE_SAMPLES
+			))
+		result.append(curve)
+	return result
+
+
+## Caja estimada de cada renglón de los rótulos de enlace (centrados en su x; y = línea base).
+func _link_label_boxes() -> Array[Rect2]:
+	var regex := RegEx.new()
+	regex.compile(
+		'<text x="(-?[0-9.]+)" y="(-?[0-9.]+)" font-size="([0-9]+)"[^>]*text-anchor="middle"'
+		+ "([^>]*)>([^<]*)</text>"
+	)
+	var result: Array[Rect2] = []
+	for found: RegExMatch in regex.search_all(_svg):
+		var content: String = found.get_string(5)
+		if not ("↔" in content or content.begins_with("desde la ronda")):
+			continue
+		var size: float = found.get_string(3).to_float()
+		var bold: bool = 'font-weight="bold"' in found.get_string(4)
+		var width: float = content.length() * size * (BOLD_CHAR_WIDTH if bold else CHAR_WIDTH)
+		result.append(Rect2(
+			found.get_string(1).to_float() - width / 2.0, found.get_string(2).to_float() - size,
+			width, size * LINE_HEIGHT
+		))
+	return result
+
+
+## Distancia de un punto a una caja; 0 si cae dentro.
+func _gap_to_box(point: Vector2, box: Rect2) -> float:
+	var nearest := point.clamp(box.position, box.end)
+	return point.distance_to(nearest)
 
 
 ## Primer punto del trazado de una marca de pickup centrada en `mark`: [x, y].

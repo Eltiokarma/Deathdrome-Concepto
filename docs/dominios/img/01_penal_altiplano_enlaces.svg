@@ -286,29 +286,29 @@
 <rect x="174.1" y="439.1" width="99.6" height="13.6" fill="#8f73ff" fill-opacity="0.4" stroke="#8f73ff" stroke-width="1.5" class="antigrav"/>
 <circle class="button" cx="270.3" cy="445.9" r="4.5" fill="#edf6fa" stroke="#8f73ff" stroke-width="2"/>
 <path d="M601.8 176.6 Q874.6 176.6 874.6 441.4" fill="none" stroke="#101c28" stroke-width="8.0"/>
-<path d="M601.8 176.6 Q874.6 176.6 874.6 441.4" fill="none" stroke="#26e6ff" stroke-width="4.0" stroke-dasharray="12 8" stroke-linecap="round"/>
+<path class="link" d="M601.8 176.6 Q874.6 176.6 874.6 441.4" fill="none" stroke="#26e6ff" stroke-width="4.0" stroke-dasharray="12 8" stroke-linecap="round"/>
 <path d="M601.8 167.6 l9.0 9.0 l-9.0 9.0 l-9.0 -9.0 Z" fill="#26e6ff" stroke="#101c28" stroke-width="2" stroke-linejoin="round" class="portal"/>
 <path d="M874.6 432.4 l9.0 9.0 l-9.0 9.0 l-9.0 -9.0 Z" fill="#26e6ff" stroke="#101c28" stroke-width="2" stroke-linejoin="round" class="portal"/>
-<text x="732.0" y="318.0" font-size="27" fill="#26e6ff" text-anchor="middle" font-weight="bold" paint-order="stroke" stroke="#101c28" stroke-width="6.8" stroke-linejoin="round">1 ↔ 2</text>
-<text x="732.0" y="345.0" font-size="19" fill="#26e6ff" text-anchor="middle" paint-order="stroke" stroke="#101c28" stroke-width="4.8" stroke-linejoin="round">desde la ronda 1</text>
+<text x="724.1" y="346.3" font-size="27" fill="#26e6ff" text-anchor="middle" font-weight="bold" paint-order="stroke" stroke="#101c28" stroke-width="6.8" stroke-linejoin="round">1 ↔ 2</text>
+<text x="724.1" y="373.3" font-size="19" fill="#26e6ff" text-anchor="middle" paint-order="stroke" stroke="#101c28" stroke-width="4.8" stroke-linejoin="round">desde la ronda 1</text>
 <path d="M874.6 658.6 Q874.6 898.5 608.6 898.5" fill="none" stroke="#101c28" stroke-width="8.0"/>
-<path d="M874.6 658.6 Q874.6 898.5 608.6 898.5" fill="none" stroke="#ff4dd9" stroke-width="4.0" stroke-dasharray="12 8" stroke-linecap="round"/>
+<path class="link" d="M874.6 658.6 Q874.6 898.5 608.6 898.5" fill="none" stroke="#ff4dd9" stroke-width="4.0" stroke-dasharray="12 8" stroke-linecap="round"/>
 <path d="M874.6 649.6 l9.0 9.0 l-9.0 9.0 l-9.0 -9.0 Z" fill="#ff4dd9" stroke="#101c28" stroke-width="2" stroke-linejoin="round" class="portal"/>
 <path d="M608.6 889.5 l9.0 9.0 l-9.0 9.0 l-9.0 -9.0 Z" fill="#ff4dd9" stroke="#101c28" stroke-width="2" stroke-linejoin="round" class="portal"/>
-<text x="732.0" y="782.0" font-size="27" fill="#ff4dd9" text-anchor="middle" font-weight="bold" paint-order="stroke" stroke="#101c28" stroke-width="6.8" stroke-linejoin="round">2 ↔ 3</text>
-<text x="732.0" y="809.0" font-size="19" fill="#ff4dd9" text-anchor="middle" paint-order="stroke" stroke="#101c28" stroke-width="4.8" stroke-linejoin="round">desde la ronda 2</text>
+<text x="724.1" y="753.7" font-size="27" fill="#ff4dd9" text-anchor="middle" font-weight="bold" paint-order="stroke" stroke="#101c28" stroke-width="6.8" stroke-linejoin="round">2 ↔ 3</text>
+<text x="724.1" y="780.7" font-size="19" fill="#ff4dd9" text-anchor="middle" paint-order="stroke" stroke="#101c28" stroke-width="4.8" stroke-linejoin="round">desde la ronda 2</text>
 <path d="M391.4 912.1 Q156.0 912.1 156.0 658.6" fill="none" stroke="#101c28" stroke-width="8.0"/>
-<path d="M391.4 912.1 Q156.0 912.1 156.0 658.6" fill="none" stroke="#99ff33" stroke-width="4.0" stroke-dasharray="12 8" stroke-linecap="round"/>
+<path class="link" d="M391.4 912.1 Q156.0 912.1 156.0 658.6" fill="none" stroke="#99ff33" stroke-width="4.0" stroke-dasharray="12 8" stroke-linecap="round"/>
 <path d="M391.4 903.1 l9.0 9.0 l-9.0 9.0 l-9.0 -9.0 Z" fill="#99ff33" stroke="#101c28" stroke-width="2" stroke-linejoin="round" class="portal"/>
 <path d="M156.0 649.6 l9.0 9.0 l-9.0 9.0 l-9.0 -9.0 Z" fill="#99ff33" stroke="#101c28" stroke-width="2" stroke-linejoin="round" class="portal"/>
-<text x="268.0" y="782.0" font-size="27" fill="#99ff33" text-anchor="middle" font-weight="bold" paint-order="stroke" stroke="#101c28" stroke-width="6.8" stroke-linejoin="round">3 ↔ 4</text>
-<text x="268.0" y="809.0" font-size="19" fill="#99ff33" text-anchor="middle" paint-order="stroke" stroke="#101c28" stroke-width="4.8" stroke-linejoin="round">desde la ronda 3</text>
+<text x="275.9" y="753.7" font-size="27" fill="#99ff33" text-anchor="middle" font-weight="bold" paint-order="stroke" stroke="#101c28" stroke-width="6.8" stroke-linejoin="round">3 ↔ 4</text>
+<text x="275.9" y="780.7" font-size="19" fill="#99ff33" text-anchor="middle" paint-order="stroke" stroke="#101c28" stroke-width="4.8" stroke-linejoin="round">desde la ronda 3</text>
 <path d="M156.0 441.4 Q156.0 176.6 398.2 176.6" fill="none" stroke="#101c28" stroke-width="8.0"/>
-<path d="M156.0 441.4 Q156.0 176.6 398.2 176.6" fill="none" stroke="#f5f7ff" stroke-width="4.0" stroke-dasharray="12 8" stroke-linecap="round"/>
+<path class="link" d="M156.0 441.4 Q156.0 176.6 398.2 176.6" fill="none" stroke="#f5f7ff" stroke-width="4.0" stroke-dasharray="12 8" stroke-linecap="round"/>
 <path d="M156.0 432.4 l9.0 9.0 l-9.0 9.0 l-9.0 -9.0 Z" fill="#f5f7ff" stroke="#101c28" stroke-width="2" stroke-linejoin="round" class="portal"/>
 <path d="M398.2 167.6 l9.0 9.0 l-9.0 9.0 l-9.0 -9.0 Z" fill="#f5f7ff" stroke="#101c28" stroke-width="2" stroke-linejoin="round" class="portal"/>
-<text x="268.0" y="318.0" font-size="27" fill="#f5f7ff" text-anchor="middle" font-weight="bold" paint-order="stroke" stroke="#101c28" stroke-width="6.8" stroke-linejoin="round">4 ↔ 1</text>
-<text x="268.0" y="345.0" font-size="19" fill="#f5f7ff" text-anchor="middle" paint-order="stroke" stroke="#101c28" stroke-width="4.8" stroke-linejoin="round">desde la ronda 3</text>
+<text x="275.9" y="346.3" font-size="27" fill="#f5f7ff" text-anchor="middle" font-weight="bold" paint-order="stroke" stroke="#101c28" stroke-width="6.8" stroke-linejoin="round">4 ↔ 1</text>
+<text x="275.9" y="373.3" font-size="19" fill="#f5f7ff" text-anchor="middle" paint-order="stroke" stroke="#101c28" stroke-width="4.8" stroke-linejoin="round">desde la ronda 3</text>
 <text x="40.0" y="1012.0" font-size="20" fill="#c3d8e5" text-anchor="start">Se abren por ronda · ronda 1: salas 1 y 2 · ronda 2: sala 3 · ronda 3: sala 4</text>
 <path d="M49.0 1054.0 h46" stroke="#8ab1ce" stroke-width="4.0" stroke-dasharray="12 8" stroke-linecap="round"/>
 <path d="M49.0 1045.0 l9.0 9.0 l-9.0 9.0 l-9.0 -9.0 Z" fill="#8ab1ce" stroke="#101c28" stroke-width="2" stroke-linejoin="round"/>

@@ -46,8 +46,10 @@ const CROSS_HALF_WIDTH := 2.0
 const WEAPON_COLOR := "#ffc94d"
 const HEALTH_COLOR := "#5ee08a"
 const ATTACK_NAMES := {&"missile": "misil", &"shockwave": "onda de choque"}
-## Centro del rótulo de cada enlace: metros desde el centro del hub en cada eje.
-const LINK_LABEL_M := 205.0
+## Primer renglón del rótulo de cada enlace: metros desde el centro del hub, a lo ancho y
+## a lo alto de la página. No va en la diagonal: el rótulo es más ancho que alto y la curva
+## 3↔4 pasa más cerca del hub que las demás (test_domain_plan.gd mide la holgura).
+const LINK_LABEL_M := Vector2(198.0, 180.0)
 const ROOM_NUMBER_PX := 150.0
 const ROOM_NUMBER_OPACITY := 0.3
 
@@ -66,8 +68,9 @@ func _ready() -> void:
 	var greybox := PenalAltiplanoGreybox.new()
 	add_child(greybox)
 	var svg: String = build(greybox)
-	var file := FileAccess.open(out, FileAccess.WRITE)
-	if file == null or svg.is_empty():
+	# Primero el dibujo: abrir para escribir vacía el archivo que hubiera.
+	var file: FileAccess = null if svg.is_empty() else FileAccess.open(out, FileAccess.WRITE)
+	if file == null:
 		push_error("No se pudo dibujar o escribir %s" % out)
 		get_tree().quit(1)
 		return
@@ -86,12 +89,15 @@ static func default_path() -> String:
 ## las cotas base (salas de 36 m) y solo en su _ready pasa a la escala del juego (216 m); las
 ## tablas de estructuras, portales y secciones están en metros de esa escala, así que con un
 ## greybox sin preparar el dibujo saldría con las salas encogidas sobre el hub.
-## Devuelve "" si el greybox no está preparado.
+## Devuelve "" si el greybox no está preparado o si Balance no trae las rondas (datos sin
+## preparar con scripts/prepare_data.py): los rótulos dirían «desde la ronda 0».
 func build(greybox: PenalAltiplanoGreybox) -> String:
 	if greybox == null or not greybox.is_node_ready():
 		return ""
-	_greybox = greybox
 	_rounds = Balance.get_a("round.open_areas_by_round").size()
+	if _rounds == 0:
+		return ""
+	_greybox = greybox
 	_svg.clear()
 	_draw()
 	_greybox = null
@@ -235,8 +241,8 @@ func _draw_link(gate: int) -> void:
 		% [path, BG, LINK_WIDTH * 2.0]
 	)
 	_svg.append(
-		'<path d="%s" fill="none" stroke="%s" stroke-width="%.1f" stroke-dasharray="12 8"'
-		% [path, color, LINK_WIDTH] + ' stroke-linecap="round"/>'
+		'<path class="link" d="%s" fill="none" stroke="%s" stroke-width="%.1f"'
+		% [path, color, LINK_WIDTH] + ' stroke-dasharray="12 8" stroke-linecap="round"/>'
 	)
 	for portal: Vector2 in [_page(a), _page(b)]:
 		_diamond(portal, PORTAL_MARK, color, ' class="portal"')
