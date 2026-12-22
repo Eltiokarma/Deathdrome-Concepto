@@ -2,6 +2,8 @@ class_name Runner
 extends CharacterBody3D
 ## Coordina stats, controlador y componentes. No consulta Input ni aplica daño.
 
+const VISUAL_NODE := "Visual"
+
 @export var runner_id: StringName = &"amaru"
 var stats: RunnerStats
 var current_integrity: float:
@@ -41,10 +43,20 @@ func setup(id: StringName) -> void:
 	if barrier != null:
 		barrier.reset()
 	if model != null:
-		var material := StandardMaterial3D.new()
-		material.albedo_color = stats.color
-		material.roughness = 0.7
-		$Model/Body.material_override = material
+		_rebuild_visual()
+
+
+## Cuelga de `Model` la silueta del Runner asignado; `Model` sigue siendo lo que se oculta.
+func _rebuild_visual() -> void:
+	var current: Node = model.get_node_or_null(VISUAL_NODE)
+	if current != null:
+		if current.get_meta(&"runner_id") == runner_id:
+			return
+		model.remove_child(current)
+		current.queue_free()
+	var visual: Node3D = RunnerModel.build(runner_id)
+	visual.name = VISUAL_NODE
+	model.add_child(visual)
 
 
 func _physics_process(delta: float) -> void:

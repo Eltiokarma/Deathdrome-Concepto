@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=13 format=3]
 [ext_resource type="Script" path="res://entities/runner/runner.gd" id="1"]
 [ext_resource type="Script" path="res://entities/runner/runner_motor.gd" id="2"]
 [ext_resource type="Script" path="res://controllers/player_input.gd" id="3"]
@@ -11,22 +11,6 @@
 [ext_resource type="Script" path="res://components/secondary_weapon.gd" id="10"]
 [sub_resource type="BoxShape3D" id="Hull"]
 size = Vector3(1, 0.7, 2.2)
-[sub_resource type="BoxMesh" id="Body"]
-size = Vector3(0.8, 0.45, 1.6)
-[sub_resource type="StandardMaterial3D" id="Dark"]
-albedo_color = Color(0.07, 0.08, 0.1, 1)
-[sub_resource type="CylinderMesh" id="Wheel"]
-top_radius = 0.32
-bottom_radius = 0.32
-height = 0.28
-radial_segments = 12
-material = SubResource("Dark")
-[sub_resource type="BoxMesh" id="Nose"]
-size = Vector3(0.4, 0.18, 0.65)
-[sub_resource type="StandardMaterial3D" id="Light"]
-albedo_color = Color(0.4, 0.9, 1, 1)
-emission_enabled = true
-emission = Color(0.1, 0.6, 0.8, 1)
 [sub_resource type="SphereShape3D" id="CameraProbe"]
 radius = 0.2
 
@@ -38,21 +22,6 @@ script = ExtResource("1")
 position = Vector3(0, 0.35, 0)
 shape = SubResource("Hull")
 [node name="Model" type="Node3D" parent="."]
-[node name="Body" type="MeshInstance3D" parent="Model"]
-position = Vector3(0, 0.45, 0)
-mesh = SubResource("Body")
-[node name="FrontWheel" type="MeshInstance3D" parent="Model"]
-position = Vector3(0, 0.32, -0.72)
-rotation_degrees = Vector3(0, 0, 90)
-mesh = SubResource("Wheel")
-[node name="RearWheel" type="MeshInstance3D" parent="Model"]
-position = Vector3(0, 0.32, 0.72)
-rotation_degrees = Vector3(0, 0, 90)
-mesh = SubResource("Wheel")
-[node name="Nose" type="MeshInstance3D" parent="Model"]
-position = Vector3(0, 0.52, -0.65)
-mesh = SubResource("Nose")
-material_override = SubResource("Light")
 [node name="GroundRays" type="Node3D" parent="."]
 [node name="Probe0" type="RayCast3D" parent="GroundRays"]
 position = Vector3(-0.4, 0.6, -0.85)
