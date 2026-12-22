@@ -11,6 +11,7 @@ const PICKUP_S := 1.5
 const QUOTA_S := 3.0
 const PURGE_S := 3.0
 const MERCY_S := 1.5
+const ANTIGRAV_S := 2.0
 const FADE_S := 0.3
 const BLINK_HZ := 3.0
 const MESSAGE_FONT_SIZE := 30
@@ -28,6 +29,8 @@ const GO_TEXT := "¡VAMOS!"
 const QUOTA_TEXT := "CUOTA CUMPLIDA — VUELVE AL ÁREA 0"
 const PURGE_TEXT := "PURGA"
 const MERCY_TEXT := "REMATE +%d"
+const ANTIGRAV_TEXT := "ANTIGRAVEDAD · %d s"
+const ANTIGRAV_COLOR := Color(0.72, 0.64, 1.0)
 const LOCKED_TEXT := "⚠ TE TIENEN FIJADO ⚠"
 const MERCY_REASON := &"mercy_kill"
 const PICKUP_TEXT := {
@@ -71,6 +74,7 @@ func _ready() -> void:
 	EventBus.purge_started.connect(_on_purge)
 	EventBus.quota_reached.connect(_on_quota_reached)
 	EventBus.pickup_collected.connect(_on_pickup)
+	EventBus.antigrav_started.connect(_on_antigrav)
 	EventBus.score_changed.connect(_on_score)
 	EventBus.lock_started.connect(_on_lock_started)
 	EventBus.lock_lost.connect(_on_lock_lost)
@@ -193,6 +197,12 @@ func _on_quota_reached(runner: Runner) -> void:
 func _on_pickup(runner: Runner, pickup_id: StringName) -> void:
 	if _is_player(runner):
 		_show(pickup_text(pickup_id), WHITE, PICKUP_S, Priority.PICKUP)
+
+
+## Solo para quien pisó el botón: le dice cuánto dura la sección que acaba de encender.
+func _on_antigrav(_zone: Node3D, trigger: Runner, seconds: float) -> void:
+	if _is_player(trigger):
+		_show(ANTIGRAV_TEXT % roundi(seconds), ANTIGRAV_COLOR, ANTIGRAV_S, Priority.PICKUP)
 
 
 func _on_score(runner: Runner, delta: int, reason: StringName) -> void:

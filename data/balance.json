@@ -200,6 +200,14 @@
     "magma": { "damage_per_s": 20 },
     "ice": { "grip_mult": 0.6 }
   },
+  "antigrav": {
+    "gravity_mult": 0.15,
+    "ceiling_m": 6.0,
+    "glide_fall_mult": 0.5,
+    "active_s": 15,
+    "cooldown_s": 20,
+    "button_radius_m": 2.2
+  },
   "campaign": {
     "start_credits": 3,
     "max_credits": 9,

@@ -8,7 +8,7 @@ const LENGTHS: Dictionary = {
 	&"shockwave_cancel": 0.3, &"explosion": 1.3, &"fusion_tower": 1.83,
 	&"lock_warning": 0.08, &"purge_siren": 2.4, &"ascend": 1.6, &"pickup": 0.22,
 	&"defense": 0.4, &"shield_break": 0.45, &"countdown_beep": 0.12, &"countdown_go": 0.45,
-	&"quota_reached": 0.6, &"impact": 0.16,
+	&"quota_reached": 0.6, &"impact": 0.16, &"antigrav_on": 0.6, &"antigrav_off": 0.6,
 }
 
 

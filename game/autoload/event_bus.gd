@@ -32,5 +32,8 @@ signal shield_broken(runner: Runner)
 signal shockwave_canceled(runner: Runner)
 signal area_changed(runner: Runner, area_id: int)
 signal fusion_tower_detonated(tower: Node3D, trigger: Runner)
+## Secciones antigravedad: `trigger` pulsó el botón; la sección dura `seconds`.
+signal antigrav_started(zone: Node3D, trigger: Runner, seconds: float)
+signal antigrav_ended(zone: Node3D)
 signal score_changed(runner: Runner, delta: int, reason: StringName)
 

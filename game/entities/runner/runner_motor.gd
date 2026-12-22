@@ -50,16 +50,21 @@ func step(body: Runner, frame: InputFrame, delta: float) -> void:
 	var planar: Vector3 = forward * speed + right * lateral
 	body.velocity.x = planar.x
 	body.velocity.z = planar.z
-	var gravity: float = Balance.get_f("movement.gravity_mps2")
+	var base_gravity: float = Balance.get_f("movement.gravity_mps2")
+	# Sección antigravedad activa: cae más lento; el impulso del salto no cambia (supersalto).
+	var antigrav: float = AntigravZone.gravity_scale_at(body.global_position)
+	var gravity: float = base_gravity * antigrav
 	if grounded:
 		body.velocity.y = planar.y
 	if grounded and frame.jump and jump_cooldown <= 0.0:
 		# Corrección de medio paso para que el integrador discreto llegue al apogeo.
-		body.velocity.y = sqrt(2.0 * gravity * Balance.get_f("movement.jump_apex_m"))
+		body.velocity.y = sqrt(2.0 * base_gravity * Balance.get_f("movement.jump_apex_m"))
 		body.velocity.y += gravity * delta * 0.5
 		jump_cooldown = Balance.get_f("movement.jump_cooldown_s")
 	if gliding:
 		var fall_limit: float = -Balance.get_f("movement.glide.max_fall_mps")
+		if antigrav < 1.0:
+			fall_limit *= Balance.get_f("antigrav.glide_fall_mult")
 		if body.velocity.y < fall_limit:
 			# Abre el planeo: frena una caída rápida sin tirón.
 			body.velocity.y = move_toward(body.velocity.y, fall_limit, gravity * delta)

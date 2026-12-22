@@ -8,6 +8,7 @@ extends Node3D
 ## --bots=N (ronda 1 con N bots rivales; F8 añade siete en una ronda interactiva),
 ## --bots-debug (capa F4 visible: estado, ruta y cono de cada bot), --bots-log (CSV en user://logs).
 ## --bots-preview (siete bots sin techos, jugador aparcado y cámara que sigue a un bot).
+## --antigrav-preview (supersalto al mirador de la sala 2 desde su sección antigravedad).
 
 ## Ruta A (alta) y B (suelo) de la ficha, como puntos de paso en X/Z del mundo.
 const ROUTES := {
@@ -201,6 +202,8 @@ func _ready() -> void:
 		start_death_preview()
 	if "--strafe-preview" in args:
 		start_strafe_preview()
+	if "--antigrav-preview" in args:
+		add_child(AntigravPreview.new())
 	_start_bots_from_args(args)
 	_start_from_match_setup()
 	runner.get_node("RunnerCamera/SpringArm3D/Camera3D").make_current()

@@ -275,6 +275,7 @@ func _ready() -> void:
 		for gate: int in GATES:
 			_build_corridor(gate, false)
 			_build_large_room(gate)
+			DomainAntigrav.build_room(self, gate)
 			_build_gate(gate)
 	else:
 		_build_corridor(1, false)

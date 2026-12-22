@@ -45,6 +45,10 @@ No se cambian las estadísticas originales ni el salto de 2,5 m, recarga 1,2 s y
 
 Son valores de prototipo, sujetos a playtest. Los parámetros de cámara también viven en `data/balance.json`.
 
+### Secciones antigravedad (2026-12-22)
+
+`RunnerMotor` multiplica la gravedad por `AntigravZone.gravity_scale_at(posición)`: 1 fuera de toda sección y `antigrav.gravity_mult` (0,15) dentro de una encendida. El impulso del salto se calcula siempre con la gravedad normal, así que dentro el mismo salto sube 7,5 m en vez de 2,5 m. El planeo dentro limita la caída a `antigrav.glide_fall_mult` (0,5) de la normal. El Runner no guarda estado: el motor pregunta en cada paso. Colocación, valores y medidas: `docs/dominios/01_penal_altiplano.md`, «Secciones antigravedad y botones».
+
 ## Verificación
 
 `python3 scripts/check_project.py` ejecuta las pruebas GUT existentes y las nuevas de aceleración/freno, salto/apogeo, doble salto, rampa de 25°, descenso lento de cornisa, pared, cambio de stats y cámara ante pared. Hay comprobaciones de mapeos, entradas simultáneas de teclado/mando y pausa. El paquete se exporta y arranca desde un directorio sin fuentes.

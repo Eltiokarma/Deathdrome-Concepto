@@ -22,6 +22,8 @@ const SHOCKWAVE_BLAST: StringName = &"shockwave_blast"
 const SHOCKWAVE_CANCEL: StringName = &"shockwave_cancel"
 const EXPLOSION: StringName = &"explosion"
 const FUSION_TOWER: StringName = &"fusion_tower"
+const ANTIGRAV_ON: StringName = &"antigrav_on"
+const ANTIGRAV_OFF: StringName = &"antigrav_off"
 const LOCK_WARNING: StringName = &"lock_warning"
 const PURGE_SIREN: StringName = &"purge_siren"
 const ASCEND: StringName = &"ascend"
@@ -36,7 +38,8 @@ const IMPACT: StringName = &"impact"
 const LOOPS: Array[StringName] = [ENGINE, LASER]
 const IDS: Array[StringName] = [
 	ENGINE, LASER, BARRIER_DEPLOY, BARRIER_HIT, MISSILE_LAUNCH, SHOCKWAVE_CHARGE,
-	SHOCKWAVE_BLAST, SHOCKWAVE_CANCEL, EXPLOSION, FUSION_TOWER, LOCK_WARNING, PURGE_SIREN,
+	SHOCKWAVE_BLAST, SHOCKWAVE_CANCEL, EXPLOSION, FUSION_TOWER, ANTIGRAV_ON, ANTIGRAV_OFF,
+	LOCK_WARNING, PURGE_SIREN,
 	ASCEND, PICKUP, DEFENSE, SHIELD_BREAK, COUNTDOWN_BEEP, COUNTDOWN_GO, QUOTA_REACHED, IMPACT,
 ]
 
@@ -270,6 +273,10 @@ static func _interface_recipe(id: StringName) -> PackedFloat32Array:
 					0.08, 0.14, 1320.0, Wave.TRIANGLE)
 		DEFENSE:
 			return _defense()
+		ANTIGRAV_ON:
+			return _antigrav(220.0, 880.0)
+		ANTIGRAV_OFF:
+			return _antigrav(660.0, 165.0)
 		SHIELD_BREAK:
 			return _shield_break()
 		COUNTDOWN_BEEP:
@@ -385,6 +392,13 @@ static func _defense() -> PackedFloat32Array:
 	var samples: PackedFloat32Array = tone(0.4, 520.0, 780.0, Wave.SINE, 18.0, 0.04)
 	mix(samples, tone(0.4, 260.0, 390.0, Wave.TRIANGLE), 0.6)
 	return shape(samples, 0.03, 0.8, 0.08)
+
+
+## Sección antigravedad: barrido con trémolo, hacia arriba al encender y hacia abajo al apagar.
+static func _antigrav(from_hz: float, to_hz: float) -> PackedFloat32Array:
+	var samples: PackedFloat32Array = tone(0.6, from_hz, to_hz, Wave.SINE, 14.0, 0.2)
+	mix(samples, tone(0.6, from_hz * 1.5, to_hz * 1.5, Wave.TRIANGLE), 0.35)
+	return shape(samples, 0.04, 0.9, 0.12)
 
 
 static func _shield_break() -> PackedFloat32Array:

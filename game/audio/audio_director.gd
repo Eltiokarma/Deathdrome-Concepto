@@ -120,6 +120,8 @@ func _ready() -> void:
 	EventBus.quota_reached.connect(_on_quota_reached)
 	EventBus.runner_escaped.connect(_on_runner_escaped)
 	EventBus.fusion_tower_detonated.connect(_on_fusion_tower_detonated)
+	EventBus.antigrav_started.connect(_on_antigrav_started)
+	EventBus.antigrav_ended.connect(_on_antigrav_ended)
 	EventBus.defense_used.connect(_on_defense_used)
 	EventBus.shield_broken.connect(_on_shield_broken)
 	EventBus.round_state_changed.connect(_on_round_state_changed)
@@ -565,6 +567,16 @@ func _on_fusion_tower_detonated(tower: Node3D, _trigger: Runner) -> void:
 	if _in_world(tower):
 		play_at(SfxSynth.FUSION_TOWER, tower.global_position, FUSION_TOWER_DB, 1.0,
 				FAR_MAX_DISTANCE_M)
+
+
+func _on_antigrav_started(zone: Node3D, _trigger: Runner, _seconds: float) -> void:
+	if _in_world(zone):
+		play_at(SfxSynth.ANTIGRAV_ON, zone.global_position, WORLD_DB, 1.0, FAR_MAX_DISTANCE_M)
+
+
+func _on_antigrav_ended(zone: Node3D) -> void:
+	if _in_world(zone):
+		play_at(SfxSynth.ANTIGRAV_OFF, zone.global_position, WORLD_DB, 1.0, FAR_MAX_DISTANCE_M)
 
 
 func _on_defense_used(runner: Runner, _defense_id: StringName) -> void:

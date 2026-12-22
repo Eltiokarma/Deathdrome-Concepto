@@ -125,6 +125,65 @@ Todas las rampas suben 3 m en 9 m (18.4°). Las que llevan a un mirador arrancan
   - `4s` salta a la torre.
 - **Lo anterior se mantiene:** las rutas previas siguen completas, la recta libre máxima no cambia y las reservas siguen ocultas.
 
+## Secciones antigravedad y botones (2026-12-22, pedido de Gerson)
+
+Pedido: «interconectar más cada área, con portales, botones de secciones antigravedad». Los portales de enlace tienen su propia sección; aquí van las secciones antigravedad, que unen los tres niveles de cada sala.
+
+**Qué son.** Una sección (`AntigravZone`) es una caja apoyada en el suelo que llega hasta +6 m, la altura de los miradores. Apagada es solo una marca violeta en el piso. Su botón (`ZoneButton`) es una placa a ras de suelo con una baliza: al pisarla con un Runner vivo, la sección se enciende 15 s y la placa queda después 20 s en enfriamiento. El piloto a pie y los disparos no la pulsan, y pasar volando por encima tampoco.
+
+**Qué hacen.** Dentro de una sección encendida la gravedad se multiplica por 0.15. No empuja hacia arriba: quien rueda sigue en el suelo. El impulso del salto no cambia, así que saltar dentro es un supersalto. Por encima de +6 m la gravedad vuelve a ser la normal; por eso el apogeo se queda lejos del techo de 12 m. Planear dentro limita la caída a la mitad (1.25 m/s en vez de 2.5 m/s). Al salir, o cuando la sección se apaga, la velocidad no cambia: solo vuelve la aceleración normal.
+
+**Cómo se leen.** La placa pulsa en violeta cuando está lista; activa se pone casi blanca y su rótulo cuenta los segundos; en enfriamiento se apaga y cuenta lo que falta. La sección encendida se ve como un volumen translúcido con motas que suben. Quien pisa la placa recibe el mensaje central «ANTIGRAVEDAD · 15 s», y encender y apagar suenan en el sitio (`EventBus.antigrav_started` / `antigrav_ended`). Una ronda nueva apaga todas las secciones y deja las placas listas.
+
+| Valor (`data/balance.json`) | |
+|---|---:|
+| `antigrav.gravity_mult` | 0.15 |
+| `antigrav.ceiling_m` (cota hasta la que actúa) | 6 |
+| `antigrav.glide_fall_mult` | 0.5 |
+| `antigrav.active_s` | 15 |
+| `antigrav.cooldown_s` | 20 |
+| `antigrav.button_radius_m` | 2.2 |
+
+**Alturas y alcances medidos** (física real, salto de 10 m/s):
+
+| Medida | Salto normal | Supersalto |
+|---|---:|---:|
+| Apogeo desde el suelo | 2.5 m | 7.5 m |
+| Apogeo desde el nivel +3 | 5.5 m | 8.0 m |
+| Tiempo en el aire | 1.0 s | 2.1 s |
+| Tiempo por encima de +6 m | — | 0.78 s (de 0.67 a 1.45 s tras saltar) |
+| Alcance a velocidad punta, sin planear | 21–28 m | 45–52 m |
+| Alcance a velocidad punta, planeando | — | 91–107 m |
+
+**Dónde están** (`DomainAntigrav.SECTIONS`, coordenadas locales u, d). Cada sala tiene una sección «A» pegada a una estructura elevada y una «B» que es un corredor de vuelo. No hay ninguna en el hub ni en la franja lateral del fondo (|u| ≥ 80, d 145…209), reservada a los portales de enlace.
+
+| Sección | Caja (u, d) | Placa (u, d) | Para qué sirve | Medido (Chikchi 21 · Amaru 23.5 · Kuntur 28.5 m/s) |
+|---|---|---|---|---|
+| 1-A | −29…−7, 172…204 | (−18, 175) | Del suelo al mirador noroeste (+6) o a la pasarela norte | Pisar y saltar en d 177 cae en el mirador, en d 209 · 212 · 215 |
+| 1-B | −4.5…4.5, 14…84 | (0, 17) | Calle central del campo de pilares: de la entrada a la plataforma central por el aire | Saltar en d 60 cae en la plataforma (+3), en d 98–103; saltar en la placa y planear llega a su rampa o a la plataforma |
+| 2-A | 46…62, 15…50 | (54, 19) | Del suelo al mirador sureste del anillo (+6) | Saltar en d 21 cae en el mirador, en d 51 · 55 · 63 |
+| 2-B | −48…48, 83…93 | (0, 88) | Cruza el hueco del anillo de pasarela a pasarela; la placa está en el centro y sirve a los dos lados | Desde el centro, 45–52 m: al pie de la pasarela o encima; planeando, 91–107 m, por encima del anillo |
+| 3-A | 55…84, 86…99, sobre la plataforma este (+3) | (60, 92.5) | De la plataforma al mirador este (+6), al desembarcar de la rampa de la galería | Saltar en u 63 cae en el mirador, en u 89 · 92 · 98 |
+| 3-B | −46…46, 143.5…150.5 | (0, 147) | Cruza la galería de plataforma a plataforma (80 m) | Desde el borde oeste, planeando, cae en la plataforma este en u 40 · 49 · 60; sin planear se queda en el suelo, a media galería |
+| 4-A | −12…−4.5, 58…120 | (−8.25, 61) | Del patio suroeste a la torre central o, por encima de ella, al patio noroeste: el único paso aéreo sobre la cruz de muros | Saltar en d 64 cae en la torre (d 103–117); saltar en d 84 la sobrevuela y cae en el patio noroeste (d 127–140) |
+| 4-B | 86…98, 56…144 | (92, 59) | Vuela del patio sureste al noreste a través del portón este | Saltar en la placa cae en d 108–123, ya pasado el portón; planeando, d 151–187 |
+
+Las placas de 1-A y 2-A quedan a 29–31 m de la cara del mirador y la de 3-A, a 24 m. A velocidad punta, pisar y saltar enseguida supera los 6 m antes de la cara y los pierde ya encima del mirador. Más despacio hay que saltar más tarde, dentro de la caja.
+
+**Verificado** (`tests/test_antigrav.gd`, 10 pruebas):
+- la gravedad baja solo dentro de una sección encendida y vuelve fuera, por encima de la caja y al apagarse, sin salto de velocidad;
+- dos secciones solapadas no se acumulan, y liberar una sección con Runners dentro les devuelve la gravedad normal;
+- la placa enciende, dura `active_s`, enfría `cooldown_s` y no se pulsa volando ni con un Runner destruido;
+- un salto real dentro de la sección pasa de 7 m y fuera se queda en 2.5 m; rodar dentro no despega al Runner;
+- en el nivel, un Runner pisa la placa 2-A, salta y aterriza en el mirador de +6 m;
+- las ocho placas están sobre suelo libre, y ninguna caja contiene pickups, torres, rampas, rampas de salto, muros ni pilares, ni toca la franja de los portales de enlace.
+
+**Bots.** No buscan las placas a propósito (pendiente): las pisan al pasar. En 240 s de ronda 3 con siete bots pisaron una. Con las ocho secciones encendidas a la fuerza durante la misma ronda, los bots pasaron 15 s dentro, 1 s de ellos en el aire, y ninguno se quedó parado ni flotando.
+
+**Sin verificar:** la sensación del supersalto con mando, si 15 s y 20 s son los tiempos correctos en partida, y la convivencia de estas secciones con los portales de enlace, que se construyen aparte. Los miradores de 12 m de fondo (2-A) se sobrevuelan si se salta tarde a más de 26 m/s.
+
+Vista de revisión: `--antigrav-preview` (sección 2-A: placa, supersalto y aterrizaje en el mirador).
+
 ## Base histórica rev. 2–3 (escala ×1, sustituida)
 Las secciones siguientes, hasta «Purga», documentan la escala anterior (sala de 36 m) y cómo se llegó a ella. El greybox todavía la construye con `--layout-scale=1 --hub-scale=1` para comparar.
 
