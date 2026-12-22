@@ -6,7 +6,6 @@ extends Control
 signal confirmed(runner_id: StringName)
 signal cancelled
 
-const RUNNER_SCENE := preload("res://entities/runner/runner.tscn")
 const STAT_LABELS := {
 	"speed": "VELOCIDAD", "armor": "BLINDAJE", "handling": "MANEJO", "weapons": "ARMAS",
 }
@@ -24,7 +23,6 @@ var detail_label: Label
 var counter_label: Label
 var go_button: Button
 var _pips: Dictionary = {}
-var _body_material := StandardMaterial3D.new()
 
 
 func _ready() -> void:
@@ -101,25 +99,20 @@ func _refresh() -> void:
 	) % [stats.max_speed_mps, stats.accel_time_s, stats.max_integrity, stats.turn_rate_deg_s,
 		stats.laser_mult, stats.barrier_energy]
 	counter_label.text = "%d / %d" % [index + 1, ids.size()]
-	_body_material.albedo_color = stats.color
+	_show_model(current_id())
 
 
-## Copia solo las mallas de `Model` leyendo la escena del Runner, sin instanciarla: así no
-## corre su lógica ni se crean sus componentes.
-func _model_from_scene() -> Node3D:
-	var result := Node3D.new()
-	result.name = "Model"
-	var state: SceneState = RUNNER_SCENE.get_state()
-	for node: int in range(state.get_node_count()):
-		if str(state.get_node_path(node, true)) != "./Model":
-			continue
-		var part: Node = ClassDB.instantiate(state.get_node_type(node))
-		part.name = state.get_node_name(node)
-		for property: int in range(state.get_node_property_count(node)):
-			part.set(state.get_node_property_name(node, property),
-					state.get_node_property_value(node, property))
-		result.add_child(part)
-	return result
+## Cada Runner tiene su silueta: se cambia el modelo entero, sin instanciar un Runner, así
+## no corre su lógica ni se crean sus componentes.
+func _show_model(id: StringName) -> void:
+	if model != null and model.get_meta(&"runner_id", &"") == id:
+		return
+	if model != null:
+		pivot.remove_child(model)
+		model.queue_free()
+	model = RunnerModel.build(id)
+	model.name = "Model"
+	pivot.add_child(model)
 
 
 func _build_view() -> void:
@@ -163,10 +156,6 @@ func _build_view() -> void:
 	pivot = Node3D.new()
 	pivot.rotation.y = deg_to_rad(140.0)
 	viewport.add_child(pivot)
-	model = _model_from_scene()
-	_body_material.roughness = 0.7
-	(model.get_node("Body") as MeshInstance3D).material_override = _body_material
-	pivot.add_child(model)
 
 
 func _build_card() -> void:
