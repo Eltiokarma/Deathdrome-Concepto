@@ -59,6 +59,9 @@ const BARRIER_REAR_M := 15.0
 const BARRIER_MIN_SPEED_MPS := 8.0
 const BARRIER_HOLD_S := 1.0
 const BARRIER_COOLDOWN_S := 6.0
+## Bocas de portal: segundos de marcha que vigila por delante (y metros como mínimo).
+const MOUTH_GUARD_S := 1.0
+const MOUTH_GUARD_MIN_M := 6.0
 ## Barrera casi paralela a su rumbo: saltarla lo deja caer encima; se aparta de su línea.
 const BARRIER_PARALLEL_DOT := 0.7
 ## Persiguiendo un pickup, acercarse menos que esto no cuenta como avance (ver _chase_pickup).
@@ -85,6 +88,8 @@ var _runner: Runner
 var _path := PackedVector3Array()
 var _path_index: int = 0
 var _path_goal := Vector3.INF
+## Boca de portal en la que acaba la ruta que conduce en este pensamiento (INF: ninguna).
+var _mouth_goal := Vector3.INF
 var _repath_left: float = 0.0
 var _think_left: float = 0.0
 var _held := InputFrame.new()
@@ -182,6 +187,7 @@ func think(delta: float) -> InputFrame:
 	perception.update(delta, director.rivals_of(_runner))
 	_choose_state()
 	_chase_pickup(delta)
+	_mouth_goal = Vector3.INF
 	var frame := InputFrame.new()
 	match state:
 		State.LEAVE_HUB:
@@ -204,6 +210,7 @@ func think(delta: float) -> InputFrame:
 	_use_defense(frame)
 	_air_moves(frame, delta)
 	_unstick(frame, delta)
+	_avoid_mouths(frame)
 	return frame
 
 
@@ -270,11 +277,38 @@ func _hold_if_blocked(frame: InputFrame) -> void:
 		frame.brake = 1.0 if speed > 2.0 else 0.0
 
 
-## Salto por un portal de enlace: la ruta vieja apunta a la otra sala; se recalcula ya.
+## Salto por un portal de enlace: la ruta vieja apunta a la otra sala; se recalcula ya. La
+## pelea y el pickup elegidos se midieron desde el otro lado y con el enlace abierto (ahora
+## lo veda la memoria de salto): se reconsideran en este pensamiento, no al cumplir su plazo.
 func _on_teleported(runner: Runner, _from_room: int, _to_room: int) -> void:
 	if runner == _runner:
 		_path = PackedVector3Array()
 		_stuck_s = 0.0
+		_focus_left = 0.0
+		_pickup_wait.clear()
+
+
+## No pisa sin querer la boca de un portal de enlace (duelando, esquivando, desatascándose o
+## al pasar de largo): si en MOUTH_GUARD_S la cruzaría y su ruta no acaba en ella, gira por
+## el lado al que ya se inclina y suelta gas. Saltar sin querer le cuesta la vuelta: por el
+## mismo enlace no puede hasta que caduque la memoria de salto.
+func _avoid_mouths(frame: InputFrame) -> void:
+	var forward: Vector3 = _flat(-_runner.global_basis.z).normalized()
+	var speed: float = _flat(_runner.velocity).length()
+	var travel: Vector3 = _flat(_runner.velocity) * MOUTH_GUARD_S
+	if travel.length() < MOUTH_GUARD_MIN_M:
+		travel = forward * MOUTH_GUARD_MIN_M
+	var mouth: Vector3 = director.navigation.mouth_ahead(_runner.global_position, travel,
+			_mouth_goal)
+	if mouth == Vector3.INF:
+		return
+	var to_mouth: Vector3 = _flat(mouth - _runner.global_position).normalized()
+	var side: Vector3 = to_mouth.rotated(Vector3.UP, PI / 2.0)
+	if forward.dot(side) < 0.0:
+		side = -side
+	frame.steering = _steer_to(_runner.global_position + side * 4.0 - to_mouth * 2.0)
+	frame.throttle = minf(frame.throttle, 0.4)
+	frame.brake = maxf(frame.brake, 0.6 if speed > CORNER_SPEED_MPS else 0.0)
 
 
 func _on_new_life() -> void:
@@ -779,10 +813,12 @@ func _drive(frame: InputFrame, destination: Vector3) -> void:
 		frame.brake = 1.0
 		return
 	if _path_goal.distance_to(destination) > ARRIVE_M or _repath_left <= 0.0 or _path.is_empty():
-		_path = director.navigation.path(_runner.global_position, destination)
+		_path = director.navigation.path(_runner.global_position, destination, _runner)
 		_path_goal = destination
 		_path_index = 1 if _path.size() > 1 else 0
 		_repath_left = REPATH_S
+	if not _path.is_empty() and _path[-1].distance_to(destination) > ARRIVE_M:
+		_mouth_goal = _path[-1]
 	var waypoint: Vector3 = destination
 	while _path_index < _path.size():
 		waypoint = _path[_path_index]

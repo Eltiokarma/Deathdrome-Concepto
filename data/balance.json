@@ -240,6 +240,7 @@
     "vision_range_m": 150,
     "hearing_range_m": 25,
     "memory_s": 4,
+    "link_memory_s": 12,
     "max_bots_targeting_player": 2,
     "mercy_assist_enabled": true,
     "mercy_assist_deaths_without_kill": 3,

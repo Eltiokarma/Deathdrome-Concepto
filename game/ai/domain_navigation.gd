@@ -33,6 +33,13 @@ const GROUP := &"domain_navigation"
 ## de portal, al borde del hueco que la malla deja alrededor (ver _block_link_mouths), y el
 ## horneado redondea ese borde a la celda.
 const LINK_REACH_M := 3.0
+## Capas de navegación: la malla vive en la primera y cada enlace con bocas recibe una
+## propia, para poder dejar un solo enlace fuera de la consulta de un solo viajero.
+const MESH_LAYER := 1
+const ALL_LAYERS := 0xFFFFFFFF
+const LAYER_COUNT := 32
+## Holgura alrededor del cilindro de una boca al vigilar que nadie la pise sin querer.
+const MOUTH_MARGIN_M := 1.0
 const EXCLUDED_GROUPS: Array[StringName] = [&"greybox_gate", &"greybox_ceiling"]
 
 var bake_seconds: float = 0.0
@@ -45,6 +52,11 @@ var _query := NavigationPathQueryParameters3D.new()
 var _result := NavigationPathQueryResult3D.new()
 ## Bocas de cada enlace (RID → [boca del inicio, boca del final]); ver set_link_mouths.
 var _link_mouths: Dictionary = {}
+## Capa de navegación de cada enlace (RID → bit); ver set_link_mouths.
+var _link_layers: Dictionary = {}
+## Memoria de salto (instance_id del viajero → {link: RID, left: segundos}): quien acaba de
+## saltar por un enlace no vuelve a contar con él hasta que caduca; ver remember_jump.
+var _jumps: Dictionary = {}
 
 
 func _enter_tree() -> void:
@@ -53,6 +65,20 @@ func _enter_tree() -> void:
 
 func _exit_tree() -> void:
 	_free_rids()
+
+
+func _physics_process(delta: float) -> void:
+	tick(delta)
+
+
+## Caduca las memorias de salto.
+func tick(delta: float) -> void:
+	if _jumps.is_empty() or not is_finite(delta) or delta <= 0.0:
+		return
+	for id: int in _jumps.keys():
+		_jumps[id].left -= delta
+		if _jumps[id].left <= 0.0:
+			_jumps.erase(id)
 
 
 func is_ready() -> bool:
@@ -104,21 +130,24 @@ func bake_from(greybox: Node3D) -> void:
 
 ## Ruta sobre la malla (puntos en mundo); vacía si no hay malla o no hay camino. Si la ruta
 ## toma un portal de enlace, acaba dentro de su boca de entrada: el salto lo da el portal y,
-## al otro lado, quien conduce pide una ruta nueva.
-func path(from: Vector3, to: Vector3) -> PackedVector3Array:
+## al otro lado, quien conduce pide una ruta nueva. Con `traveller`, la ruta no toma el enlace
+## por el que ese viajero acaba de saltar (remember_jump).
+func path(from: Vector3, to: Vector3, traveller: Object = null) -> PackedVector3Array:
 	if not is_ready():
 		return PackedVector3Array()
-	var points: PackedVector3Array = _query_route(from, to)
+	var points: PackedVector3Array = _query_route(from, to, traveller)
 	return _up_to_first_mouth(points) if _reaches(points, to) else PackedVector3Array()
 
 
 ## Metros que cuesta la ruta entre dos puntos; INF si no hay camino. Un enlace de navegación
 ## (portal entre salas) cuenta lo que cuesta cruzarlo, no la recta entre sus dos extremos:
 ## quien mida sumando los tramos de `path()` vería un salto de portal como 300 m de viaje.
-func route_length(from: Vector3, to: Vector3) -> float:
+## Con `traveller` se mide sin el enlace por el que ese viajero acaba de saltar: lo que dejó
+## al otro lado le queda tan lejos como por el hub y no lo elige como destino.
+func route_length(from: Vector3, to: Vector3, traveller: Object = null) -> float:
 	if not is_ready():
 		return INF
-	var points: PackedVector3Array = _query_route(from, to)
+	var points: PackedVector3Array = _query_route(from, to, traveller)
 	if not _reaches(points, to):
 		return INF
 	var types: PackedInt32Array = _result.path_types
@@ -141,17 +170,77 @@ func closest_point(point: Vector3) -> Vector3:
 
 ## Bocas de un enlace de navegación: el centro de cada portal, que queda dentro del hueco de
 ## la malla. Para tomar el enlace no basta llegar a su extremo: hay que conducir hasta dentro
-## de la boca, y `path()` añade ese último tramo.
+## de la boca, y `path()` añade ese último tramo. El enlace pasa a su propia capa de
+## navegación (la primera libre); sin capas libres se queda en la de la malla y no admite
+## memoria de salto.
 func set_link_mouths(link: RID, start_mouth: Vector3, end_mouth: Vector3) -> void:
 	_link_mouths[link] = [start_mouth, end_mouth]
+	if _link_layers.has(link):
+		return
+	var used: int = MESH_LAYER
+	for layer: int in _link_layers.values():
+		used |= layer
+	for bit: int in range(LAYER_COUNT):
+		if used & (1 << bit) == 0:
+			_link_layers[link] = 1 << bit
+			NavigationServer3D.link_set_navigation_layers(link, 1 << bit)
+			return
 
 
 func forget_link(link: RID) -> void:
 	_link_mouths.erase(link)
+	_link_layers.erase(link)
+	for id: int in _jumps.keys():
+		if _jumps[id].link == link:
+			_jumps.erase(id)
+
+
+## `traveller` acaba de saltar por `link`: durante `ai.link_memory_s` sus rutas y sus
+## longitudes de ruta no cuentan con ese enlace (ni de ida ni de vuelta). Los demás viajeros
+## y los demás enlaces no cambian. Un salto nuevo sustituye al anterior.
+func remember_jump(traveller: Object, link: RID) -> void:
+	if traveller == null or not _link_layers.has(link):
+		return
+	_jumps[traveller.get_instance_id()] = {
+		"link": link, "left": Balance.get_f("ai.link_memory_s"),
+	}
+
+
+## Enlace que `traveller` tiene vedado por haber saltado hace poco; RID vacío si ninguno.
+func remembered_link(traveller: Object) -> RID:
+	if traveller == null or not is_instance_valid(traveller):
+		return RID()
+	var memory: Dictionary = _jumps.get(traveller.get_instance_id(), {})
+	return memory.link if not memory.is_empty() else RID()
+
+
+## Boca de portal encendido que pisaría quien va de `from` a `from + travel` en línea recta
+## (la primera que toca, con MOUTH_MARGIN_M de holgura); Vector3.INF si ninguna. `wanted` es
+## la boca a la que sí quiere entrar (el final de su ruta) y no cuenta.
+func mouth_ahead(from: Vector3, travel: Vector3, wanted: Vector3 = Vector3.INF) -> Vector3:
+	var reach: float = Balance.get_f("link_portals.radius_m") + MOUTH_MARGIN_M
+	var start := Vector2(from.x, from.z)
+	var end := Vector2(from.x + travel.x, from.z + travel.z)
+	var found := Vector3.INF
+	var found_at: float = INF
+	for link: RID in _link_mouths:
+		if not NavigationServer3D.link_get_enabled(link):
+			continue
+		for mouth: Vector3 in _link_mouths[link]:
+			var center := Vector2(mouth.x, mouth.z)
+			if wanted != Vector3.INF and center.distance_to(Vector2(wanted.x, wanted.z)) < reach:
+				continue
+			var nearest: Vector2 = Geometry2D.get_closest_point_to_segment(center, start, end)
+			if nearest.distance_to(center) < reach and nearest.distance_to(start) < found_at:
+				found = mouth
+				found_at = nearest.distance_to(start)
+	return found
 
 
 ## Ruta cruda del servidor; deja en `_result` el tipo y el RID de cada punto.
-func _query_route(from: Vector3, to: Vector3) -> PackedVector3Array:
+func _query_route(from: Vector3, to: Vector3, traveller: Object = null) -> PackedVector3Array:
+	var avoided: int = _link_layers.get(remembered_link(traveller), 0)
+	_query.navigation_layers = ALL_LAYERS & ~avoided
 	_query.map = _map
 	_query.start_position = from
 	_query.target_position = to
@@ -327,6 +416,8 @@ func _add_column(
 
 func _free_rids() -> void:
 	_link_mouths.clear()
+	_link_layers.clear()
+	_jumps.clear()
 	if _region.is_valid():
 		NavigationServer3D.free_rid(_region)
 		_region = RID()

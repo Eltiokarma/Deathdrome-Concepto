@@ -217,6 +217,7 @@
     "ai.vision_range_m": "number",
     "ai.hearing_range_m": "number",
     "ai.memory_s": "number",
+    "ai.link_memory_s": "number",
     "ai.max_bots_targeting_player": "number",
     "ai.mercy_assist_deaths_without_kill": "number",
     "ai.mercy_assist_enabled": "bool",

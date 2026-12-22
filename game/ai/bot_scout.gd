@@ -30,11 +30,12 @@ func clear() -> void:
 
 ## Metros de ruta entre dos puntos; INF si no hay camino. Un portal de enlace encendido
 ## cuenta lo que cuesta cruzarlo (`link_portals.nav_cost_m`), así que el fondo de la sala
-## vecina queda «cerca» cuando su portal está abierto.
-func route_length(from: Vector3, to: Vector3) -> float:
+## vecina queda «cerca» cuando su portal está abierto. Con `bot`, sin contar el enlace por el
+## que ese bot acaba de saltar (DomainNavigation.remember_jump).
+func route_length(from: Vector3, to: Vector3, bot: Runner = null) -> float:
 	if _director.navigation == null:
 		return INF
-	return _director.navigation.route_length(from, to)
+	return _director.navigation.route_length(from, to, bot)
 
 
 ## Pickups del tipo pedido que el bot podría recoger: disponibles, en zona abierta y sin
@@ -64,18 +65,18 @@ func pick(bot: Runner, kind: StringName, limit: float, toward: Vector3 = Vector3
 	options.sort_custom(func(a: Pickup, b: Pickup) -> bool:
 		return origin.distance_squared_to(a.global_position) < origin.distance_squared_to(
 				b.global_position))
-	var direct: float = route_length(origin, toward) if toward != Vector3.INF else INF
+	var direct: float = route_length(origin, toward, bot) if toward != Vector3.INF else INF
 	var best: Pickup
 	var best_reach: float = limit
 	for pickup: Pickup in options:
 		# La ruta nunca es más corta que la recta: el resto de la lista ya no mejora.
 		if origin.distance_to(pickup.global_position) >= best_reach:
 			break
-		var reach: float = route_length(origin, pickup.global_position)
+		var reach: float = route_length(origin, pickup.global_position, bot)
 		if reach >= best_reach or _rival_arrives_first(bot, pickup, reach):
 			continue
 		if is_finite(direct) and (
-				reach + route_length(pickup.global_position, toward) - direct > extra):
+				reach + route_length(pickup.global_position, toward, bot) - direct > extra):
 			continue
 		best = pickup
 		best_reach = reach
@@ -133,7 +134,7 @@ func fight_point(bot: Runner, current: Vector3 = Vector3.INF) -> Vector3:
 		if current != Vector3.INF and current.distance_to(target) < same:
 			focus.heat = float(focus.heat) * Balance.get_f("ai.heat.sticky_mult")
 		options.append(focus)
-		routes.append(route_length(bot.global_position, target))
+		routes.append(route_length(bot.global_position, target, bot))
 	var index: int = CombatHeat.choose(options, routes)
 	return options[index].position if index >= 0 else Vector3.INF
 
@@ -154,7 +155,7 @@ func busiest_room(bot: Runner) -> int:
 	for area: int in count:
 		if count[area] < best_count:
 			continue
-		var route: float = route_length(bot.global_position, _director.room_center(area))
+		var route: float = route_length(bot.global_position, _director.room_center(area), bot)
 		if count[area] > best_count or route < best_route:
 			best = area
 			best_count = count[area]
