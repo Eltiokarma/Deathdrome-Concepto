@@ -24,6 +24,7 @@
     "link_portals.exit_offset_m": "number",
     "link_portals.exit_clear_m": "number",
     "link_portals.nav_cost_m": "number",
+    "link_portals.pickup_clear_m": "number",
     "purge": "object",
     "purge.speed_mps": "number",
     "purge.domain_8_speed_mult": "number",

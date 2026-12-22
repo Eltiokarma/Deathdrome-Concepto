@@ -26,7 +26,8 @@
     "min_exit_speed_mps": 8.0,
     "exit_offset_m": 6.0,
     "exit_clear_m": 3.0,
-    "nav_cost_m": 20.0
+    "nav_cost_m": 20.0,
+    "pickup_clear_m": 17.5
   },
   "purge": {
     "speed_mps": 10.0,

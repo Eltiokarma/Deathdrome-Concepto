@@ -136,9 +136,9 @@ const LARGE_ROOMS := {
 			"T1": Vector3(-70, 0, 110), "T2": Vector3(70, 0, 110), "T3": Vector3(0, 0, 110),
 			"T4": Vector3(0, 0, 182), "M1": Vector3(-54, 3, 80), "M2": Vector3(54, 3, 140),
 			"M3": Vector3(-20, 0, 186), "M4": Vector3(24, 0, 34), "M5": Vector3(96, 0, 70),
-			"M6": Vector3(-96, 0, 40), "M7": Vector3(0, 0, 130), "M8": Vector3(-96, 0, 180),
+			"M6": Vector3(-96, 0, 40), "M7": Vector3(0, 0, 130), "M8": Vector3(-70, 0, 187),
 			"M9": Vector3(84, 0, 200), "M10": Vector3(-20, 0, 20),
-			"H1": Vector3(0, 0, 96), "H2": Vector3(-96, 0, 200),
+			"H1": Vector3(0, 0, 96), "H2": Vector3(-84, 0, 202),
 		},
 	},
 	# Galería: dos plataformas laterales unidas por una galería de suelo con pilares.
@@ -229,6 +229,8 @@ const LARGE_ROOMS := {
 ## Por sala, posición local (u, d) del portal que lleva a la sala siguiente ("next", lado
 ## u > 0) y del que lleva a la anterior ("prev", lado u < 0). Cada uno mira hacia el eje de
 ## su sala. Es geometría del nivel; el comportamiento sale de `link_portals` en Balance.
+## Ningún pickup ni placa de antigravedad a menos de `link_portals.pickup_clear_m` del
+## centro de una boca (test_link_portal_clearance.gd): quien va por un arma no debe saltar.
 const LINK_PORTALS := {
 	1: {"next": Vector2(90, 186), "prev": Vector2(-90, 186)},
 	2: {"next": Vector2(96, 187), "prev": Vector2(-96, 187)},
