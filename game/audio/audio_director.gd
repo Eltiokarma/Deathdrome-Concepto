@@ -1,0 +1,554 @@
+class_name AudioDirector
+extends Node
+## PUR-073: escucha EventBus y el estado público de los Runners y lo convierte en sonido.
+## Solo escucha: nunca cambia el estado del juego ni cuelga nodos de los Runners (sus
+## reproductores viven aquí y siguen la posición de cada uno).
+## Mezcla conservadora: el motor del jugador presente, los ajenos discretos y solo los más
+## cercanos; los avisos (fijación, Purga, cuenta atrás) van sin posición y por encima.
+
+const BUS_MUSIC: StringName = &"Música"
+const BUS_SFX: StringName = &"SFX"
+const BUS_WARNINGS: StringName = &"Avisos"
+const BUS_UI: StringName = &"UI"
+const BUSES: Array[StringName] = [BUS_MUSIC, BUS_SFX, BUS_WARNINGS, BUS_UI]
+
+## Límite de sonidos sueltos a la vez: al llenarse, el más antiguo cede su sitio.
+const MAX_WORLD_VOICES := 12
+const MAX_UI_VOICES := 6
+## Margen sobre la duración del sonido antes de liberar un reproductor que no avisó.
+const VOICE_MARGIN_S := 0.25
+const SILENT_DB := -80.0
+const SILENT_GAIN := 0.0005
+
+const WORLD_UNIT_SIZE_M := 7.0
+const WORLD_MAX_DISTANCE_M := 85.0
+const FAR_MAX_DISTANCE_M := 200.0
+const WORLD_DB := -5.0
+const EXPLOSION_DB := -1.0
+const FUSION_TOWER_DB := 3.0
+const BARRIER_DB := -9.0
+const IMPACT_DB := -10.0
+const UI_DB := -9.0
+const WARNING_DB := -7.0
+const SIREN_DB := -5.0
+
+## Motores: tono según velocidad y masa (los pesados suenan más graves).
+const ENGINE_IDLE_PITCH := 0.8
+const ENGINE_TOP_PITCH := 2.0
+const ENGINE_MASS_PITCH_MIN := 0.8
+const ENGINE_MASS_PITCH_MAX := 1.2
+const ENGINE_OVERSPEED := 1.25
+const ENGINE_LOCAL_IDLE_GAIN := 0.1
+const ENGINE_LOCAL_TOP_GAIN := 0.24
+const ENGINE_REMOTE_IDLE_GAIN := 0.05
+const ENGINE_REMOTE_TOP_GAIN := 0.14
+const ENGINE_UNIT_SIZE_M := 4.0
+const ENGINE_MAX_DISTANCE_M := 45.0
+## Motores ajenos audibles a la vez: los más cercanos al oyente.
+const MAX_REMOTE_ENGINES := 3
+const LASER_LOCAL_GAIN := 0.2
+const LASER_REMOTE_GAIN := 0.16
+const LASER_UNIT_SIZE_M := 5.0
+const LASER_MAX_DISTANCE_M := 60.0
+## El láser sube de tono con la rampa de daño (docs/09 §5).
+const LASER_RAMP_PITCH := 1.5
+## Constante de tiempo del suavizado de volumen de los bucles: sin clics al entrar o salir.
+const LOOP_FADE_S := 0.05
+
+## Aviso de fijación: pitido que se acelera según avanza la fijación del atacante.
+const LOCK_BEEP_SLOW_S := 0.42
+const LOCK_BEEP_FAST_S := 0.11
+const FINAL_SECONDS := 5
+const BARRIER_DEPLOY_GAP_S := 0.6
+const HIT_GAP_S := 0.14
+const CHARGE_PITCH_MIN := 0.5
+const CHARGE_PITCH_MAX := 2.0
+
+## Jugador al que se le dan los avisos; si es null se deduce (PlayerInput o cámara activa).
+var player: Runner
+var _world_voices: Array[AudioStreamPlayer3D] = []
+var _ui_voices: Array[AudioStreamPlayer] = []
+var _runner_voices: Dictionary = {}
+var _lockers: Array[Runner] = []
+var _lock_beep_left: float = 0.0
+var _countdown_left: float = -1.0
+var _last_clock_second: int = -1
+
+
+## Bucles y relojes por Runner. Los reproductores son hijos del director, no del Runner.
+class RunnerVoice:
+	extends RefCounted
+	var runner: Runner
+	var engine: AudioStreamPlayer3D
+	var laser: AudioStreamPlayer3D
+	var engine_gain: float = 0.0
+	var laser_gain: float = 0.0
+	var ramp_s: float = 0.0
+	var local: bool = false
+	var configured: bool = false
+	var charging: bool = false
+	var charge_voice: AudioStreamPlayer3D
+	var drawing: bool = false
+	var deploy_gap_s: float = 0.0
+	var hit_gap_s: float = 0.0
+
+
+func _ready() -> void:
+	# Con el juego en pausa el director sigue vivo para apagar los bucles.
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	ensure_buses()
+	EventBus.secondary_fired.connect(_on_secondary_fired)
+	EventBus.shockwave_canceled.connect(_on_shockwave_canceled)
+	EventBus.runner_destroyed.connect(_on_runner_destroyed)
+	EventBus.runner_damaged.connect(_on_runner_damaged)
+	EventBus.pickup_collected.connect(_on_pickup_collected)
+	EventBus.lock_started.connect(_on_lock_started)
+	EventBus.lock_lost.connect(_on_lock_lost)
+	EventBus.purge_started.connect(_on_purge_started)
+	EventBus.quota_reached.connect(_on_quota_reached)
+	EventBus.runner_escaped.connect(_on_runner_escaped)
+	EventBus.fusion_tower_detonated.connect(_on_fusion_tower_detonated)
+	EventBus.defense_used.connect(_on_defense_used)
+	EventBus.shield_broken.connect(_on_shield_broken)
+	EventBus.round_state_changed.connect(_on_round_state_changed)
+	EventBus.round_started.connect(_on_round_started)
+	EventBus.round_clock_tick.connect(_on_round_clock_tick)
+
+
+func _process(delta: float) -> void:
+	tick(delta)
+
+
+## Buses de docs/09 §5 (Master → Música, SFX, Avisos, UI), creados si el proyecto no los trae.
+static func ensure_buses() -> void:
+	for bus: StringName in BUSES:
+		if AudioServer.get_bus_index(bus) >= 0:
+			continue
+		AudioServer.add_bus()
+		var index: int = AudioServer.bus_count - 1
+		AudioServer.set_bus_name(index, bus)
+		AudioServer.set_bus_send(index, &"Master")
+
+
+## Tono del motor: sube con la velocidad y baja con la masa del Runner.
+static func engine_pitch(ratio: float, mass: float) -> float:
+	var weight: float = clampf(sqrt(1.0 / maxf(mass, 0.01)),
+			ENGINE_MASS_PITCH_MIN, ENGINE_MASS_PITCH_MAX)
+	return weight * lerpf(ENGINE_IDLE_PITCH, ENGINE_TOP_PITCH,
+			clampf(ratio, 0.0, ENGINE_OVERSPEED))
+
+
+static func speed_ratio(runner: Runner) -> float:
+	var speed: float = Vector2(runner.velocity.x, runner.velocity.z).length()
+	return speed / maxf(runner.stats.max_speed_mps, 0.01)
+
+
+## Avanza bucles, pitidos y limpieza. `_process` lo llama; las pruebas, a mano.
+func tick(delta: float) -> void:
+	if not is_finite(delta) or delta <= 0.0:
+		return
+	_expire(_world_voices, delta)
+	_expire(_ui_voices, delta)
+	_update_runner_voices(delta)
+	if get_tree().paused:
+		return
+	_tick_lock_warning(delta)
+	_tick_countdown(delta)
+
+
+## Sonido suelto en un punto del mundo. Devuelve el reproductor o null si no hay sonido.
+func play_at(id: StringName, point: Vector3, volume_db: float = WORLD_DB,
+		pitch: float = 1.0, max_distance_m: float = WORLD_MAX_DISTANCE_M) -> AudioStreamPlayer3D:
+	var sound: AudioStreamWAV = SfxSynth.stream(id)
+	if sound == null or not is_inside_tree():
+		return null
+	while _world_voices.size() >= MAX_WORLD_VOICES:
+		_release(_world_voices, _world_voices[0])
+	var voice := AudioStreamPlayer3D.new()
+	voice.stream = sound
+	voice.bus = BUS_SFX
+	voice.volume_db = volume_db
+	voice.pitch_scale = pitch
+	voice.unit_size = WORLD_UNIT_SIZE_M
+	voice.max_distance = max_distance_m
+	voice.set_meta(&"left_s", sound.get_length() / pitch + VOICE_MARGIN_S)
+	add_child(voice)
+	voice.global_position = point
+	voice.finished.connect(_release.bind(_world_voices, voice))
+	_world_voices.append(voice)
+	voice.play()
+	return voice
+
+
+## Sonido de interfaz o aviso: sin posición, siempre audible.
+func play_ui(id: StringName, bus: StringName = BUS_UI,
+		volume_db: float = UI_DB) -> AudioStreamPlayer:
+	var sound: AudioStreamWAV = SfxSynth.stream(id)
+	if sound == null or not is_inside_tree():
+		return null
+	while _ui_voices.size() >= MAX_UI_VOICES:
+		_release(_ui_voices, _ui_voices[0])
+	var voice := AudioStreamPlayer.new()
+	voice.stream = sound
+	voice.bus = bus
+	voice.volume_db = volume_db
+	voice.set_meta(&"left_s", sound.get_length() + VOICE_MARGIN_S)
+	add_child(voice)
+	voice.finished.connect(_release.bind(_ui_voices, voice))
+	_ui_voices.append(voice)
+	voice.play()
+	return voice
+
+
+func world_voice_count() -> int:
+	return _world_voices.size()
+
+
+func ui_voice_count() -> int:
+	return _ui_voices.size()
+
+
+func engine_voice(runner: Runner) -> AudioStreamPlayer3D:
+	var voice: RunnerVoice = _voice_of(runner)
+	return voice.engine if voice != null else null
+
+
+func laser_voice(runner: Runner) -> AudioStreamPlayer3D:
+	var voice: RunnerVoice = _voice_of(runner)
+	return voice.laser if voice != null else null
+
+
+## Jugador que oye los avisos: el asignado, el que lleva PlayerInput o el dueño de la cámara.
+func listener_runner() -> Runner:
+	if is_instance_valid(player):
+		return player
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	var owner_of_camera: Runner
+	for runner: Runner in _runners():
+		if runner.controller is PlayerInput:
+			return runner
+		if camera != null and runner.is_ancestor_of(camera):
+			owner_of_camera = runner
+	return owner_of_camera
+
+
+func _runners() -> Array[Runner]:
+	var runners: Array[Runner] = []
+	for node: Node in get_tree().get_nodes_in_group("runners"):
+		var runner := node as Runner
+		if runner != null and runner.is_node_ready() and runner.stats != null and (
+				runner.is_inside_tree() and not runner.is_queued_for_deletion()):
+			runners.append(runner)
+	return runners
+
+
+func _release(voices: Array, voice: Node) -> void:
+	voices.erase(voice)
+	if is_instance_valid(voice) and not voice.is_queued_for_deletion():
+		voice.queue_free()
+
+
+## Red de seguridad: libera por tiempo de juego lo que no llegó a emitir `finished`.
+func _expire(voices: Array, delta: float) -> void:
+	for voice: Node in voices.duplicate():
+		var left: float = float(voice.get_meta(&"left_s")) - delta
+		voice.set_meta(&"left_s", left)
+		if left <= 0.0:
+			_release(voices, voice)
+
+
+func _update_runner_voices(delta: float) -> void:
+	var runners: Array[Runner] = _runners()
+	var local: Runner = listener_runner()
+	var audible: Dictionary = _audible_remotes(runners, local)
+	var seen: Dictionary = {}
+	for runner: Runner in runners:
+		var id: int = runner.get_instance_id()
+		seen[id] = true
+		if not _runner_voices.has(id):
+			_runner_voices[id] = _make_runner_voice(runner)
+		var voice: RunnerVoice = _runner_voices[id]
+		_configure(voice, runner == local)
+		_update_loops(voice, delta, audible.has(id))
+		_watch_weapons(voice, delta)
+	for id: int in _runner_voices.keys():
+		if not seen.has(id):
+			var gone: RunnerVoice = _runner_voices[id]
+			gone.engine.queue_free()
+			gone.laser.queue_free()
+			_runner_voices.erase(id)
+
+
+## Runners ajenos cuyo motor se oye: los MAX_REMOTE_ENGINES más cercanos al oyente.
+func _audible_remotes(runners: Array[Runner], local: Runner) -> Dictionary:
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	var ear: Vector3 = camera.global_position if camera != null else Vector3.ZERO
+	var remotes: Array[Runner] = []
+	for runner: Runner in runners:
+		if runner != local and not runner.health.destroyed:
+			remotes.append(runner)
+	remotes.sort_custom(func(a: Runner, b: Runner) -> bool:
+		return a.global_position.distance_squared_to(ear) < (
+				b.global_position.distance_squared_to(ear)))
+	var audible: Dictionary = {}
+	for index: int in range(mini(MAX_REMOTE_ENGINES, remotes.size())):
+		audible[remotes[index].get_instance_id()] = true
+	return audible
+
+
+func _make_runner_voice(runner: Runner) -> RunnerVoice:
+	var voice := RunnerVoice.new()
+	voice.runner = runner
+	voice.engine = _make_loop(SfxSynth.ENGINE, ENGINE_UNIT_SIZE_M, ENGINE_MAX_DISTANCE_M)
+	voice.laser = _make_loop(SfxSynth.LASER, LASER_UNIT_SIZE_M, LASER_MAX_DISTANCE_M)
+	voice.charging = runner.secondary.is_charging()
+	return voice
+
+
+func _make_loop(id: StringName, unit_size_m: float, max_distance_m: float) -> AudioStreamPlayer3D:
+	var loop := AudioStreamPlayer3D.new()
+	loop.stream = SfxSynth.stream(id)
+	loop.bus = BUS_SFX
+	loop.volume_db = SILENT_DB
+	loop.unit_size = unit_size_m
+	loop.max_distance = max_distance_m
+	add_child(loop)
+	return loop
+
+
+## El Runner del jugador se oye sin atenuación ni paneo; los demás, en su sitio.
+func _configure(voice: RunnerVoice, local: bool) -> void:
+	if voice.configured and voice.local == local:
+		return
+	voice.configured = true
+	voice.local = local
+	for loop: AudioStreamPlayer3D in [voice.engine, voice.laser]:
+		loop.attenuation_model = (AudioStreamPlayer3D.ATTENUATION_DISABLED if local
+				else AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE)
+		loop.panning_strength = 0.0 if local else 1.0
+
+
+func _update_loops(voice: RunnerVoice, delta: float, audible: bool) -> void:
+	var runner: Runner = voice.runner
+	var active: bool = not runner.health.destroyed and not get_tree().paused
+	var ratio: float = speed_ratio(runner)
+	var load_ratio: float = clampf(ratio, 0.0, 1.0)
+	var engine_target: float = 0.0
+	if active and voice.local:
+		engine_target = lerpf(ENGINE_LOCAL_IDLE_GAIN, ENGINE_LOCAL_TOP_GAIN, load_ratio)
+	elif active and audible:
+		engine_target = lerpf(ENGINE_REMOTE_IDLE_GAIN, ENGINE_REMOTE_TOP_GAIN, load_ratio)
+	var firing: bool = active and runner.last_input.laser and not runner.health.in_safe_zone
+	var ramping: bool = firing and is_instance_valid(runner.laser.target)
+	var ramp_limit: float = maxf(Balance.get_f("weapons.laser.ramp_time_s"), 0.01)
+	voice.ramp_s = minf(ramp_limit, voice.ramp_s + delta) if ramping else 0.0
+	var laser_target: float = 0.0
+	if firing:
+		laser_target = LASER_LOCAL_GAIN if voice.local else LASER_REMOTE_GAIN
+	var weight: float = 1.0 - exp(-delta / LOOP_FADE_S)
+	voice.engine_gain = lerpf(voice.engine_gain, engine_target, weight)
+	voice.laser_gain = lerpf(voice.laser_gain, laser_target, weight)
+	voice.engine.pitch_scale = engine_pitch(ratio, runner.stats.mass)
+	voice.laser.pitch_scale = lerpf(1.0, LASER_RAMP_PITCH, voice.ramp_s / ramp_limit)
+	_apply_loop(voice.engine, voice.engine_gain, runner.global_position)
+	_apply_loop(voice.laser, voice.laser_gain, runner.global_position)
+
+
+## Un bucle en silencio se detiene: no gasta mezcla ni deja un zumbido de fondo.
+func _apply_loop(loop: AudioStreamPlayer3D, gain: float, point: Vector3) -> void:
+	loop.global_position = point
+	if gain < SILENT_GAIN:
+		loop.volume_db = SILENT_DB
+		if loop.playing:
+			loop.stop()
+		return
+	loop.volume_db = linear_to_db(gain)
+	if not loop.playing:
+		loop.play()
+
+
+## Barrera y onda no tienen señal propia de despliegue/descarga: se leen del estado público.
+func _watch_weapons(voice: RunnerVoice, delta: float) -> void:
+	var runner: Runner = voice.runner
+	voice.deploy_gap_s = maxf(0.0, voice.deploy_gap_s - delta)
+	voice.hit_gap_s = maxf(0.0, voice.hit_gap_s - delta)
+	if get_tree().paused:
+		return
+	var drawing: bool = runner.last_input.barrier and runner.barrier.energy > 0.0 and (
+			not runner.health.destroyed and not runner.health.in_safe_zone)
+	if drawing and not voice.drawing and voice.deploy_gap_s <= 0.0:
+		voice.deploy_gap_s = BARRIER_DEPLOY_GAP_S
+		play_at(SfxSynth.BARRIER_DEPLOY, runner.global_position, BARRIER_DB)
+	voice.drawing = drawing
+	var charging: bool = runner.secondary.is_charging()
+	if voice.charging and not charging and not runner.health.destroyed:
+		play_at(SfxSynth.SHOCKWAVE_BLAST, runner.global_position, EXPLOSION_DB)
+	voice.charging = charging
+
+
+func _tick_lock_warning(delta: float) -> void:
+	var progress: float = -1.0
+	for attacker: Runner in _lockers.duplicate():
+		if not is_instance_valid(attacker) or attacker.missile_lock == null:
+			_lockers.erase(attacker)
+			continue
+		progress = maxf(progress, attacker.missile_lock.progress)
+	if progress < 0.0:
+		_lock_beep_left = 0.0
+		return
+	_lock_beep_left -= delta
+	if _lock_beep_left <= 0.0:
+		_lock_beep_left = lerpf(LOCK_BEEP_SLOW_S, LOCK_BEEP_FAST_S, progress)
+		play_ui(SfxSynth.LOCK_WARNING, BUS_WARNINGS, WARNING_DB)
+
+
+func _tick_countdown(delta: float) -> void:
+	if _countdown_left <= 0.0:
+		return
+	var before: int = ceili(_countdown_left)
+	_countdown_left -= delta
+	if _countdown_left > 0.0 and ceili(_countdown_left) < before:
+		play_ui(SfxSynth.COUNTDOWN_BEEP)
+
+
+func _in_world(node: Node3D) -> bool:
+	return is_instance_valid(node) and node.is_inside_tree()
+
+
+## Sonido de un Runner: de interfaz si es el jugador, en su sitio si es otro.
+func _play_for(runner: Runner, id: StringName) -> void:
+	if not _in_world(runner):
+		return
+	if runner == listener_runner():
+		play_ui(id)
+	else:
+		play_at(id, runner.global_position)
+
+
+func _voice_of(runner: Runner) -> RunnerVoice:
+	if not is_instance_valid(runner):
+		return null
+	return _runner_voices.get(runner.get_instance_id())
+
+
+func _on_secondary_fired(runner: Runner, weapon_id: StringName) -> void:
+	if not _in_world(runner):
+		return
+	var point: Vector3 = runner.global_position
+	if weapon_id == &"missile":
+		play_at(SfxSynth.MISSILE_LAUNCH, point)
+	elif weapon_id == &"shockwave":
+		var charge_s: float = Balance.get_f("weapons.shockwave.charge_s")
+		if charge_s <= 0.0:
+			play_at(SfxSynth.SHOCKWAVE_BLAST, point, EXPLOSION_DB)
+			return
+		# La carga dura lo que diga el balance: se estira o encoge con el tono.
+		var length: float = SfxSynth.stream(SfxSynth.SHOCKWAVE_CHARGE).get_length()
+		var charge: AudioStreamPlayer3D = play_at(SfxSynth.SHOCKWAVE_CHARGE, point, WORLD_DB,
+				clampf(length / charge_s, CHARGE_PITCH_MIN, CHARGE_PITCH_MAX))
+		var voice: RunnerVoice = _voice_of(runner)
+		if voice != null:
+			voice.charging = true
+			voice.charge_voice = charge
+
+
+func _on_shockwave_canceled(runner: Runner) -> void:
+	if not _in_world(runner):
+		return
+	var voice: RunnerVoice = _voice_of(runner)
+	if voice != null:
+		voice.charging = false
+		if is_instance_valid(voice.charge_voice):
+			_release(_world_voices, voice.charge_voice)
+	play_at(SfxSynth.SHOCKWAVE_CANCEL, runner.global_position)
+
+
+func _on_runner_destroyed(victim: Runner, _killer: Runner, _weapon_id: StringName) -> void:
+	if _in_world(victim):
+		play_at(SfxSynth.EXPLOSION, victim.global_position, EXPLOSION_DB)
+	_lockers.erase(victim)
+
+
+## Los golpes de láser ajenos no suenan (ya se oye el rayo); los que recibe el jugador, sí.
+func _on_runner_damaged(victim: Runner, info: DamageInfo, _remaining: float) -> void:
+	if not _in_world(victim) or info == null:
+		return
+	var voice: RunnerVoice = _voice_of(victim)
+	if voice != null:
+		if voice.hit_gap_s > 0.0:
+			return
+		voice.hit_gap_s = HIT_GAP_S
+	if info.type == Enums.DamageType.BARRIER:
+		play_at(SfxSynth.BARRIER_HIT, victim.global_position, BARRIER_DB)
+	elif victim == listener_runner():
+		play_ui(SfxSynth.IMPACT, BUS_UI, IMPACT_DB)
+	elif info.type != Enums.DamageType.LASER:
+		play_at(SfxSynth.IMPACT, victim.global_position, IMPACT_DB)
+
+
+func _on_pickup_collected(runner: Runner, _pickup_id: StringName) -> void:
+	_play_for(runner, SfxSynth.PICKUP)
+
+
+func _on_lock_started(attacker: Runner, target: Runner, _weapon_id: StringName) -> void:
+	if not is_instance_valid(target) or target != listener_runner():
+		return
+	if is_instance_valid(attacker) and attacker not in _lockers:
+		_lockers.append(attacker)
+
+
+func _on_lock_lost(attacker: Runner, _target: Runner) -> void:
+	_lockers.erase(attacker)
+
+
+func _on_purge_started() -> void:
+	play_ui(SfxSynth.PURGE_SIREN, BUS_WARNINGS, SIREN_DB)
+
+
+func _on_quota_reached(runner: Runner) -> void:
+	if is_instance_valid(runner) and runner == listener_runner():
+		play_ui(SfxSynth.QUOTA_REACHED, BUS_WARNINGS, WARNING_DB)
+
+
+func _on_runner_escaped(runner: Runner, _time_left: float) -> void:
+	_play_for(runner, SfxSynth.ASCEND)
+	_lockers.erase(runner)
+
+
+func _on_fusion_tower_detonated(tower: Node3D, _trigger: Runner) -> void:
+	if _in_world(tower):
+		play_at(SfxSynth.FUSION_TOWER, tower.global_position, FUSION_TOWER_DB, 1.0,
+				FAR_MAX_DISTANCE_M)
+
+
+func _on_defense_used(runner: Runner, _defense_id: StringName) -> void:
+	_play_for(runner, SfxSynth.DEFENSE)
+
+
+func _on_shield_broken(runner: Runner) -> void:
+	_play_for(runner, SfxSynth.SHIELD_BREAK)
+
+
+func _on_round_state_changed(state: int) -> void:
+	_countdown_left = -1.0
+	_last_clock_second = -1
+	if state == RoundManager.State.COUNTDOWN:
+		_countdown_left = Balance.get_f("round.countdown_s")
+		play_ui(SfxSynth.COUNTDOWN_BEEP)
+	elif state == RoundManager.State.RESULTS:
+		_lockers.clear()
+
+
+func _on_round_started() -> void:
+	play_ui(SfxSynth.COUNTDOWN_GO)
+
+
+## Últimos segundos del reloj: un pitido por segundo antes de que empiece la Purga.
+func _on_round_clock_tick(seconds_left: float) -> void:
+	var second: int = ceili(seconds_left)
+	if second == _last_clock_second:
+		return
+	var first: bool = _last_clock_second < 0
+	_last_clock_second = second
+	if not first and second >= 1 and second <= FINAL_SECONDS:
+		play_ui(SfxSynth.COUNTDOWN_BEEP)
