@@ -178,6 +178,7 @@ func _ready() -> void:
 		if collector == runner:
 			_log("recoge %s" % id))
 	_reset_runner()
+	_setup_radar()
 	if "--overview-preview" in args:
 		greybox.set_ceilings_visible(false)
 		overview.make_current()
@@ -647,6 +648,15 @@ func _show_overview() -> void:
 	portal.release_view()
 	greybox.set_ceilings_visible(false)
 	overview.make_current()
+
+
+## Radar del HUD (PUR-062): solo lee al jugador, el portal y la Purga; se oculta solo cuando
+## la cámara activa no es la del jugador (`--bots-preview`, vista general, ascenso).
+func _setup_radar() -> void:
+	var radar := Radar.new()
+	radar.name = "Radar"
+	radar.setup(runner, portal, purge)
+	$UI.add_child(radar)
 
 
 func _on_round_state(state: int) -> void:
