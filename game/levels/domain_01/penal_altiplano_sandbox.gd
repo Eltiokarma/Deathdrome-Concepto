@@ -9,6 +9,7 @@ extends Node3D
 ## --bots-debug (capa F4 visible: estado, ruta y cono de cada bot), --bots-log (CSV en user://logs).
 ## --bots-preview (siete bots sin techos, jugador aparcado y cámara que sigue a un bot).
 ## --antigrav-preview (supersalto al mirador de la sala 2 desde su sección antigravedad).
+## --link-preview=S,D (ronda 1: el piloto va recto al portal de enlace de la sala S hacia D).
 
 ## Ruta A (alta) y B (suelo) de la ficha, como puntos de paso en X/Z del mundo.
 const ROUTES := {
@@ -123,6 +124,8 @@ const GUNNER_SPOT := Vector2(0, 70)
 ## los blancos de práctica no se reparan solos mientras esperan la pasada.
 const DEMO_INTEGRITY_FRACTION := 1.0 / 3.0
 const ARRIVE_M := 3.0
+## Distancia de salida del piloto en `--link-preview`.
+const LINK_PREVIEW_M := 40.0
 ## Distancia al centro donde termina una ruta de exploración: rampa del podio, junto al portal.
 const PORTAL_FOOT_M := 7.5
 const CORNER_LOOKAHEAD_M := 10.0
@@ -205,6 +208,10 @@ func _ready() -> void:
 		start_strafe_preview()
 	if "--antigrav-preview" in args:
 		add_child(AntigravPreview.new())
+	for arg: String in args:
+		if arg.begins_with("--link-preview="):
+			var rooms: PackedStringArray = arg.get_slice("=", 1).split(",")
+			start_link_preview(rooms[0].to_int(), rooms[1].to_int())
 	_start_bots_from_args(args)
 	_start_from_match_setup()
 	runner.get_node("RunnerCamera/SpringArm3D/Camera3D").make_current()
@@ -416,6 +423,18 @@ func _on_preview_mercy(_killer: Runner, victim: Runner) -> void:
 func _on_preview_respawn(respawned: Runner) -> void:
 	if _route_name == "muerte" and respawned == runner:
 		_log_at("reaparece")
+
+
+## Ronda 1 en juego: el piloto sale a LINK_PREVIEW_M del portal de enlace `room` → `target`
+## y va recto hacia él. Encendido, cruza a la otra sala; apagado, lo atraviesa sin efecto.
+func start_link_preview(room: int, target: int) -> void:
+	start_round(1)
+	clock.tick(Balance.get_f("round.intro_s") + Balance.get_f("round.countdown_s") + 0.001)
+	var entry: LinkPortal = link_portals.portal(room, target)
+	var start: Vector3 = entry.global_position + entry.normal() * LINK_PREVIEW_M
+	runner.reset_at(start + Vector3.UP * 0.1, entry.exit_yaw() + PI)
+	runner.controller = null
+	runner.input_frame.throttle = 1.0
 
 
 ## Ronda 2: el piloto entra en la sala 3 y derriba tres blancos disparando el láser sin

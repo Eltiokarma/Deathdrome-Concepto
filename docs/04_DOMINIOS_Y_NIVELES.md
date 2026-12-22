@@ -21,6 +21,7 @@ Basadas en las capturas del original y en el tamaño del Runner (1.0 m de ancho 
 | Coberturas | Pilares, bloques o muros bajos cada 10–15 m dentro de cada zona | Evita salas-estacionamiento vacías |
 | Rampa de salto | 1.5 m en 3.5 m (23°), en naranja; a 10–12 m del borde del nivel al que lanza | Con salto en el labio sube a +3 sin rampa: movimiento con poderes |
 | Puente / túnel | Losa de 0.5 m; bajo una losa a +3 quedan 2.5 m libres (se pasa, no se salta) | Rutas por encima y por debajo del mismo punto |
+| Portal de enlace | Aro de 6 m de diámetro al fondo de la sala, a ≥ 6 m de pickups y torres, con ≥ 16 m libres por delante | Une salas vecinas sin pasar por el hub; el fondo deja de ser un callejón |
 | Grid de construcción | 1 m; módulos de 4 m | Kits modulares reutilizables |
 
 ## 2. Estructura de un Dominio
@@ -45,6 +46,7 @@ Basadas en las capturas del original y en el tamaño del Runner (1.0 m de ancho 
 
 - Cada sala conecta con el Área 0 por **una compuerta principal**, rotulada sobre la puerta con **"SALIDA ↓ 0"** en el color del Dominio.
 - Salas vecinas pueden conectarse entre sí por **pasajes secundarios** (más angostos, 6 m) solo si ambas están abiertas.
+- Salas vecinas se unen además por **portales de enlace** al fondo (teletransporte en anillo 1↔2↔3↔4↔1), encendidos solo si ambas salas están abiertas y apagados durante la Purga. Detalle en [Penal Altiplano](dominios/01_penal_altiplano.md).
 - Las compuertas de salas cerradas son sólidas y muestran una luz roja.
 - **Rótulo de área:** cada sala muestra su número en grande (≥ 3 m de alto) en la entrada, visible desde el Área 0.
 

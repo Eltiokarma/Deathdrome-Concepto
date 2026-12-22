@@ -184,6 +184,45 @@ Las placas de 1-A y 2-A quedan a 29–31 m de la cara del mirador y la de 3-A, a
 
 Vista de revisión: `--antigrav-preview` (sección 2-A: placa, supersalto y aterrizaje en el mirador).
 
+## Portales de enlace (2026-12-22, pedido de Gerson)
+
+«Interconectar más cada área, con portales»: las salas solo se comunicaban por el hub, así que ir del fondo de una sala al fondo de la vecina eran más de 500 m y el fondo era un callejón sin salida. Ahora cada sala tiene al fondo dos **portales de enlace** (`LinkPortal`, distinto del portal de ascenso del podio) que la unen con sus dos vecinas en anillo: 1↔2, 2↔3, 3↔4 y 4↔1.
+
+**Dónde están** (`PenalAltiplanoGreybox.LINK_PORTALS`, coordenadas locales u, d). El del lado u > 0 lleva a la sala siguiente y el del lado u < 0 a la anterior; los dos miran hacia el eje de la sala, de espaldas al muro lateral.
+
+| Sala | A la sala siguiente | A la sala anterior |
+|---|---|---|
+| 1 | (90, 186) → sala 2 | (−90, 186) → sala 4 |
+| 2 | (96, 187) → sala 3 | (−96, 187) → sala 1 |
+| 3 | (96, 176) → sala 4 | (−96, 164) → sala 2 |
+| 4 | (96, 160) → sala 1 | (−96, 160) → sala 3 |
+
+La sala 3 no es simétrica a propósito: en (−96, 176) el portal se tragaba un blanco de la demo de tiro en marcha y en (96, 164) la ruta `3` del piloto automático pasaba por dentro. Al mover un portal hay que correr la batería completa: las rutas de revisión y las demos cuentan como tráfico.
+
+**Cómo se ven.** Un aro vertical de 6 m de diámetro apoyado en el suelo, con un velo translúcido, luz propia y el rótulo «→ SALA n» encima. Cada enlace tiene su color, igual en sus dos extremos: 1↔2 cian, 2↔3 magenta, 3↔4 verde lima, 4↔1 violeta. Apagado, el aro queda gris, sin velo ni luz, y el rótulo dice «SALA n · APAGADO». En el radar, los portales encendidos son rombos de su color (el de ascenso es un círculo); fuera de alcance solo se marcan en el borde los de la sala del jugador.
+
+**Reglas** (números en `link_portals` de `data/balance.json`):
+
+- **Quién pasa:** solo Runners vivos, jugador o bot. El piloto a pie y los proyectiles no pasan: el aro no tiene colisión y lo atraviesan sin efecto.
+- **Salto:** entra quien toca el cilindro de entrada (radio 3 m, 5 m de alto) desde cualquier lado. Sale 6 m por delante del portal pareado, mirando hacia fuera, con la misma rapidez (mínimo 8 m/s) y a la misma altura sobre el suelo. Conserva integridad, armas y energía; suelta su fijación de misil y la cámara corta.
+- **Enfriamiento:** 1,5 s por Runner, para toda la red: no rebota de vuelta.
+- **Salida ocupada:** hay tres puestos de salida en fila (a 6, 9 y 12 m). Se usa el primero sin otro Runner a menos de 3 m; si los tres están ocupados no hay salto.
+- **Salas cerradas:** un enlace solo está encendido si sus dos salas están abiertas en la ronda. R1: solo 1↔2. R2: 1↔2 y 2↔3. R3: los cuatro. Nadie puede entrar así en una sala cerrada.
+- **Purga:** todos los portales se apagan mientras dura la Purga. Los frentes barren todas las salas a la vez desde el fondo, justo donde están los portales; un salto dejaría a un Runner delante o detrás de un frente sin haberlo recorrido. La huida sigue siendo por la compuerta hacia el hub.
+- **Bots:** cada enlace encendido es un enlace de navegación con coste fijo de 20 m; apagado, la ruta vuelve a ser la del hub. Al saltar, el bot recalcula su ruta.
+
+**Verificado** (`tests/test_link_portal.gd`):
+
+- Los ocho portales están sobre suelo libre: no tocan bloques, pilares ni rampas (cilindro del aro + 1 m), no hay pickups ni torres a menos de 6 m y un casco barrido desde la salida recorre 16 m sin tocar nada (10 m por delante del último puesto).
+- El salto conserva la rapidez, respeta el mínimo, orienta al Runner hacia fuera y el `AreaTracker` lo cuenta en la sala nueva.
+- No hay rebote durante el enfriamiento; con la salida ocupada usa el siguiente puesto y nunca encaja dos Runners.
+- Apagados con sala cerrada (rondas 1 y 2) y durante la Purga; ni el piloto, ni un misil, ni un Runner destruido saltan.
+- La estela de barrera no dibuja ningún tramo entre salas, la cámara corta y las fijaciones de misil se pierden.
+- La ruta de navegación del fondo de la sala 1 al de la 2 pasa por el portal y son menos de 150 m conducidos (más de 500 m por el hub). Un bot real la sigue, cruza una sola vez y llega a su destino en la sala 2 en unos 5 s.
+- Partida de siete bots, tres rondas (`--bots-sim=3 --link-portals-log`): 33 cruces (8, 8 y 17 por ronda), todos por enlaces encendidos y sin errores. En unos diez casos el mismo bot vuelve por el mismo enlace en su siguiente salto; el registro no lleva tiempos, así que no se sabe si persigue a alguien o va y viene sin motivo.
+
+**Sin verificar:** cómo se siente el salto con un jugador humano al volante (la orientación de salida, el corte de cámara y el sonido solo se comprobaron con pruebas y capturas).
+
 ## Base histórica rev. 2–3 (escala ×1, sustituida)
 Las secciones siguientes, hasta «Purga», documentan la escala anterior (sala de 36 m) y cómo se llegó a ella. El greybox todavía la construye con `--layout-scale=1 --hub-scale=1` para comparar.
 

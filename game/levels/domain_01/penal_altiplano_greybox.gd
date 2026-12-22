@@ -231,8 +231,8 @@ const LARGE_ROOMS := {
 ## su sala. Es geometría del nivel; el comportamiento sale de `link_portals` en Balance.
 const LINK_PORTALS := {
 	1: {"next": Vector2(90, 186), "prev": Vector2(-90, 186)},
-	2: {"next": Vector2(96, 190), "prev": Vector2(-96, 190)},
-	3: {"next": Vector2(96, 176), "prev": Vector2(-96, 176)},
+	2: {"next": Vector2(96, 187), "prev": Vector2(-96, 187)},
+	3: {"next": Vector2(96, 176), "prev": Vector2(-96, 164)},
 	4: {"next": Vector2(96, 160), "prev": Vector2(-96, 160)},
 }
 ## Ejes cardinales de las compuertas: 1 norte (abierta), 2 este (abierta, sala sin interior),
