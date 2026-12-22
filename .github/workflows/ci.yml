@@ -116,6 +116,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/arena-preview"
           xvfb-run -a godot --path game --scene res://levels/domain_01/penal_altiplano_sandbox.tscn --audio-driver Dummy --fixed-fps 30 --write-movie "$RUNNER_TEMP/arena-preview/domain01_bots.avi" --quit-after 1800 -- --bots-preview
           xvfb-run -a godot --path game --audio-driver Dummy --fixed-fps 30 --write-movie "$RUNNER_TEMP/arena-preview/menu.avi" --quit-after 420 -- --menu-preview=select
+          xvfb-run -a godot --path game --scene res://levels/domain_01/penal_altiplano_sandbox.tscn --audio-driver Dummy --fixed-fps 30 --write-movie "$RUNNER_TEMP/arena-preview/domain01_antigrav.avi" --quit-after 240 -- --antigrav-preview
+          xvfb-run -a godot --path game --scene res://levels/domain_01/penal_altiplano_sandbox.tscn --audio-driver Dummy --fixed-fps 30 --write-movie "$RUNNER_TEMP/arena-preview/domain01_link.avi" --quit-after 150 -- --link-preview=1,2
       - uses: actions/upload-artifact@v4
         with:
           name: combat-prototype-preview-${{ matrix.group }}

@@ -1,7 +1,8 @@
 class_name BotDirector
 extends Node
-## PUR-055: crea los bots de un Dominio y reparte lo que comparten: salas (≤ 3 por sala),
-## pickups reservados y presión sobre el jugador (≤ 2 bots lo eligen como objetivo).
+## PUR-055: crea los bots de un Dominio y reparte lo que comparten: salas, pickups (BotScout),
+## presión sobre el jugador (≤ 2 bots lo eligen como objetivo) y el ruido de combate
+## (CombatHeat) que lleva a los bots sin blanco hacia las peleas en curso.
 ## No decide por los bots: solo responde consultas de BotBrain. Hornea la navegación una vez,
 ## al crear los primeros bots, para que las pruebas sin bots no paguen el horneado.
 
@@ -18,9 +19,12 @@ const ROOM_GOAL_DEPTH_M := 40.0
 ## opciones del juego la apagan aquí; el valor inicial sale de `ai.mercy_assist_enabled`.
 var mercy_assist_enabled: bool = true
 var navigation: DomainNavigation
+## Dónde se pelea ahora: lo alimentan los hechos de combate de EventBus (ver `_on_damaged`).
+var heat := CombatHeat.new()
+## Elección de pickups y de pelea por longitud de ruta.
+var scout := BotScout.new(self)
 var bots: Array[Runner] = []
 var _rooms: Dictionary = {}
-var _claims: Dictionary = {}
 var _targets: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
 ## Muertes seguidas del jugador humano sin una baja suya. No se reinicia entre rondas.
@@ -36,10 +40,21 @@ func _ready() -> void:
 	mercy_assist_enabled = Balance.get_b("ai.mercy_assist_enabled")
 	EventBus.round_intro_started.connect(_on_intro)
 	EventBus.runner_destroyed.connect(_on_runner_destroyed)
+	EventBus.runner_damaged.connect(_on_damaged)
+	EventBus.secondary_fired.connect(_on_secondary_fired)
+	EventBus.fusion_tower_detonated.connect(_on_tower_detonated)
+
+
+func _physics_process(delta: float) -> void:
+	heat.tick(delta)
+	scout.tick(delta)
 
 
 ## Añade `count` bots (máx. 7 en total) con Runners y dificultades variadas; hornea la navegación.
-func spawn_bots(count: int, seed_value: int = 1) -> Array[Runner]:
+## Sin semilla explícita usa la de `--bots-seed=N` (1 si no se pasa).
+func spawn_bots(count: int, seed_value: int = 0) -> Array[Runner]:
+	if seed_value == 0:
+		seed_value = _seed_from_args()
 	_rng.seed = seed_value
 	ensure_navigation()
 	var ids: Array[StringName] = []
@@ -70,6 +85,14 @@ func spawn_bots(count: int, seed_value: int = 1) -> Array[Runner]:
 	return bots
 
 
+## Semilla de la tanda: `--bots-seed=N` repite la misma partida de bots en `--bots-sim`.
+static func _seed_from_args() -> int:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--bots-seed="):
+			return maxi(1, arg.get_slice("=", 1).to_int())
+	return 1
+
+
 func ensure_navigation() -> void:
 	if navigation != null:
 		return
@@ -97,22 +120,62 @@ func open_rooms() -> Array[int]:
 	return result
 
 
-## Sala abierta con menos bots asignados (como mucho `ai.states.max_bots_per_room`).
+## Sala para un bot que sale del hub o se quedó sin nada que hacer: la de la pelea que
+## más le conviene; sin peleas, la abierta con más rivales vivos; con todas vacías (inicio
+## de ronda), llena salas de a `ai.states.max_bots_per_room` antes de usar otra, para que
+## nadie arranque solo. El mismo tope vale para acudir a una pelea: los que ya no caben
+## van a la siguiente, y así no entran los siete en caravana por un corredor de 8 m.
 func claim_room(bot: Runner) -> int:
 	release_room(bot)
-	var best: int = -1
-	var best_load: int = 1 << 20
-	var limit: int = Balance.get_i("ai.states.max_bots_per_room")
-	var rooms: Array[int] = open_rooms()
-	rooms.shuffle()
-	for gate: int in rooms:
-		var load: int = _rooms.values().count(gate)
-		if load < best_load and (load < limit or best == -1):
-			best = gate
-			best_load = load
+	var fight: Vector3 = scout.fight_point(bot) if navigation != null else Vector3.INF
+	var best: int = area_at(fight) if fight != Vector3.INF else scout.busiest_room(bot)
+	if best <= 0:
+		best = _fill_room()
 	if best != -1:
 		_rooms[bot.get_instance_id()] = best
 	return best
+
+
+## Reparto inicial: la sala con más bots asignados que aún no llega al tope; con todas en
+## el tope, la menos cargada.
+func _fill_room() -> int:
+	var best: int = -1
+	var best_load: int = -1
+	var spare: int = -1
+	var spare_load: int = 1 << 20
+	var limit: int = Balance.get_i("ai.states.max_bots_per_room")
+	var rooms: Array[int] = open_rooms()
+	# Baraja con la semilla del director (no la global): la tanda se puede repetir.
+	for index: int in range(rooms.size() - 1, 0, -1):
+		var other: int = _rng.randi_range(0, index)
+		var swap: int = rooms[index]
+		rooms[index] = rooms[other]
+		rooms[other] = swap
+	for gate: int in rooms:
+		var load: int = room_load(gate)
+		if load < limit and load > best_load:
+			best = gate
+			best_load = load
+		if load < spare_load:
+			spare = gate
+			spare_load = load
+	return best if best != -1 else spare
+
+
+## Bots en juego asignados a una sala, sin contar a `except`.
+func room_load(gate: int, except: Runner = null) -> int:
+	var count: int = 0
+	for bot: Runner in bots:
+		if bot != except and room_of(bot) == gate and bot.is_in_group("runners") and (
+				not bot.health.destroyed):
+			count += 1
+	return count
+
+
+## El bot cambia de sala por su cuenta (va hacia una pelea en otra).
+func assign_room(bot: Runner, gate: int) -> void:
+	if gate > 0:
+		_rooms[bot.get_instance_id()] = gate
 
 
 func release_room(bot: Runner) -> void:
@@ -146,36 +209,9 @@ func area_at(point: Vector3) -> int:
 
 
 ## Un punto es alcanzable si está en el hub o en una sala con la compuerta abierta.
-func _is_reachable(point: Vector3) -> bool:
+func is_reachable(point: Vector3) -> bool:
 	var area: int = area_at(point)
 	return area == 0 or (area > 0 and greybox.is_gate_open(area))
-
-
-## Pickups disponibles y alcanzables del tipo pedido, sin reservar por otro bot.
-func pickups_for(bot: Runner, kind: StringName) -> Array[Pickup]:
-	var result: Array[Pickup] = []
-	for pickup: Pickup in get_tree().get_nodes_in_group("pickups"):
-		if not get_parent().is_ancestor_of(pickup) or not pickup.available:
-			continue
-		if pickup.kind != kind or not _is_reachable(pickup.global_position):
-			continue
-		var holder: int = _claims.get(pickup.get_instance_id(), 0)
-		if holder != 0 and holder != bot.get_instance_id():
-			continue
-		result.append(pickup)
-	return result
-
-
-func claim_pickup(bot: Runner, pickup: Pickup) -> void:
-	release_pickup(bot)
-	if pickup != null:
-		_claims[pickup.get_instance_id()] = bot.get_instance_id()
-
-
-func release_pickup(bot: Runner) -> void:
-	for key: int in _claims.keys():
-		if _claims[key] == bot.get_instance_id():
-			_claims.erase(key)
 
 
 ## Reparto de presión: como máximo `ai.max_bots_targeting_player` contra el jugador
@@ -230,13 +266,34 @@ func portal_point() -> Vector3:
 
 func _on_intro(_domain: int, _round: int, _quota: int) -> void:
 	_rooms.clear()
-	_claims.clear()
 	_targets.clear()
+	heat.clear()
+	scout.clear()
+
+
+## Ruido de combate: daño entre Runners (en el sitio de la víctima), secundarias (donde se
+## disparan), bajas y torres. El daño sin autor (Purga, caídas) no es una pelea.
+func _on_damaged(victim: Runner, info: DamageInfo, _remaining: float) -> void:
+	if is_instance_valid(victim) and info != null and is_instance_valid(info.source) and (
+			info.source != victim):
+		heat.add(victim.global_position, info.amount * Balance.get_f("ai.heat.per_damage"))
+
+
+func _on_secondary_fired(shooter: Runner, _weapon_id: StringName) -> void:
+	if is_instance_valid(shooter) and not shooter.health.in_safe_zone:
+		heat.add(shooter.global_position, Balance.get_f("ai.heat.shot"))
+
+
+func _on_tower_detonated(tower: Node3D, _trigger: Runner) -> void:
+	if is_instance_valid(tower) and tower.is_inside_tree():
+		heat.add(tower.global_position, Balance.get_f("ai.heat.explosion"))
 
 
 ## Cuenta muertes y bajas del jugador humano. Su baja apaga la ayuda al instante; morir
 ## (por un rival, por la Purga o por un peligro) la acerca. Sin jugador humano no cuenta.
 func _on_runner_destroyed(victim: Runner, killer: Runner, _weapon: StringName) -> void:
+	if is_instance_valid(victim) and is_instance_valid(killer) and killer != victim:
+		heat.add(victim.global_position, Balance.get_f("ai.heat.kill"))
 	if not _has_human_player():
 		return
 	if killer == player and victim != player:

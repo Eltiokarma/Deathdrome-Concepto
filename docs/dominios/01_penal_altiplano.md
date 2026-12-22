@@ -14,7 +14,7 @@ Ninguno. Tutorial implícito según [diseño de dominios](../04_DOMINIOS_Y_NIVEL
 
 | Elemento | Medida |
 |---|---|
-| Hub | Ø120 m, techo 6 m, óculo Ø12 sobre el portal; podio, rampas del podio y spawns sin cambios (ver «Hub y podio») |
+| Hub | Ø120 m, techo 6 m, óculo Ø12 sobre el portal; podio y rampas del podio sin cambios; spawns a r = 9.5 m (ver «Hub y podio») |
 | Conexiones | 84 m de largo, 8 m de ancho, 5 m de alto; compuertas de 8 × 5 m |
 | Sala 1 | 216 × 216 m, techo 12 m; centro a 252 m del centro del hub |
 | Rampas interiores | 9 m de desarrollo, 3 m de subida (18.4°) |
@@ -125,6 +125,111 @@ Todas las rampas suben 3 m en 9 m (18.4°). Las que llevan a un mirador arrancan
   - `4s` salta a la torre.
 - **Lo anterior se mantiene:** las rutas previas siguen completas, la recta libre máxima no cambia y las reservas siguen ocultas.
 
+## Secciones antigravedad y botones (2026-12-22, pedido de Gerson)
+
+Pedido: «interconectar más cada área, con portales, botones de secciones antigravedad». Los portales de enlace tienen su propia sección; aquí van las secciones antigravedad, que unen los tres niveles de cada sala.
+
+**Qué son.** Una sección (`AntigravZone`) es una caja apoyada en el suelo que llega hasta +6 m, la altura de los miradores. Apagada es solo una marca violeta en el piso. Su botón (`ZoneButton`) es una placa a ras de suelo con una baliza: al pisarla con un Runner vivo, la sección se enciende 15 s y la placa queda después 20 s en enfriamiento. El piloto a pie y los disparos no la pulsan, y pasar volando por encima tampoco.
+
+**Qué hacen.** Dentro de una sección encendida la gravedad se multiplica por 0.15. No empuja hacia arriba: quien rueda sigue en el suelo. El impulso del salto no cambia, así que saltar dentro es un supersalto. Por encima de +6 m la gravedad vuelve a ser la normal; por eso el apogeo se queda lejos del techo de 12 m. Planear dentro limita la caída a la mitad (1.25 m/s en vez de 2.5 m/s). Al salir, o cuando la sección se apaga, la velocidad no cambia: solo vuelve la aceleración normal.
+
+**Cómo se leen.** La placa pulsa en violeta cuando está lista; activa se pone casi blanca y su rótulo cuenta los segundos; en enfriamiento se apaga y cuenta lo que falta. La sección encendida se ve como un volumen translúcido con motas que suben. Quien pisa la placa recibe el mensaje central «ANTIGRAVEDAD · 15 s», y encender y apagar suenan en el sitio (`EventBus.antigrav_started` / `antigrav_ended`). Una ronda nueva apaga todas las secciones y deja las placas listas.
+
+| Valor (`data/balance.json`) | |
+|---|---:|
+| `antigrav.gravity_mult` | 0.15 |
+| `antigrav.ceiling_m` (cota hasta la que actúa) | 6 |
+| `antigrav.glide_fall_mult` | 0.5 |
+| `antigrav.active_s` | 15 |
+| `antigrav.cooldown_s` | 20 |
+| `antigrav.button_radius_m` | 2.2 |
+
+**Alturas y alcances medidos** (física real, salto de 10 m/s):
+
+| Medida | Salto normal | Supersalto |
+|---|---:|---:|
+| Apogeo desde el suelo | 2.5 m | 7.5 m |
+| Cota del apogeo saltando desde el nivel +3 | 5.5 m | 8.0 m |
+| Tiempo en el aire | 1.0 s | 2.1 s |
+| Tiempo por encima de +6 m | — | 0.78 s (de 0.67 a 1.45 s tras saltar) |
+| Alcance a velocidad punta, sin planear | 21–28 m | 45–52 m |
+| Alcance a velocidad punta, planeando | — | 91–107 m |
+
+**Dónde están** (`DomainAntigrav.SECTIONS`, coordenadas locales u, d). Cada sala tiene una sección «A» pegada a una estructura elevada y una «B» que es un corredor de vuelo. No hay ninguna en el hub ni en la franja lateral del fondo (|u| ≥ 80, d 145…209), reservada a los portales de enlace.
+
+| Sección | Caja (u, d) | Placa (u, d) | Para qué sirve | Medido (Chikchi 21 · Amaru 23.5 · Kuntur 28.5 m/s) |
+|---|---|---|---|---|
+| 1-A | −29…−7, 172…204 | (−18, 175) | Del suelo al mirador noroeste (+6) o a la pasarela norte | Pisar y saltar en d 177 cae en el mirador, en d 209 · 212 · 215 |
+| 1-B | −4.5…4.5, 14…84 | (0, 17) | Calle central del campo de pilares: de la entrada a la plataforma central por el aire | Saltar en d 60 cae en la plataforma (+3), en d 98–103; saltar en la placa y planear llega a su rampa o a la plataforma |
+| 2-A | 46…62, 15…50 | (54, 19) | Del suelo al mirador sureste del anillo (+6) | Saltar en d 21 cae en el mirador, en d 51 · 55 · 63 |
+| 2-B | −48…48, 83…93 | (0, 88) | Cruza el hueco del anillo de pasarela a pasarela; la placa está en el centro y sirve a los dos lados | Desde el centro, 45–52 m: al pie de la pasarela o encima; planeando, 91–107 m, por encima del anillo |
+| 3-A | 55…84, 86…99, sobre la plataforma este (+3) | (60, 92.5) | De la plataforma al mirador este (+6), al desembarcar de la rampa de la galería | Saltar en u 63 cae en el mirador, en u 89 · 92 · 98 |
+| 3-B | −46…46, 143.5…150.5 | (0, 147) | Cruza la galería de plataforma a plataforma (80 m) | Desde el borde oeste, planeando, cae en la plataforma este en u 40 · 49 · 60; sin planear se queda en el suelo, a media galería |
+| 4-A | −12…−4.5, 58…120 | (−8.25, 61) | Del patio suroeste a la torre central o, por encima de ella, al patio noroeste: el único paso aéreo sobre la cruz de muros | Saltar en d 64 cae en la torre (d 103–117); saltar en d 84 la sobrevuela y cae en el patio noroeste (d 127–140) |
+| 4-B | 86…98, 56…144 | (92, 59) | Vuela del patio sureste al noreste a través del portón este | Saltar en la placa cae en d 108–123, ya pasado el portón; planeando, d 151–187 |
+
+Las placas de 1-A y 2-A quedan a 29–31 m de la cara del mirador y la de 3-A, a 24 m. A velocidad punta, pisar y saltar enseguida supera los 6 m antes de la cara y los pierde ya encima del mirador. Más despacio hay que saltar más tarde, dentro de la caja.
+
+**Verificado** (`tests/test_antigrav.gd`, 10 pruebas):
+- la gravedad baja solo dentro de una sección encendida y vuelve fuera, por encima de la caja y al apagarse, sin salto de velocidad;
+- dos secciones solapadas no se acumulan, y liberar una sección con Runners dentro les devuelve la gravedad normal;
+- la placa enciende, dura `active_s`, enfría `cooldown_s` y no se pulsa volando ni con un Runner destruido;
+- un salto real dentro de la sección pasa de 7 m y fuera se queda en 2.5 m; rodar dentro no despega al Runner;
+- en el nivel, un Runner pisa la placa 2-A, salta y aterriza en el mirador de +6 m;
+- las ocho placas están sobre suelo libre, y ninguna caja contiene pickups, torres, rampas, rampas de salto, muros ni pilares, ni toca la franja de los portales de enlace.
+
+**Bots.** No buscan las placas a propósito (pendiente): las pisan al pasar. En 240 s de ronda 3 con siete bots pisaron una. Con las ocho secciones encendidas a la fuerza durante la misma ronda, los bots pasaron 15 s dentro, 1 s de ellos en el aire, y ninguno se quedó parado ni flotando. Una ronda de `--bots-sim=1` termina con normalidad (10 bajas, 3 de 7 bots escapan).
+
+**Con los portales de enlace:** doce rondas de `--bots-sim` con las dos cosas juntas, sin errores (tabla en [06 · Armas y peleas](../06_IA.md#armas-y-peleas-2026-12-22)).
+
+**Sin verificar:** la sensación del supersalto con mando y si 15 s y 20 s son los tiempos correctos en partida. Los miradores de 12 m de fondo (2-A) se sobrevuelan si se salta tarde a más de 26 m/s.
+
+Vista de revisión: `--antigrav-preview` (sección 2-A: placa, supersalto y aterrizaje en el mirador).
+
+## Portales de enlace (2026-12-22, pedido de Gerson)
+
+«Interconectar más cada área, con portales»: las salas solo se comunicaban por el hub, así que ir del fondo de una sala al fondo de la vecina eran más de 500 m y el fondo era un callejón sin salida. Ahora cada sala tiene al fondo dos **portales de enlace** (`LinkPortal`, distinto del portal de ascenso del podio) que la unen con sus dos vecinas en anillo: 1↔2, 2↔3, 3↔4 y 4↔1.
+
+![Plano de enlaces: portales en anillo y secciones antigravedad](img/01_penal_altiplano_enlaces.svg)
+
+El plano se dibuja con los datos del nivel (portales, secciones antigravedad y salas que abre cada ronda): `godot --headless --path game --scene res://tools/domain_plan.tscn` lo regenera y `test_domain_plan.gd` falla si el archivo queda desfasado.
+
+**Dónde están** (`PenalAltiplanoGreybox.LINK_PORTALS`, coordenadas locales u, d). El del lado u > 0 lleva a la sala siguiente y el del lado u < 0 a la anterior; los dos miran hacia el eje de la sala, de espaldas al muro lateral.
+
+| Sala | A la sala siguiente | A la sala anterior |
+|---|---|---|
+| 1 | (90, 186) → sala 2 | (−90, 186) → sala 4 |
+| 2 | (96, 187) → sala 3 | (−96, 187) → sala 1 |
+| 3 | (96, 176) → sala 4 | (−96, 164) → sala 2 |
+| 4 | (96, 160) → sala 1 | (−96, 160) → sala 3 |
+
+La sala 3 no es simétrica a propósito: en (−96, 176) el portal se tragaba un blanco de la demo de tiro en marcha y en (96, 164) la ruta `3` del piloto automático pasaba por dentro. Al mover un portal hay que correr la batería completa: las rutas de revisión y las demos cuentan como tráfico.
+
+**Cómo se ven.** Un aro vertical de 6 m de diámetro apoyado en el suelo, con un velo translúcido, luz propia y el rótulo «→ SALA n» encima. Cada enlace tiene su color, igual en sus dos extremos: 1↔2 cian, 2↔3 magenta, 3↔4 verde lima, 4↔1 blanco. Ninguno repite un color que ya signifique otra cosa en el nivel: el violeta es de las secciones antigravedad, el mostaza de las rampas, el naranja de las rampas de salto y el rojo de las compuertas cerradas y la Purga. Apagado, el aro queda gris, sin velo ni luz, y el rótulo dice «SALA n · APAGADO». En el radar, los portales encendidos son rombos de su color (el de ascenso es un círculo); fuera de alcance solo se marcan en el borde los de la sala del jugador.
+
+**Reglas** (números en `link_portals` de `data/balance.json`):
+
+- **Quién pasa:** solo Runners vivos, jugador o bot. El piloto a pie y los proyectiles no pasan: el aro no tiene colisión y lo atraviesan sin efecto.
+- **Salto:** entra quien toca el cilindro de entrada (radio 3 m, 5 m de alto) desde cualquier lado. Sale 6 m por delante del portal pareado, mirando hacia fuera, con la misma rapidez (mínimo 8 m/s) y a la misma altura sobre el suelo. Conserva integridad, armas y energía; suelta su fijación de misil y la cámara corta.
+- **Enfriamiento:** 1,5 s por Runner, para toda la red: no rebota de vuelta.
+- **Salida ocupada:** hay tres puestos de salida en fila (a 6, 9 y 12 m). Se usa el primero sin otro Runner a menos de 3 m; si los tres están ocupados no hay salto.
+- **Salas cerradas:** un enlace solo está encendido si sus dos salas están abiertas en la ronda. R1: solo 1↔2. R2: 1↔2 y 2↔3. R3: los cuatro. Nadie puede entrar así en una sala cerrada.
+- **Purga:** todos los portales se apagan mientras dura la Purga. Los frentes barren todas las salas a la vez desde el fondo, justo donde están los portales; un salto dejaría a un Runner delante o detrás de un frente sin haberlo recorrido. La huida sigue siendo por la compuerta hacia el hub.
+- **Bots:** cada enlace encendido es un enlace de navegación con coste fijo de 20 m, de un puesto de salida al otro; apagado, la ruta vuelve a ser la del hub. La malla de navegación no entra en las bocas (deja fuera el cilindro de entrada más los 2 m del agente): una ruta que no toma el portal lo rodea, y la que lo toma acaba dentro de la boca. Al saltar, el bot recalcula su ruta.
+
+**Verificado** (`tests/test_link_portal.gd`):
+
+- Los ocho portales están sobre suelo libre: no tocan bloques, pilares ni rampas (cilindro del aro + 1 m), no hay pickups ni torres a menos de 6 m y un casco barrido desde la salida recorre 16 m sin tocar nada (10 m por delante del último puesto).
+- El salto conserva la rapidez, respeta el mínimo, orienta al Runner hacia fuera y el `AreaTracker` lo cuenta en la sala nueva.
+- No hay rebote durante el enfriamiento; con la salida ocupada usa el siguiente puesto y nunca encaja dos Runners.
+- Apagados con sala cerrada (rondas 1 y 2) y durante la Purga; ni el piloto, ni un misil, ni un Runner destruido saltan.
+- La estela de barrera no dibuja ningún tramo entre salas, la cámara corta y las fijaciones de misil se pierden.
+- La ruta de navegación del fondo de la sala 1 al de la 2 pasa por el portal y son menos de 150 m conducidos (más de 500 m por el hub). Un bot real la sigue, cruza una sola vez y llega a su destino en la sala 2 en unos 5 s.
+- La malla de navegación no llega a ninguna boca y la ruta de un lado al otro del aro la rodea (7 de las 8 bocas; la octava tiene una plataforma a un lado). Un bot real va del arma M8 al orbe H2 de la sala 2, con el portal en medio, sin saltar: pasa a 5,4 m del centro. Quitando el hueco de la malla, esas pruebas fallan y el bot salta dos veces.
+- Partidas de siete bots con `--link-portals-log` (que ahora imprime el segundo de cada salto): antes del hueco, 1 de cada 3 saltos era una vuelta por el mismo enlace en menos de 10 s, casi siempre un bot que cruzaba sin querer. Después, 68 saltos en doce rondas y 12 vueltas rápidas; detalle en [06 · Armas y peleas](../06_IA.md#armas-y-peleas-2026-12-22).
+
+**Sin verificar:** cómo se siente el salto con un jugador humano al volante (la orientación de salida, el corte de cámara y el sonido solo se comprobaron con pruebas y capturas).
+
 ## Base histórica rev. 2–3 (escala ×1, sustituida)
 Las secciones siguientes, hasta «Purga», documentan la escala anterior (sala de 36 m) y cómo se llegó a ella. El greybox todavía la construye con `--layout-scale=1 --hub-scale=1` para comparar.
 
@@ -149,8 +254,8 @@ No hay pasajes secundarios ni puertas de llave en esta primera versión.
 |---|---|---|
 | Rampas del podio | 4, una por eje cardinal (de frente a cada compuerta); 4 m de ancho, de r = 5 m a r = 9.5 m (4.5 m de desarrollo, 1.5 m de subida) | 18.4° ≤ 25° (docs/04) y ≤ 30° (`floor_max_angle_deg`) |
 | Arranque de rampa | Rectángulo desde r = 4.6 m para enrasar con el borde curvo del podio (flecha de 0.4 m en cuerda de 4 m) | Sin escalón en planta; revisar soldadura en blockout |
-| Spawns | 8 a r = 7 m, ±30° del eje de cada compuerta | Huelgo mínimo de la huella del Runner (1 × 2.2 m) al borde de rampa: 0.52 m. Con ±22.5° se solapaba (−0.2 m): por eso cambia el ángulo |
-| Separación entre spawns | 7.0 m dentro del par de cada compuerta y 3.6 m entre pares vecinos (centro a centro) | Salidas divergentes; medir con ocho Runners reales |
+| Spawns | 8 a r = 9.5 m, ±30° del eje de cada compuerta (r = 7 m hasta el 2026-12-22) | Huelgo mínimo de la huella del Runner (1 × 2.2 m) al borde de rampa: 1.77 m. Quedan 4.5 m libres hasta el podio y la compuerta del portal: la cámara de persecución necesita 4 m detrás del Runner y a r = 7 m (2 m libres) se aplastaba contra él en cada aparición |
+| Separación entre spawns | 9.5 m dentro del par de cada compuerta y 4.9 m entre pares vecinos (centro a centro) | Salidas divergentes; medir con ocho Runners reales |
 | Pie de rampa → umbral | 10.5 m de suelo llano | Espacio para girar hacia el portal al volver |
 | Techo y óculo | Anillo a 6 m; óculo Ø12 m abierto ≥ 14 m sobre el portal (podio 1.5 m + ascenso 12 m) | Sobre la rampa a r = 6 m quedan ≈1.6 m libres por encima de un Runner en el ápice del salto |
 

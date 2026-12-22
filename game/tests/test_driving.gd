@@ -145,6 +145,45 @@ func test_spring_arm_retracts_near_wall() -> void:
 	assert_gt(camera.global_position.z, -30.0)
 
 
+func test_camera_rises_over_a_low_obstacle_behind() -> void:
+	# Como el podio al aparecer en el hub: 1.5 m de alto, a 1.5 m de la cola del Runner.
+	_add_block(Vector3(6, 1.5, 2), Vector3(-20, 0.75, 22.5))
+	await _drive(InputFrame.new(), 60)
+	var rig: RunnerCamera = runner.get_node("RunnerCamera")
+	assert_almost_eq(rig.arm.get_hit_length(), rig.arm.spring_length, 0.05, "brazo completo")
+	assert_almost_eq(rig.camera.global_position.y - runner.global_position.y, 2.4, 0.05)
+	assert_lt(rig.camera.rotation.x, deg_to_rad(-20.0), "mira más abajo al subir")
+
+
+func test_camera_lift_stops_under_a_low_ceiling() -> void:
+	_add_block(Vector3(6, 1.5, 2), Vector3(-20, 0.75, 22.5))
+	# Losa con 2.1 m libres debajo, como un túnel: la cámara no la atraviesa.
+	_add_block(Vector3(8, 0.5, 8), Vector3(-20, 2.35, 21))
+	await _drive(InputFrame.new(), 60)
+	var rig: RunnerCamera = runner.get_node("RunnerCamera")
+	assert_lt(rig.global_position.y + rig.arm.shape.radius, 2.1 + 0.01)
+	assert_gt(rig.global_position.y - runner.global_position.y, 1.4, "sube lo que cabe")
+
+
+func test_camera_stays_low_against_a_tall_wall() -> void:
+	_add_block(Vector3(6, 6, 2), Vector3(-20, 3, 22.5))
+	await _drive(InputFrame.new(), 60)
+	var rig: RunnerCamera = runner.get_node("RunnerCamera")
+	assert_lt(rig.arm.get_hit_length(), rig.arm.spring_length)
+	assert_almost_eq(rig.camera.global_position.y - runner.global_position.y, 1.4, 0.05)
+
+
+func _add_block(size: Vector3, center: Vector3) -> void:
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	body.add_child(shape)
+	body.position = center
+	arena.add_child(body)
+
+
 func _drive(frame: InputFrame, ticks: int) -> void:
 	for i: int in ticks:
 		runner.last_input = frame.sanitized()

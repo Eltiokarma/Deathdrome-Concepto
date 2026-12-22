@@ -13,7 +13,9 @@ const PODIUM_HEIGHT := 1.5
 const PODIUM_RAMP_WIDTH := 4.0
 const PODIUM_RAMP_FOOT := 9.5
 const PODIUM_RAMP_OVERLAP := 0.4
-const SPAWN_RADIUS := 7.0
+## A 4.5 m del podio y de la compuerta del portal: la cámara de persecución necesita 4 m
+## libres detrás del Runner (brazo de 3.6 m más sonda y margen).
+const SPAWN_RADIUS := 9.5
 const SPAWN_OFFSET_DEG := 30.0
 const GATE_WIDTH := 8.0
 const GATE_HEIGHT := 5.0
@@ -223,6 +225,16 @@ const LARGE_ROOMS := {
 		},
 	},
 }
+## Portales de enlace (LinkPortal, 2026-12-22): anillo 1↔2↔3↔4↔1 al fondo de las salas.
+## Por sala, posición local (u, d) del portal que lleva a la sala siguiente ("next", lado
+## u > 0) y del que lleva a la anterior ("prev", lado u < 0). Cada uno mira hacia el eje de
+## su sala. Es geometría del nivel; el comportamiento sale de `link_portals` en Balance.
+const LINK_PORTALS := {
+	1: {"next": Vector2(90, 186), "prev": Vector2(-90, 186)},
+	2: {"next": Vector2(96, 187), "prev": Vector2(-96, 187)},
+	3: {"next": Vector2(96, 176), "prev": Vector2(-96, 164)},
+	4: {"next": Vector2(96, 160), "prev": Vector2(-96, 160)},
+}
 ## Ejes cardinales de las compuertas: 1 norte (abierta), 2 este (abierta, sala sin interior),
 ## 3 sur y 4 oeste (cerradas en R1).
 const GATES := {
@@ -273,6 +285,7 @@ func _ready() -> void:
 		for gate: int in GATES:
 			_build_corridor(gate, false)
 			_build_large_room(gate)
+			DomainAntigrav.build_room(self, gate)
 			_build_gate(gate)
 	else:
 		_build_corridor(1, false)

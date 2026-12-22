@@ -13,6 +13,8 @@ signal quota_reached(runner: Runner)
 signal lives_changed(runner: Runner, lives_left: int)
 signal runner_eliminated(runner: Runner)
 signal runner_escaped(runner: Runner, time_left: float)
+## Portal de enlace entre salas (LinkPortal): el Runner ya está en la sala de destino.
+signal runner_teleported(runner: Runner, from_room: int, to_room: int)
 signal round_ended(result: Dictionary)
 
 signal runner_damaged(victim: Runner, info: DamageInfo, remaining: float)
@@ -32,5 +34,8 @@ signal shield_broken(runner: Runner)
 signal shockwave_canceled(runner: Runner)
 signal area_changed(runner: Runner, area_id: int)
 signal fusion_tower_detonated(tower: Node3D, trigger: Runner)
+## Secciones antigravedad: `trigger` pulsó el botón; la sección dura `seconds`.
+signal antigrav_started(zone: Node3D, trigger: Runner, seconds: float)
+signal antigrav_ended(zone: Node3D)
 signal score_changed(runner: Runner, delta: int, reason: StringName)
 

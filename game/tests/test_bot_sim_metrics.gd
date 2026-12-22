@@ -53,6 +53,34 @@ func test_metrics_from_hand_made_samples() -> void:
 	assert_almost_eq(report.laser_hits_per_fire_s, 3.0, 0.001, "12 impactos en 4 s de láser")
 
 
+func test_pickups_unarmed_time_stalls_and_third_runner_joining_a_fight() -> void:
+	var metrics := BotSimMetrics.new()
+	# 3 s: A (sin secundarias, quieto) dispara a B en la sala 1; C viene por el corredor 2.
+	for second: int in range(3):
+		metrics.add_sample(1.0, second + 1.0, [
+			_bot("A", Vector3(0, 0, -100), "room", 1, {"firing": true, "armed": false}),
+			_bot("B", Vector3(40 + second * 10.0, 0, -100), "room", 1),
+			_bot("C", Vector3(60 + second * 10.0, 0, 0), "corridor", 2)])
+	# 1 s: C llega a la sala 1 (tercero, a los 3 s de empezar la pelea).
+	metrics.add_sample(1.0, 4.0, [
+		_bot("A", Vector3(0, 0, -100), "room", 1, {"armed": false}),
+		_bot("B", Vector3(70, 0, -100), "room", 1),
+		_bot("C", Vector3(20, 0, -60), "room", 1)])
+	metrics.add_pickup("B", "missile")
+	metrics.add_pickup("B", "shield")
+	metrics.add_pickup("C", "health_orb")
+	var report: Dictionary = metrics.report()
+	assert_almost_eq(report.unarmed_frac, 4.0 / 12.0, 0.001, "A pasa sus 4 s sin secundarias")
+	assert_almost_eq(report.unarmed_state_frac["SALIR_HUB"], 4.0 / 12.0, 0.001)
+	assert_almost_eq(report.stalled_frac, 3.0 / 12.0, 0.001, "A no se mueve en 3 intervalos")
+	assert_eq(report.pickups, {"missile": 1.0, "shield": 1.0, "health_orb": 1.0})
+	assert_almost_eq(report.weapon_pickups_per_bot, 2.0 / 3.0, 0.01)
+	assert_almost_eq(report.health_pickups_per_bot, 1.0 / 3.0, 0.01)
+	assert_eq(report.fights, 1)
+	assert_eq(report.fights_joined, 1)
+	assert_almost_eq(report.fight_join_s, 3.0, 0.001, "De 1 s (empieza) a 4 s (llega C)")
+
+
 func test_hub_time_inside_the_exit_window_is_not_idle() -> void:
 	var metrics := BotSimMetrics.new()
 	metrics.add_sample(1.0, 1.0, [_bot("A", Vector3.ZERO, "hub", 0, {"life_s": 2.0})])
