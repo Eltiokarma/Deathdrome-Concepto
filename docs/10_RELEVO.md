@@ -1,5 +1,49 @@
 # Relevo de trabajo — Codex / Claude
 
+## 2026-12-22 · Claude: jugar contra los bots (menú, HUD, radar, ayuda, audio y siluetas)
+
+**Rama:** `claude/great-newton-8awe68`, construida sobre PR #15 (`37ddd51`, los siete bots). Seis frentes en paralelo, cada uno en su worktree, integrados por cherry-pick sin conflictos.
+
+**Qué hay ahora:**
+- **Menú (PUR-063, parcial).** F5 abre `res://ui/menus/main_menu.tscn`: «Jugar · Dominio 1», «Práctica de conducción», «Práctica de armas» y «Salir». Jugar lleva a la selección de Runner (silueta 3D girando, significado, barras de stats); aceptar deja el encargo en `MatchSetup` (`game/core/match_setup.gd`, sin autoload) y `penal_altiplano_sandbox.gd` lo consume en `_start_from_match_setup()`: Runner elegido, 7 bots que no lo repiten y ronda 1. Esc / Start pausa en el Dominio 1 y en las prácticas (`PauseMenu`: «Continuar», «Salir al menú»). Sin encargo, la escena del Dominio se comporta como antes.
+- **HUD de partida (PUR-061, parcial).** `MatchHud` compone `MatchBoard` (Runner, bajas/cuota, vidas, estado; fila del jugador resaltada), `KillFeed` (5 líneas, 6 s) y `CenterMessages` (intro de ronda, ¡VAMOS!, recogidas, TE TIENEN FIJADO, CUOTA CUMPLIDA, PURGA, remate). Solo escuchan `EventBus`; también se ven en `--bots-preview`.
+- **Radar (PUR-062).** `ui/hud/radar.gd`, abajo a la derecha: rota con el jugador, alcance `hud.radar_range_m` (150 m, bloque nuevo `hud` en balance y esquema), rivales en su color con triángulo de borde, pickups, portal cuando está abierto para el jugador y frente de la Purga. Tab lo amplía.
+- **Ayuda al jugador (PUR-054).** Tras `ai.mercy_assist_deaths_without_kill` muertes seguidas del jugador humano sin baja, los bots juegan un nivel por debajo hasta su siguiente baja; los de nivel 1 usan `ai.mercy_assist_profile`. La cuenta no se reinicia entre rondas (con 3 vidas por ronda no llegaría nunca). Se apaga con `BotDirector.mercy_assist_enabled`. Las cuatro reglas de 06 §4 tienen prueba.
+- **Audio (PUR-073).** `SfxSynth` sintetiza por código 20 efectos (sin ningún archivo de audio) y el autoload `GameAudio` (`audio/audio_director.gd`) los reproduce escuchando `EventBus` y leyendo el estado público de los Runners. `MusicPlayer` reproduce los OGG/MP3 de `user://music/`. Medido en `--bots-preview`: media −29,8 dB, pico −3,0 dB.
+- **Siluetas (03 §2–§3).** `RunnerModel.build(id)` construye por código un modelo distinto para cada Runner (604–1 180 triángulos, contorno de color, cinco anclajes); `Runner.setup()` lo cuelga en `Model/Visual` y `runner.tscn` ya no trae malla. Colisión, láser, sondas y cámara no cambian.
+- **Arreglos:** el piloto a pie usa el mismo cilindro de zona franca que los Runners (`SafeZone.protects_point()`); el director de audio apaga sus sonidos al salir (Godot avisaba de instancias sin liberar); el aviso de fijación ya no sale dos veces (se quitó de la etiqueta de estado).
+
+**Verificado:** `scripts/check_project.py` → 40 scripts, 322 pruebas, 5 644 aserciones, paquete aislado arranca; `scripts/check_gdscript.py` limpio. La base (PR #15) daba 29 scripts y 229 pruebas.
+
+**Diagnóstico de la ronda 3 (`--bots-sim=6`, una semilla, solo medición):**
+
+| Ronda | Salas | Cuota | Bajas por bot | Bots con cuota | Rival a la vista | Solo en su sala |
+|---|---|---|---|---|---|---|
+| 1 | 2 | 2 | 1,36 | 3,5 | 34,7 % | 4,5 % |
+| 2 | 3 | 3 | 1,57 | 1,5 | 24,9 % | 11,6 % |
+| 3 | 4 | 4 | 1,50 | 1,5 | 15,7 % | 23,2 % |
+
+Los bots hacen unas 1,5 bajas por cabeza en cualquier ronda; lo que sube es la cuota. El techo son las vidas: siete bots con 3 vidas son 21 muertes posibles y la cuota 4 para todos pide 28 bajas, así que como mucho cinco podrían cumplirla. Más tiempo o más daño ayudan poco. `--bots-sim` imprime ahora estas métricas (`ai/bot_sim_metrics.gd`; claves en 06 §6).
+
+**Decisiones pendientes de Karma:**
+- Ronda 3: bajar la cuota, subir las vidas o aceptar la cuota 4 como embudo y mejorar la caza hacia donde hay pelea.
+- Radar: 05 lo pide cuadrado de 64×64; quedó como casilla cuadrada con dial circular.
+- Registro de bajas: 05 lo pone en el centro alto; quedó a la derecha, bajo el marcador.
+- Textos «BAJAS» y «REMATE +N» en vez de los literales «KILLS» y «MERCY KILL +500» de 05.
+- Valores de `ai.mercy_assist_profile` (reacción 0,80 s, ±24°, esquiva 10 %): propuesta sin probar en partida.
+
+**Pendiente técnico:**
+- Nadie ha oído el audio con altavoces ni ha jugado con mando: solo pruebas y mediciones.
+- El marcador conoce a un Runner cuando una señal lo nombra; bots añadidos a mitad de ronda aparecen con su primer evento. Hace falta una señal de registro de participante.
+- Audio: faltan señales para el despliegue de barrera, la descarga de la onda y el inicio del ascenso (hoy por sondeo o al final), timbres de motor por clase, aviso de integridad baja y volúmenes en opciones.
+- Menú: título, opciones (incluido el interruptor de la ayuda), selección de Dominio y bloqueo de Runners por `unlock`.
+- Siluetas: textura de 256×256, ruedas que giren y anclajes conectados a armas y cámara; Puma y Kuntur son los más parecidos de perfil a 40 m.
+- F4 muestra la dificultad base del bot, no la efectiva.
+
+**Cómo probar:** F5 → Jugar → elegir Runner. Videos: `-- --menu-preview=select`, `-- --menu-preview=play`, `--pause-preview` y `--bots-preview`. Hoja de siluetas: `xvfb-run -a godot --path game --audio-driver Dummy --scene res://tools/runner_contact_sheet.tscn -- --out=/ruta/hoja.png`. Un solo script de GUT: `-gselect=<nombre>` (con `-gdir`, `-gtest` lanza toda la batería).
+
+No hay tareas reservadas.
+
 ## 2026-12-17 (cierre, 3) · Claude: bots que usan más armas
 
 Karma eligió que los bots usen más armas en vez de bajar la integridad.

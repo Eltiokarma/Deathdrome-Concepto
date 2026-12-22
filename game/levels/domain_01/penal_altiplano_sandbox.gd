@@ -541,10 +541,6 @@ func _process(_delta: float) -> void:
 	if runner.missile_lock.target != null:
 		text += "\nMISIL · " + ("FIJADO" if runner.missile_lock.progress >= 1.0
 				else "FIJANDO %d %%" % roundi(runner.missile_lock.progress * 100.0))
-	for participant: Runner in progress.participants():
-		if participant.missile_lock.target == runner:
-			text += "\nTE ESTÁN FIJANDO · busca cobertura"
-			break
 	if runner.health.destroyed and clock.state == RoundManager.State.PURGE:
 		text += "   |   PURGADO"
 	elif runner.health.destroyed:

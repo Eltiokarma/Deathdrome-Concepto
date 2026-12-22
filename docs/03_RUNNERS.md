@@ -58,6 +58,8 @@ TTK medido con un atacante de armas 3 (×1.00).
 2. **Color único y saturado** por Runner. Ese color se usa en: contorno del modelo, estela de barrera, marcador de fijación, HUD del jugador y nombre en el kill feed.
 3. **Presupuesto:** 600–1 200 triángulos, una textura de 256×256, sin mapas normales (estética retro).
 4. **Puntos de anclaje** en el modelo: `Muzzle` (láser), `RearEmitter` (barrera), `SecondaryMount`, `PilotEject`, `CameraTarget`.
+
+**Estado (2026-12-22):** las ocho siluetas existen como modelos construidos por código (`game/entities/runner/runner_model.gd`, 604–1 180 triángulos, contorno del color del Runner y los cinco anclajes como `Marker3D`). La prueba de silueta se repite con `res://tools/runner_contact_sheet.tscn` (necesita render: `xvfb-run`). Faltan la textura de 256×256, las ruedas que giren y conectar los anclajes a armas y cámara; a 40 m, Puma y Kuntur son los más parecidos de perfil.
 5. **Pilotos**: nombres de convicto generados por partida (lista en `data/convicts.json`, a crear en M5), mostrados en el kill feed como `NOMBRE (RUNNER)`.
 
 ## 4. Desbloqueo

@@ -385,7 +385,7 @@ Objetivo: siete bots que completan rondas de forma creíble.
 **Depende de:** PUR-053
 
 **Criterios de aceptación**
-- [ ] Perfiles 1–5 desde `balance.json`; reglas anti-frustración de [06 §4](06_IA.md#4-reglas-anti-frustración).
+- [x] Perfiles 1–5 desde `balance.json`; reglas anti-frustración de [06 §4](06_IA.md#4-reglas-anti-frustración). (Las cuatro reglas tienen prueba; la ayuda tras tres muertes se apaga con `BotDirector.mercy_assist_enabled` / `ai.mercy_assist_enabled`. Falta llevar ese interruptor a un menú de opciones, que aún no existe.)
 
 ### PUR-055 · Depuración de IA
 **Etiquetas:** `ai`, `good first issue`  
@@ -405,29 +405,29 @@ Objetivo: el juego completo envuelto en su interfaz.
 **Depende de:** PUR-025, PUR-040
 
 **Criterios de aceptación**
-- [ ] Todos los elementos de [05 §3](05_HUD_Y_UI.md#3-elementos), teñidos con el color del Runner.
+- [ ] Todos los elementos de [05 §3](05_HUD_Y_UI.md#3-elementos), teñidos con el color del Runner. (Parcial: marcador de partida, registro de bajas, mensajes centrales y radar en `ui/hud/`; la barra superior sigue siendo la etiqueta de texto del banco.)
 
 ### PUR-061 · Kill feed y mensajes
 **Etiquetas:** `ui`, `good first issue`  
 **Depende de:** PUR-060
 
 **Criterios de aceptación**
-- [ ] Mensajes de [05 §3](05_HUD_Y_UI.md#mensajes-centrales) con sus colores y duraciones.
+- [ ] Mensajes de [05 §3](05_HUD_Y_UI.md#mensajes-centrales) con sus colores y duraciones. (Parcial: `ui/hud/center_messages.gd` muestra los que ya tienen señal en `EventBus` y `ui/hud/kill_feed.gd` lleva el registro de bajas. Pendiente de Karma: posición del registro y textos «BAJAS» / «REMATE» frente a los literales de 05.)
 
 ### PUR-062 · Radar
 **Etiquetas:** `ui`  
 **Depende de:** PUR-060
 
 **Criterios de aceptación**
-- [ ] Rotado con el jugador, 150 m, marcadores de borde, pickups, portal y frente de la Purga.
+- [x] Rotado con el jugador, 150 m, marcadores de borde, pickups, portal y frente de la Purga. (`ui/hud/radar.gd`; alcance en `hud.radar_range_m`; Tab lo amplía.)
 
 ### PUR-063 · Menú principal y opciones de partida
 **Etiquetas:** `ui`  
 **Depende de:** PUR-002
 
 **Criterios de aceptación**
-- [ ] Flujo de [01 §3.3](01_GDD.md#33-flujo-de-pantallas) navegable con teclado, mando y ratón.
-- [ ] Vista 3D del Runner girando con barras de stats.
+- [ ] Flujo de [01 §3.3](01_GDD.md#33-flujo-de-pantallas) navegable con teclado, mando y ratón. (Parcial: menú principal, selección de Runner, partida contra 7 bots y pausa con salida al menú en `ui/menus/`. Faltan título, opciones, selección de Dominio y bloqueo de Runners; el mando no se probó con hardware.)
+- [x] Vista 3D del Runner girando con barras de stats. (`ui/menus/runner_select.gd` con la silueta de `RunnerModel`.)
 
 ### PUR-064 · Pausa, fin de ronda y fin de Dominio
 **Etiquetas:** `ui`  
@@ -484,8 +484,8 @@ Objetivo: **una demo pública** de un Dominio completo con arte, audio y bots.
 **Depende de:** PUR-042
 
 **Criterios de aceptación**
-- [ ] SFX de motor, láser, barrera, misil, explosión, aviso de fijación, sirena, Purga, ascenso.
-- [ ] Carpeta `user://music/` para la música del jugador (OGG/MP3), además de la propia.
+- [x] SFX de motor, láser, barrera, misil, explosión, aviso de fijación, sirena, Purga, ascenso. (Sintetizados por código en `audio/sfx_synth.gd`, sin archivos de audio; los reproduce el autoload `GameAudio`. Nadie los ha oído aún con altavoces: solo se midió el volumen de la pista.)
+- [ ] Carpeta `user://music/` para la música del jugador (OGG/MP3), además de la propia. (Parcial: `audio/music_player.gd` reproduce la carpeta; no hay música propia.)
 
 ### PUR-074 · Benchmark y optimización
 **Etiquetas:** `infra`  
