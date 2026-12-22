@@ -166,6 +166,7 @@ func _ready() -> void:
 	_overview_requested = "--overview-preview" in args
 	$SafeZone.radius = greybox.hub_radius
 	progress.register(runner)
+	_setup_match_hud()
 	for tower: FusionTower in get_tree().get_nodes_in_group("fusion_towers"):
 		if is_ancestor_of(tower):
 			tower.enabled = false
@@ -291,6 +292,16 @@ func _ensure_bot_debug() -> BotDebugOverlay:
 		bot_debug.set_shown("--bots-debug" in args)
 	bot_debug.director = director
 	return bot_debug
+
+
+## Marcador, registro de bajas y mensajes centrales: solo escuchan a EventBus. Siguen
+## visibles en `--bots-preview` porque describen la partida, no al jugador aparcado.
+func _setup_match_hud() -> MatchHud:
+	var hud := MatchHud.new()
+	hud.name = "MatchHud"
+	add_child(hud)
+	hud.player = runner
+	return hud
 
 
 ## Medición sin jugador: siete bots juegan `rounds` rondas; el Runner del jugador queda

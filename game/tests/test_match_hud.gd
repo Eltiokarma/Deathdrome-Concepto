@@ -290,3 +290,38 @@ func test_match_hud_places_board_and_feed_top_right() -> void:
 	var screen_w: float = ProjectSettings.get_setting("display/window/size/viewport_width")
 	assert_almost_eq(label.get_global_rect().get_center().x, screen_w * 0.5, 1.0, "centrado")
 	assert_gt(label.get_global_rect().position.y, screen_h * 0.25)
+
+
+func test_sandbox_hud_follows_a_round_with_bots() -> void:
+	var sandbox: Node3D = add_child_autofree(
+			load("res://levels/domain_01/penal_altiplano_sandbox.tscn").instantiate())
+	await wait_physics_frames(2)
+	var hud: MatchHud = sandbox.get_node("MatchHud")
+	assert_eq(hud.player, sandbox.runner)
+	assert_false(hud.board.visible, "sin rivales el marcador no aparece")
+	var bots: Array[Runner] = sandbox.add_bots(3)
+	sandbox.start_round(1)
+	assert_true(hud.board.visible)
+	assert_eq(hud.board.participant_count(), 4)
+	assert_eq(hud.messages.message_text(),
+			"RONDA 1 — %d BAJAS PARA ESCAPAR" % sandbox.clock.quota)
+	var lives: int = Balance.get_i("round.lives_per_round")
+	for row: Dictionary in hud.board.rows():
+		assert_eq(row.lives, lives)
+		assert_eq(row.state, MatchBoard.RowState.IN_PLAY)
+	sandbox.clock.tick(Balance.get_f("round.intro_s") + Balance.get_f("round.countdown_s"))
+	assert_eq(sandbox.clock.state, RoundManager.State.PLAYING)
+	var info := DamageInfo.new()
+	info.type = Enums.DamageType.PURGE
+	info.source = sandbox.runner
+	info.weapon_id = &"missile"
+	bots[0].health.apply(info)
+	var top: Dictionary = hud.board.rows()[0]
+	assert_true(top.is_player, "el jugador sube al primer puesto con su baja")
+	assert_eq(top.kills, 1)
+	assert_eq(hud.feed.lines()[-1], "%s → %s · misil" % [sandbox.runner.stats.display_name,
+			bots[0].stats.display_name])
+	sandbox.start_bots_preview()
+	assert_true(hud.board.visible, "la vista de espectador conserva el marcador")
+	assert_true(hud.feed.visible)
+	assert_false(sandbox.status.visible)
