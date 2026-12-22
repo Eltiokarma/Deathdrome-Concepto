@@ -14,7 +14,7 @@ Ninguno. Tutorial implícito según [diseño de dominios](../04_DOMINIOS_Y_NIVEL
 
 | Elemento | Medida |
 |---|---|
-| Hub | Ø120 m, techo 6 m, óculo Ø12 sobre el portal; podio, rampas del podio y spawns sin cambios (ver «Hub y podio») |
+| Hub | Ø120 m, techo 6 m, óculo Ø12 sobre el portal; podio y rampas del podio sin cambios; spawns a r = 9.5 m (ver «Hub y podio») |
 | Conexiones | 84 m de largo, 8 m de ancho, 5 m de alto; compuertas de 8 × 5 m |
 | Sala 1 | 216 × 216 m, techo 12 m; centro a 252 m del centro del hub |
 | Rampas interiores | 9 m de desarrollo, 3 m de subida (18.4°) |
@@ -149,8 +149,8 @@ No hay pasajes secundarios ni puertas de llave en esta primera versión.
 |---|---|---|
 | Rampas del podio | 4, una por eje cardinal (de frente a cada compuerta); 4 m de ancho, de r = 5 m a r = 9.5 m (4.5 m de desarrollo, 1.5 m de subida) | 18.4° ≤ 25° (docs/04) y ≤ 30° (`floor_max_angle_deg`) |
 | Arranque de rampa | Rectángulo desde r = 4.6 m para enrasar con el borde curvo del podio (flecha de 0.4 m en cuerda de 4 m) | Sin escalón en planta; revisar soldadura en blockout |
-| Spawns | 8 a r = 7 m, ±30° del eje de cada compuerta | Huelgo mínimo de la huella del Runner (1 × 2.2 m) al borde de rampa: 0.52 m. Con ±22.5° se solapaba (−0.2 m): por eso cambia el ángulo |
-| Separación entre spawns | 7.0 m dentro del par de cada compuerta y 3.6 m entre pares vecinos (centro a centro) | Salidas divergentes; medir con ocho Runners reales |
+| Spawns | 8 a r = 9.5 m, ±30° del eje de cada compuerta (r = 7 m hasta el 2026-12-22) | Huelgo mínimo de la huella del Runner (1 × 2.2 m) al borde de rampa: 1.77 m. Quedan 4.5 m libres hasta el podio y la compuerta del portal: la cámara de persecución necesita 4 m detrás del Runner y a r = 7 m (2 m libres) se aplastaba contra él en cada aparición |
+| Separación entre spawns | 9.5 m dentro del par de cada compuerta y 4.9 m entre pares vecinos (centro a centro) | Salidas divergentes; medir con ocho Runners reales |
 | Pie de rampa → umbral | 10.5 m de suelo llano | Espacio para girar hacia el portal al volver |
 | Techo y óculo | Anillo a 6 m; óculo Ø12 m abierto ≥ 14 m sobre el portal (podio 1.5 m + ascenso 12 m) | Sobre la rampa a r = 6 m quedan ≈1.6 m libres por encima de un Runner en el ápice del salto |
 

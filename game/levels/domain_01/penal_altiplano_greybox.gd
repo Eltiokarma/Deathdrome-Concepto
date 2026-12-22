@@ -13,7 +13,9 @@ const PODIUM_HEIGHT := 1.5
 const PODIUM_RAMP_WIDTH := 4.0
 const PODIUM_RAMP_FOOT := 9.5
 const PODIUM_RAMP_OVERLAP := 0.4
-const SPAWN_RADIUS := 7.0
+## A 4.5 m del podio y de la compuerta del portal: la cámara de persecución necesita 4 m
+## libres detrás del Runner (brazo de 3.6 m más sonda y margen).
+const SPAWN_RADIUS := 9.5
 const SPAWN_OFFSET_DEG := 30.0
 const GATE_WIDTH := 8.0
 const GATE_HEIGHT := 5.0

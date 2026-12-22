@@ -73,6 +73,8 @@
   "camera": {
     "fov_vertical_deg": 60.0,
     "turn_response": 10.0,
+    "blocked_lift_m": 1.0,
+    "blocked_lift_speed_mps": 4.0,
     "near": {
       "height_m": 1.4,
       "distance_m": 3.6,

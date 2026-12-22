@@ -263,6 +263,8 @@
     "camera": "object",
     "camera.fov_vertical_deg": "number",
     "camera.turn_response": "number",
+    "camera.blocked_lift_m": "number",
+    "camera.blocked_lift_speed_mps": "number",
     "camera.near": "object",
     "camera.near.height_m": "number",
     "camera.near.distance_m": "number",
