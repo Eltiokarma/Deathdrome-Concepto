@@ -81,6 +81,72 @@ func test_pickups_unarmed_time_stalls_and_third_runner_joining_a_fight() -> void
 	assert_almost_eq(report.fight_join_s, 3.0, 0.001, "De 1 s (empieza) a 4 s (llega C)")
 
 
+func test_arms_at_fight_start_and_unarmed_time_by_cause() -> void:
+	var metrics := BotSimMetrics.new()
+	var steps: Array[Dictionary] = [
+		# Vida 1 de A: sale sin armas, busca, ve a un rival sin haberse armado (pelea 1).
+		{"state": "SALIR_HUB", "zone": "hub", "slots": 0, "life_s": 1.0, "sees": true},
+		{"state": "BUSCAR_ARMAS", "slots": 0, "life_s": 2.0},
+		{"state": "COMBATIR", "slots": 0, "life_s": 3.0, "sees": true},
+		# Se arma a los 4 s de vida (dos huecos, uno de ataque) y gasta todo en 2 s.
+		{"state": "COMBATIR", "slots": 2, "offense": 1, "life_s": 4.0, "sees": true},
+		{"state": "COMBATIR", "slots": 1, "offense": 0, "life_s": 5.0, "sees": true},
+		{"state": "COMBATIR", "slots": 0, "life_s": 6.0, "sees": true},
+		# 3 s sin ver a nadie; se rearma a los 3 s de quedarse vacío.
+		{"state": "CAZAR", "slots": 0, "life_s": 7.0},
+		{"state": "BUSCAR_ARMAS", "slots": 0, "life_s": 8.0},
+		{"state": "BUSCAR_ARMAS", "slots": 3, "offense": 3, "life_s": 9.0},
+		# Vuelve a ver a un rival tras 3 s: pelea 2, con tres huecos.
+		{"state": "COMBATIR", "slots": 3, "offense": 3, "life_s": 10.0, "sees": true},
+		# Vida 2: reaparece vacío y ve a un rival al salir del hub (pelea 3, recién aparecido).
+		{"state": "SALIR_HUB", "slots": 0, "life_s": 1.0, "sees": true},
+		{"state": "ESCAPAR", "slots": 0, "life_s": 2.0, "sees": true}]
+	for index: int in range(steps.size()):
+		metrics.add_sample(1.0, index + 1.0, [_bot("A", Vector3(index * 10.0, 0, -100), "room",
+				1, steps[index])])
+	var report: Dictionary = metrics.report()
+	assert_eq(report.fight_starts, 3, "Ver a un rival en el hub no empieza una pelea")
+	assert_almost_eq(report.fight_start_armed_frac, 1.0 / 3.0, 0.001)
+	assert_almost_eq(report.fight_start_fresh_frac, 2.0 / 3.0, 0.001)
+	assert_almost_eq(report.fight_start_slots, 1.0, 0.01, "0 + 3 + 0 huecos en tres peleas")
+	assert_almost_eq(report.fight_start_offense, 1.0, 0.01)
+	assert_almost_eq(report.unarmed_frac, 8.0 / 12.0, 0.001)
+	var why: Dictionary = report.unarmed_why_frac
+	assert_almost_eq(why.fresh_leaving, 2.0 / 12.0, 0.001)
+	assert_almost_eq(why.fresh_seeking, 1.0 / 12.0, 0.001)
+	assert_almost_eq(why.fresh_combat, 1.0 / 12.0, 0.001)
+	assert_almost_eq(why.spent_combat, 1.0 / 12.0, 0.001)
+	assert_almost_eq(why.spent_hunting, 1.0 / 12.0, 0.001)
+	assert_almost_eq(why.spent_seeking, 1.0 / 12.0, 0.001)
+	assert_almost_eq(why.fresh_other, 1.0 / 12.0, 0.001, "ESCAPAR no es ninguna de las cuatro")
+	assert_almost_eq(report.first_weapon_s_per_life, 4.0, 0.001, "Solo la vida 1 se armó")
+	assert_almost_eq(report.armed_spell_s, 2.0, 0.001, "La racha cortada por la muerte no cuenta")
+	assert_almost_eq(report.rearm_s, 3.0, 0.001)
+	assert_almost_eq(report.slots_frac["0"], 8.0 / 12.0, 0.001)
+	assert_almost_eq(report.slots_frac["3"], 2.0 / 12.0, 0.001)
+	assert_almost_eq(report.no_offense_frac, 9.0 / 12.0, 0.001, "Un hueco con defensa no ataca")
+
+
+func test_weapon_supply_and_hits_per_secondary() -> void:
+	var metrics := BotSimMetrics.new()
+	metrics.add_supply(1.0, {1: 9, 2: 18}, {1: 18, 2: 18})
+	metrics.add_supply(3.0, {2: 6}, {1: 18, 2: 18})
+	for shot: int in range(4):
+		metrics.add_secondary_fired("missile")
+	metrics.add_secondary_fired("shockwave")
+	metrics.add_secondary_hit("missile")
+	metrics.add_secondary_hit("shockwave")
+	metrics.add_secondary_hit("shockwave")
+	metrics.add_secondary_hit("fusion_tower")
+	var report: Dictionary = metrics.report()
+	assert_almost_eq(report.weapon_available_frac, (27.0 + 18.0) / 144.0, 0.001,
+			"Media en el tiempo de armas sin recoger sobre puntos de arma")
+	assert_almost_eq(report.weapon_available_by_area["1"], 9.0 / 72.0, 0.001)
+	assert_almost_eq(report.weapon_available_by_area["2"], 36.0 / 72.0, 0.001)
+	assert_eq(report.secondary_hits_per_shot, {"missile": 0.25, "shockwave": 2.0},
+			"Solo las secundarias que dispararon los bots")
+
+
 func test_hub_time_inside_the_exit_window_is_not_idle() -> void:
 	var metrics := BotSimMetrics.new()
 	metrics.add_sample(1.0, 1.0, [_bot("A", Vector3.ZERO, "hub", 0, {"life_s": 2.0})])
@@ -128,6 +194,9 @@ func test_simulation_feeds_metrics_from_real_bots() -> void:
 	assert_gt(zones.corridor + zones.room, 0.0, "En seis segundos alguno salió del hub")
 	assert_almost_eq(report.hub_idle_frac, 0.0, 0.001, "Aún dentro del plazo de salida")
 	assert_true(simulation.summary().by_round_index.has("1"))
+	assert_almost_eq(report.weapon_available_frac, 1.0, 0.1, "Casi todas las armas en su sitio")
+	assert_eq(report.weapon_available_by_area.size(), 2, "Solo las dos salas abiertas")
+	assert_almost_eq(report.slots_frac.get("0", 0.0), 1.0, 0.35, "Empiezan sin secundarias")
 
 
 func _bot(bot_name: String, position: Vector3, zone: String, area: int,

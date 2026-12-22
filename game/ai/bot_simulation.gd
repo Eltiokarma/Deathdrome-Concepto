@@ -12,7 +12,8 @@ signal finished(summary: Dictionary)
 
 const SUMMARY_METRICS: Array[String] = ["hub_idle_frac", "clumped_frac", "alone_in_room_frac",
 		"sees_rival_frac", "has_target_frac", "search_s_per_life", "laser_hits_per_fire_s",
-		"unarmed_frac", "stalled_frac", "weapon_pickups_per_bot", "health_pickups_per_bot",
+		"unarmed_frac", "fight_start_armed_frac", "fight_start_slots", "weapon_available_frac",
+		"stalled_frac", "weapon_pickups_per_bot", "health_pickups_per_bot",
 		"fight_join_s"]
 
 var rounds_total: int = 1
@@ -27,6 +28,8 @@ var _metrics: BotSimMetrics
 var _lives: Dictionary = {}
 var _touching: Dictionary = {}
 var _round_s: float = 0.0
+## Puntos de arma del nivel con su área: [Pickup, área]. Se arma una vez (no cambian).
+var _weapon_points: Array[Array] = []
 
 
 func setup(sandbox: Node, total: int) -> void:
@@ -49,10 +52,14 @@ func setup(sandbox: Node, total: int) -> void:
 			var key: String = String(info.weapon_id)
 			_current.damage[key] = snappedf(float(_current.damage.get(key, 0.0)) + info.amount, 1.0)
 			if info.weapon_id == &"laser" and _is_bot(info.source):
-				_metrics.add_laser_hit())
-	EventBus.secondary_fired.connect(func(_runner: Runner, id: StringName) -> void:
+				_metrics.add_laser_hit()
+			elif _is_bot(info.source):
+				_metrics.add_secondary_hit(key))
+	EventBus.secondary_fired.connect(func(runner: Runner, id: StringName) -> void:
 		if not _current.is_empty():
-			_current.fired[id] = int(_current.fired.get(id, 0)) + 1)
+			_current.fired[id] = int(_current.fired.get(id, 0)) + 1
+			if _is_bot(runner):
+				_metrics.add_secondary_fired(String(id)))
 	EventBus.pickup_collected.connect(func(runner: Runner, id: StringName) -> void:
 		if not _current.is_empty() and _is_bot(runner):
 			_metrics.add_pickup(runner.name, String(id)))
@@ -103,6 +110,26 @@ func _physics_process(delta: float) -> void:
 		else:
 			others.append({"area": director.area_at(runner.global_position), "firing": false})
 	_metrics.add_sample(delta, _round_s, samples, others)
+	_note_supply(delta, director)
+
+
+## Armas sin recoger frente a puntos de arma, por área, contando solo las zonas abiertas.
+func _note_supply(delta: float, director: BotDirector) -> void:
+	if _weapon_points.is_empty():
+		for pickup: Pickup in get_tree().get_nodes_in_group("pickups"):
+			if pickup.kind == &"weapon" and _sandbox.is_ancestor_of(pickup):
+				_weapon_points.append([pickup, director.area_at(pickup.global_position)])
+	var available: Dictionary = {}
+	var total: Dictionary = {}
+	for point: Array in _weapon_points:
+		var pickup: Pickup = point[0]
+		var area: int = point[1]
+		if not is_instance_valid(pickup) or not director.is_reachable(pickup.global_position):
+			continue
+		total[area] = int(total.get(area, 0)) + 1
+		if pickup.available:
+			available[area] = int(available.get(area, 0)) + 1
+	_metrics.add_supply(delta, available, total)
 
 
 func _sample(bot: Runner, director: BotDirector) -> Dictionary:
@@ -121,7 +148,15 @@ func _sample(bot: Runner, director: BotDirector) -> Dictionary:
 			"sees": not brain.perception.visible_rivals().is_empty(),
 			"tracks": is_instance_valid(brain.target),
 			"firing": bot.last_input.laser and not bot.health.in_safe_zone,
-			"armed": not bot.inventory.slots.is_empty()}
+			"armed": not bot.inventory.slots.is_empty(), "slots": bot.inventory.slots.size(),
+			"offense": _offense(bot)}
+
+
+func _offense(bot: Runner) -> int:
+	var count: int = 0
+	for id: StringName in bot.inventory.slots:
+		count += 0 if DefenseKit.is_defense(id) else 1
+	return count
 
 
 ## Choque = contacto lateral nuevo (el suelo y las rampas de frente no cuentan). Rozar un
