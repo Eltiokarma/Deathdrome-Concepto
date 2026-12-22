@@ -331,6 +331,30 @@ func test_navigation_route_through_link_is_shorter_than_through_hub() -> void:
 	assert_true(_passes(navigation.path(start, goal), entry.global_position))
 
 
+func test_route_length_counts_the_link_as_its_crossing_cost() -> void:
+	sandbox.add_bots(0)
+	var navigation: DomainNavigation = sandbox.director.navigation
+	var from: Vector2 = greybox.room_point(40, 186, 1)
+	var to: Vector2 = greybox.room_point(-40, 186, 2)
+	var start := Vector3(from.x, 0, from.y)
+	var goal := Vector3(to.x, 0, to.y)
+	var through_hub: float = navigation.route_length(start, goal)
+	assert_almost_eq(through_hub, _length(navigation.path(start, goal)), 0.01,
+			"Sin enlaces, la ruta mide lo que suman sus tramos")
+	links.sync_navigation()
+	var entry: LinkPortal = links.portal(1, 2)
+	var exit: LinkPortal = links.portal(2, 1)
+	var hop: float = entry.global_position.distance_to(exit.global_position)
+	var cost: float = Balance.get_f("link_portals.nav_cost_m")
+	var expected: float = _length(navigation.path(start, goal)) - hop + cost
+	assert_almost_eq(navigation.route_length(start, goal), expected, 0.01,
+			"El salto cuenta su coste, no la recta entre las dos bocas")
+	assert_almost_eq(navigation.route_length(goal, start), expected, 1.0, "Igual de vuelta")
+	assert_lt(expected, through_hub * 0.3, "Por el portal, el fondo de la sala vecina queda cerca")
+	gut.p("Fondo de sala 1 a fondo de sala 2: %.0f m por el hub, %.0f m por el portal"
+			% [through_hub, expected])
+
+
 func test_real_bot_crosses_the_link_and_keeps_going() -> void:
 	var bot: Runner = sandbox.add_bots(1)[0]
 	var brain: BotBrain = bot.controller

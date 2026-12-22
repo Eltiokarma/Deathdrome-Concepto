@@ -25,6 +25,21 @@ func test_not_baked_until_requested() -> void:
 	assert_true(navigation.path(Vector3.ZERO, Vector3(0, 0, -100)).is_empty())
 
 
+func test_route_length_is_the_length_of_the_path_and_infinite_without_one() -> void:
+	var from := Vector3(0, 0, -100)
+	var center: Vector2 = greybox.room_point(30, 40, 2)
+	var to := Vector3(center.x, 0, center.y)
+	assert_eq(navigation.route_length(from, to), INF, "Sin malla no hay ruta que medir")
+	navigation.bake_from(greybox)
+	var route: PackedVector3Array = navigation.path(from, to)
+	assert_false(route.is_empty())
+	var walked: float = 0.0
+	for index: int in range(1, route.size()):
+		walked += route[index - 1].distance_to(route[index])
+	assert_almost_eq(navigation.route_length(from, to), walked, 0.01)
+	assert_gt(walked, from.distance_to(to), "De la conexión norte a la sala 2 se rodea por el hub")
+
+
 func test_bake_is_fast_and_produces_polygons() -> void:
 	navigation.bake_from(greybox)
 	gut.p("Horneado: %.3f s, %d polígonos" % [navigation.bake_seconds, navigation.polygon_count])

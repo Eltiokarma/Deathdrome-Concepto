@@ -126,6 +126,27 @@ func test_fight_point_is_the_best_reachable_fight_and_not_the_one_already_reache
 			"Una pelea mucho mayor sí")
 
 
+func test_fight_behind_a_lit_link_portal_counts_as_near() -> void:
+	# Bot al fondo de la sala 1. Dos peleas igual de ruidosas: una en su sala, a unos 130 m,
+	# y otra al fondo de la sala 2, a más de 500 m por el hub y a menos de 100 m por el portal.
+	_place(bots[0], _at(60, 186, 1))
+	var own_room: Vector3 = _at(0, 60, 1)
+	var next_room: Vector3 = _at(-60, 186, 2)
+	director.heat.add(own_room, 100.0)
+	director.heat.add(next_room, 100.0)
+	var links: DomainLinkPortals = sandbox.link_portals
+	sandbox.greybox.set_gate_open(2, false)
+	links.sync_navigation()
+	sandbox.greybox.set_gate_open(2, true)
+	assert_gt(scout.route_length(bots[0].global_position, next_room), 500.0,
+			"Con el enlace apagado solo se llega por el hub")
+	assert_lt(scout.fight_point(bots[0]).distance_to(own_room), 5.0, "y gana la de su sala")
+	links.sync_navigation()
+	assert_lt(scout.route_length(bots[0].global_position, next_room), 100.0,
+			"Con el enlace encendido se llega por el portal")
+	assert_lt(scout.fight_point(bots[0]).distance_to(next_room), 5.0, "y gana la de la vecina")
+
+
 func test_damage_kills_and_shots_feed_the_combat_heat() -> void:
 	_place(bots[0], _at(0, 60, 1))
 	_place(bots[1], _at(0, 90, 1))

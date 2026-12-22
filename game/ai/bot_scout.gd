@@ -1,9 +1,10 @@
 class_name BotScout
 extends RefCounted
 ## Explorador del BotDirector: responde a cada bot «¿a qué pickup voy?» y «¿dónde hay pelea?»
-## midiendo siempre por longitud de ruta (DomainNavigation.path), no en línea recta: una
-## sala vecina puede estar a 30 m por el aire y a 300 m por el suelo. Reparte los pickups:
-## cada uno queda para el bot que llega antes. No conduce ni decide estados.
+## midiendo siempre por longitud de ruta (DomainNavigation.route_length), no en línea recta:
+## una sala vecina puede estar a 30 m por el aire y a 300 m por el suelo, o a 60 m si su
+## portal de enlace está encendido. Reparte los pickups: cada uno queda para el bot que llega
+## antes. No conduce ni decide estados.
 
 var _director: BotDirector
 ## instance_id del pickup -> {bot: instance_id, reach: metros de ruta del titular}.
@@ -27,17 +28,13 @@ func clear() -> void:
 	_given_up.clear()
 
 
-## Metros de ruta entre dos puntos; INF si no hay camino.
+## Metros de ruta entre dos puntos; INF si no hay camino. Un portal de enlace encendido
+## cuenta lo que cuesta cruzarlo (`link_portals.nav_cost_m`), así que el fondo de la sala
+## vecina queda «cerca» cuando su portal está abierto.
 func route_length(from: Vector3, to: Vector3) -> float:
 	if _director.navigation == null:
 		return INF
-	var points: PackedVector3Array = _director.navigation.path(from, to)
-	if points.is_empty():
-		return INF
-	var total: float = 0.0
-	for index: int in range(1, points.size()):
-		total += points[index - 1].distance_to(points[index])
-	return total
+	return _director.navigation.route_length(from, to)
 
 
 ## Pickups del tipo pedido que el bot podría recoger: disponibles, en zona abierta y sin

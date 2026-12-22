@@ -36,6 +36,9 @@ var polygon_count: int = 0
 var _map := RID()
 var _region := RID()
 var _greybox: PenalAltiplanoGreybox
+## Consulta reutilizada por route_length: pide de cada punto si es de un enlace y cuál.
+var _query := NavigationPathQueryParameters3D.new()
+var _result := NavigationPathQueryResult3D.new()
 
 
 func _enter_tree() -> void:
@@ -96,19 +99,48 @@ func path(from: Vector3, to: Vector3) -> PackedVector3Array:
 	if not is_ready():
 		return PackedVector3Array()
 	var points: PackedVector3Array = NavigationServer3D.map_get_path(_map, from, to, true)
-	if points.is_empty():
-		return points
-	# map_get_path devuelve el tramo hasta el punto alcanzable más cercano: si queda lejos del
-	# destino, el destino está en otra isla y no hay camino real.
-	if points[points.size() - 1].distance_to(closest_point(to)) > AGENT_RADIUS + CELL_SIZE:
-		return PackedVector3Array()
-	return points
+	return points if _reaches(points, to) else PackedVector3Array()
+
+
+## Metros que cuesta la ruta entre dos puntos; INF si no hay camino. Un enlace de navegación
+## (portal entre salas) cuenta lo que cuesta cruzarlo, no la recta entre sus dos extremos:
+## quien mida sumando los tramos de `path()` vería un salto de portal como 300 m de viaje.
+func route_length(from: Vector3, to: Vector3) -> float:
+	if not is_ready():
+		return INF
+	_query.map = _map
+	_query.start_position = from
+	_query.target_position = to
+	_query.metadata_flags = (NavigationPathQueryParameters3D.PATH_METADATA_INCLUDE_TYPES
+			| NavigationPathQueryParameters3D.PATH_METADATA_INCLUDE_RIDS)
+	NavigationServer3D.query_path(_query, _result)
+	var points: PackedVector3Array = _result.path
+	if not _reaches(points, to):
+		return INF
+	var types: PackedInt32Array = _result.path_types
+	var total: float = 0.0
+	for index: int in range(1, points.size()):
+		var step: float = points[index - 1].distance_to(points[index])
+		# El punto por el que se entra a un enlace lleva su tipo y su RID; el siguiente es
+		# ya la otra boca. El coste del enlace es por metro de esa recta.
+		if types[index - 1] == NavigationPathQueryResult3D.PATH_SEGMENT_TYPE_LINK:
+			step *= NavigationServer3D.link_get_travel_cost(_result.path_rids[index - 1])
+		total += step
+	return total
 
 
 func closest_point(point: Vector3) -> Vector3:
 	if not is_ready():
 		return point
 	return NavigationServer3D.map_get_closest_point(_map, point)
+
+
+## El servidor devuelve el tramo hasta el punto alcanzable más cercano: si acaba lejos del
+## destino, el destino está en otra isla y no hay camino real.
+func _reaches(points: PackedVector3Array, to: Vector3) -> bool:
+	if points.is_empty():
+		return false
+	return points[points.size() - 1].distance_to(closest_point(to)) <= AGENT_RADIUS + CELL_SIZE
 
 
 func _collect(
