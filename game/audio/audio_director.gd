@@ -67,6 +67,7 @@ const CHARGE_PITCH_MAX := 2.0
 ## Los avisos bajan la música mientras suenan (docs/09 §5).
 const MUSIC_DUCK_DB := -9.0
 const MUSIC_DUCK_FADE_S := 0.15
+const EXIT_DRAIN_MS := 60
 
 ## Jugador al que se le dan los avisos; si es null se deduce (PlayerInput o cámara activa).
 var player: Runner
@@ -128,6 +129,17 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	tick(delta)
+
+
+## Al cerrar se apaga todo: un sonido en marcha deja su reproducción viva en la mezcla
+## y Godot avisa de instancias sin liberar.
+func _exit_tree() -> void:
+	for node: Node in find_children("*", "", true, false):
+		if node is AudioStreamPlayer or node is AudioStreamPlayer3D:
+			node.stop()
+			node.stream = null
+	# El hilo de mezcla suelta las reproducciones en su siguiente pasada: se le da ese margen.
+	OS.delay_msec(EXIT_DRAIN_MS)
 
 
 ## Buses de docs/09 §5 (Master → Música, SFX, Avisos, UI), creados si el proyecto no los trae.
