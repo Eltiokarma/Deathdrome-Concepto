@@ -3,6 +3,8 @@ extends RefCounted
 ## Valida antes de publicar datos. Una carga fallida elimina el estado anterior.
 
 const STAT_NAMES: Array[String] = ["speed", "armor", "handling", "weapons"]
+## Tope de puntos por stat (docs/03): las barras de la selección de Runner lo usan.
+const MAX_STAT_POINTS: int = 5
 const TYPE_NAMES: Dictionary = {
 	"object": TYPE_DICTIONARY, "array": TYPE_ARRAY, "bool": TYPE_BOOL,
 	"string": TYPE_STRING,
@@ -11,6 +13,7 @@ const TYPE_NAMES: Dictionary = {
 var errors: Array[String] = []
 var _balance: Dictionary = {}
 var _runners: Dictionary = {}
+var _cards: Dictionary = {}
 
 
 func load_files(directory: String = "res://data") -> bool:
@@ -29,6 +32,7 @@ func load_data(balance_data: Dictionary, runner_data: Dictionary, schema: Dictio
 	errors.clear()
 	_balance.clear()
 	_runners.clear()
+	_cards.clear()
 	for source: String in ["balance", "runners"]:
 		if not schema.get(source) is Dictionary or schema[source].is_empty():
 			errors.append("schema: falta el objeto " + source)
@@ -67,6 +71,10 @@ func load_data(balance_data: Dictionary, runner_data: Dictionary, schema: Dictio
 			missile.lock_time_per_weapon_point_s * (raw.weapons - missile.lock_reference_weapons)
 		)
 		_runners[stats.id] = stats
+		var card: Dictionary = {"meaning": str(raw.get("meaning", ""))}
+		for stat: String in STAT_NAMES:
+			card[stat] = int(raw[stat])
+		_cards[stats.id] = card
 	return true
 
 
@@ -128,6 +136,14 @@ func runner(id: StringName) -> RunnerStats:
 		if property.usage & PROPERTY_USAGE_SCRIPT_VARIABLE:
 			result.set(property.name, _runners[id].get(property.name))
 	return result
+
+
+## Ficha de menú: puntos 1..5 de cada stat y `meaning` (cadena vacía si no existe).
+func runner_card(id: StringName) -> Dictionary:
+	if not _cards.has(id):
+		push_error("Balance: Runner desconocido: " + str(id))
+		return {}
+	return (_cards[id] as Dictionary).duplicate()
 
 
 func _read_json(path: String) -> Dictionary:

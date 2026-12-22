@@ -35,5 +35,9 @@ func runner(id: StringName) -> RunnerStats:
 	return _catalog.runner(id)
 
 
+func runner_card(id: StringName) -> Dictionary:
+	return _catalog.runner_card(id)
+
+
 func runner_ids() -> Array[StringName]:
 	return _catalog.runner_ids()
