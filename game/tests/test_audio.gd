@@ -255,6 +255,8 @@ func test_director_only_listens() -> void:
 func test_buses_exist_and_work_headless() -> void:
 	for bus: StringName in AudioDirector.BUSES:
 		assert_gt(AudioServer.get_bus_index(bus), 0, "Bus %s" % bus)
+	var sfx: int = AudioServer.get_bus_index(AudioDirector.BUS_SFX)
+	assert_true(AudioServer.get_bus_effect(sfx, 0) is AudioEffectHardLimiter, "SFX limitado")
 	var siren: AudioStreamPlayer = director.play_ui(&"purge_siren", AudioDirector.BUS_WARNINGS)
 	assert_true(siren.playing, "Reproduce también con el driver Dummy")
 

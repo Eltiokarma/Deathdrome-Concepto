@@ -17,6 +17,7 @@ const MAX_WORLD_VOICES := 12
 const MAX_UI_VOICES := 6
 ## Margen sobre la duración del sonido antes de liberar un reproductor que no avisó.
 const VOICE_MARGIN_S := 0.25
+const SFX_CEILING_DB := -3.0
 const SILENT_DB := -80.0
 const SILENT_GAIN := 0.0005
 
@@ -63,13 +64,19 @@ const BARRIER_DEPLOY_GAP_S := 0.6
 const HIT_GAP_S := 0.14
 const CHARGE_PITCH_MIN := 0.5
 const CHARGE_PITCH_MAX := 2.0
+## Los avisos bajan la música mientras suenan (docs/09 §5).
+const MUSIC_DUCK_DB := -9.0
+const MUSIC_DUCK_FADE_S := 0.15
 
 ## Jugador al que se le dan los avisos; si es null se deduce (PlayerInput o cámara activa).
 var player: Runner
+## Reproductor de `user://music/`; solo lo lleva el director global (autoload).
+var music: MusicPlayer
 var _world_voices: Array[AudioStreamPlayer3D] = []
 var _ui_voices: Array[AudioStreamPlayer] = []
 var _runner_voices: Dictionary = {}
-var _lockers: Array[Runner] = []
+## Atacantes que fijan al jugador, por id de instancia: pueden liberarse sin avisar.
+var _lockers: Dictionary = {}
 var _lock_beep_left: float = 0.0
 var _countdown_left: float = -1.0
 var _last_clock_second: int = -1
@@ -97,6 +104,10 @@ func _ready() -> void:
 	# Con el juego en pausa el director sigue vivo para apagar los bucles.
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	ensure_buses()
+	if get_parent() == get_tree().root:
+		music = MusicPlayer.new()
+		music.name = "MusicPlayer"
+		add_child(music)
 	EventBus.secondary_fired.connect(_on_secondary_fired)
 	EventBus.shockwave_canceled.connect(_on_shockwave_canceled)
 	EventBus.runner_destroyed.connect(_on_runner_destroyed)
@@ -128,6 +139,11 @@ static func ensure_buses() -> void:
 		var index: int = AudioServer.bus_count - 1
 		AudioServer.set_bus_name(index, bus)
 		AudioServer.set_bus_send(index, &"Master")
+		if bus == BUS_SFX:
+			# Varias explosiones a la vez no pueden saturar la salida.
+			var limiter := AudioEffectHardLimiter.new()
+			limiter.ceiling_db = SFX_CEILING_DB
+			AudioServer.add_bus_effect(index, limiter)
 
 
 ## Tono del motor: sube con la velocidad y baja con la masa del Runner.
@@ -150,6 +166,7 @@ func tick(delta: float) -> void:
 	_expire(_world_voices, delta)
 	_expire(_ui_voices, delta)
 	_update_runner_voices(delta)
+	_duck_music(delta)
 	if get_tree().paused:
 		return
 	_tick_lock_warning(delta)
@@ -198,6 +215,17 @@ func play_ui(id: StringName, bus: StringName = BUS_UI,
 	_ui_voices.append(voice)
 	voice.play()
 	return voice
+
+
+## La música baja mientras suena algún aviso y vuelve después.
+func _duck_music(delta: float) -> void:
+	if music == null:
+		return
+	var target: float = MusicPlayer.MUSIC_DB
+	for voice: AudioStreamPlayer in _ui_voices:
+		if voice.bus == BUS_WARNINGS:
+			target = MusicPlayer.MUSIC_DB + MUSIC_DUCK_DB
+	music.volume_db = lerpf(music.volume_db, target, 1.0 - exp(-delta / MUSIC_DUCK_FADE_S))
 
 
 func world_voice_count() -> int:
@@ -388,9 +416,10 @@ func _watch_weapons(voice: RunnerVoice, delta: float) -> void:
 
 func _tick_lock_warning(delta: float) -> void:
 	var progress: float = -1.0
-	for attacker: Runner in _lockers.duplicate():
-		if not is_instance_valid(attacker) or attacker.missile_lock == null:
-			_lockers.erase(attacker)
+	for id: int in _lockers.keys():
+		var attacker: Runner = instance_from_id(id) as Runner if is_instance_id_valid(id) else null
+		if attacker == null or attacker.missile_lock == null:
+			_lockers.erase(id)
 			continue
 		progress = maxf(progress, attacker.missile_lock.progress)
 	if progress < 0.0:
@@ -423,6 +452,11 @@ func _play_for(runner: Runner, id: StringName) -> void:
 		play_ui(id)
 	else:
 		play_at(id, runner.global_position)
+
+
+func _forget_locker(attacker: Runner) -> void:
+	if is_instance_valid(attacker):
+		_lockers.erase(attacker.get_instance_id())
 
 
 func _voice_of(runner: Runner) -> RunnerVoice:
@@ -466,7 +500,7 @@ func _on_shockwave_canceled(runner: Runner) -> void:
 func _on_runner_destroyed(victim: Runner, _killer: Runner, _weapon_id: StringName) -> void:
 	if _in_world(victim):
 		play_at(SfxSynth.EXPLOSION, victim.global_position, EXPLOSION_DB)
-	_lockers.erase(victim)
+	_forget_locker(victim)
 
 
 ## Los golpes de láser ajenos no suenan (ya se oye el rayo); los que recibe el jugador, sí.
@@ -493,12 +527,12 @@ func _on_pickup_collected(runner: Runner, _pickup_id: StringName) -> void:
 func _on_lock_started(attacker: Runner, target: Runner, _weapon_id: StringName) -> void:
 	if not is_instance_valid(target) or target != listener_runner():
 		return
-	if is_instance_valid(attacker) and attacker not in _lockers:
-		_lockers.append(attacker)
+	if is_instance_valid(attacker):
+		_lockers[attacker.get_instance_id()] = true
 
 
 func _on_lock_lost(attacker: Runner, _target: Runner) -> void:
-	_lockers.erase(attacker)
+	_forget_locker(attacker)
 
 
 func _on_purge_started() -> void:
@@ -512,7 +546,7 @@ func _on_quota_reached(runner: Runner) -> void:
 
 func _on_runner_escaped(runner: Runner, _time_left: float) -> void:
 	_play_for(runner, SfxSynth.ASCEND)
-	_lockers.erase(runner)
+	_forget_locker(runner)
 
 
 func _on_fusion_tower_detonated(tower: Node3D, _trigger: Runner) -> void:
