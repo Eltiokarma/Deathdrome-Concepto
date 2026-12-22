@@ -149,7 +149,7 @@ Pedido: «interconectar más cada área, con portales, botones de secciones anti
 | Medida | Salto normal | Supersalto |
 |---|---:|---:|
 | Apogeo desde el suelo | 2.5 m | 7.5 m |
-| Apogeo desde el nivel +3 | 5.5 m | 8.0 m |
+| Cota del apogeo saltando desde el nivel +3 | 5.5 m | 8.0 m |
 | Tiempo en el aire | 1.0 s | 2.1 s |
 | Tiempo por encima de +6 m | — | 0.78 s (de 0.67 a 1.45 s tras saltar) |
 | Alcance a velocidad punta, sin planear | 21–28 m | 45–52 m |
@@ -178,7 +178,7 @@ Las placas de 1-A y 2-A quedan a 29–31 m de la cara del mirador y la de 3-A, a
 - en el nivel, un Runner pisa la placa 2-A, salta y aterriza en el mirador de +6 m;
 - las ocho placas están sobre suelo libre, y ninguna caja contiene pickups, torres, rampas, rampas de salto, muros ni pilares, ni toca la franja de los portales de enlace.
 
-**Bots.** No buscan las placas a propósito (pendiente): las pisan al pasar. En 240 s de ronda 3 con siete bots pisaron una. Con las ocho secciones encendidas a la fuerza durante la misma ronda, los bots pasaron 15 s dentro, 1 s de ellos en el aire, y ninguno se quedó parado ni flotando.
+**Bots.** No buscan las placas a propósito (pendiente): las pisan al pasar. En 240 s de ronda 3 con siete bots pisaron una. Con las ocho secciones encendidas a la fuerza durante la misma ronda, los bots pasaron 15 s dentro, 1 s de ellos en el aire, y ninguno se quedó parado ni flotando. Una ronda de `--bots-sim=1` termina con normalidad (10 bajas, 3 de 7 bots escapan).
 
 **Sin verificar:** la sensación del supersalto con mando, si 15 s y 20 s son los tiempos correctos en partida, y la convivencia de estas secciones con los portales de enlace, que se construyen aparte. Los miradores de 12 m de fondo (2-A) se sobrevuelan si se salta tarde a más de 26 m/s.
 
