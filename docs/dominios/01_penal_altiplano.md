@@ -180,7 +180,9 @@ Las placas de 1-A y 2-A quedan a 29–31 m de la cara del mirador y la de 3-A, a
 
 **Bots.** No buscan las placas a propósito (pendiente): las pisan al pasar. En 240 s de ronda 3 con siete bots pisaron una. Con las ocho secciones encendidas a la fuerza durante la misma ronda, los bots pasaron 15 s dentro, 1 s de ellos en el aire, y ninguno se quedó parado ni flotando. Una ronda de `--bots-sim=1` termina con normalidad (10 bajas, 3 de 7 bots escapan).
 
-**Sin verificar:** la sensación del supersalto con mando, si 15 s y 20 s son los tiempos correctos en partida, y la convivencia de estas secciones con los portales de enlace, que se construyen aparte. Los miradores de 12 m de fondo (2-A) se sobrevuelan si se salta tarde a más de 26 m/s.
+**Con los portales de enlace:** doce rondas de `--bots-sim` con las dos cosas juntas, sin errores (tabla en [06 · Armas y peleas](../06_IA.md#armas-y-peleas-2026-12-22)).
+
+**Sin verificar:** la sensación del supersalto con mando y si 15 s y 20 s son los tiempos correctos en partida. Los miradores de 12 m de fondo (2-A) se sobrevuelan si se salta tarde a más de 26 m/s.
 
 Vista de revisión: `--antigrav-preview` (sección 2-A: placa, supersalto y aterrizaje en el mirador).
 
@@ -213,7 +215,7 @@ La sala 3 no es simétrica a propósito: en (−96, 176) el portal se tragaba un
 - **Salida ocupada:** hay tres puestos de salida en fila (a 6, 9 y 12 m). Se usa el primero sin otro Runner a menos de 3 m; si los tres están ocupados no hay salto.
 - **Salas cerradas:** un enlace solo está encendido si sus dos salas están abiertas en la ronda. R1: solo 1↔2. R2: 1↔2 y 2↔3. R3: los cuatro. Nadie puede entrar así en una sala cerrada.
 - **Purga:** todos los portales se apagan mientras dura la Purga. Los frentes barren todas las salas a la vez desde el fondo, justo donde están los portales; un salto dejaría a un Runner delante o detrás de un frente sin haberlo recorrido. La huida sigue siendo por la compuerta hacia el hub.
-- **Bots:** cada enlace encendido es un enlace de navegación con coste fijo de 20 m; apagado, la ruta vuelve a ser la del hub. Al saltar, el bot recalcula su ruta.
+- **Bots:** cada enlace encendido es un enlace de navegación con coste fijo de 20 m, de un puesto de salida al otro; apagado, la ruta vuelve a ser la del hub. La malla de navegación no entra en las bocas (deja fuera el cilindro de entrada más los 2 m del agente): una ruta que no toma el portal lo rodea, y la que lo toma acaba dentro de la boca. Al saltar, el bot recalcula su ruta.
 
 **Verificado** (`tests/test_link_portal.gd`):
 
@@ -223,7 +225,8 @@ La sala 3 no es simétrica a propósito: en (−96, 176) el portal se tragaba un
 - Apagados con sala cerrada (rondas 1 y 2) y durante la Purga; ni el piloto, ni un misil, ni un Runner destruido saltan.
 - La estela de barrera no dibuja ningún tramo entre salas, la cámara corta y las fijaciones de misil se pierden.
 - La ruta de navegación del fondo de la sala 1 al de la 2 pasa por el portal y son menos de 150 m conducidos (más de 500 m por el hub). Un bot real la sigue, cruza una sola vez y llega a su destino en la sala 2 en unos 5 s.
-- Partida de siete bots, tres rondas (`--bots-sim=3 --link-portals-log`): 33 cruces (8, 8 y 17 por ronda), todos por enlaces encendidos y sin errores. En unos diez casos el mismo bot vuelve por el mismo enlace en su siguiente salto; el registro no lleva tiempos, así que no se sabe si persigue a alguien o va y viene sin motivo.
+- La malla de navegación no llega a ninguna boca y la ruta de un lado al otro del aro la rodea (7 de las 8 bocas; la octava tiene una plataforma a un lado). Un bot real va del arma M8 al orbe H2 de la sala 2, con el portal en medio, sin saltar: pasa a 5,4 m del centro. Quitando el hueco de la malla, esas pruebas fallan y el bot salta dos veces.
+- Partidas de siete bots con `--link-portals-log` (que ahora imprime el segundo de cada salto): antes del hueco, 1 de cada 3 saltos era una vuelta por el mismo enlace en menos de 10 s, casi siempre un bot que cruzaba sin querer. Después, 68 saltos en doce rondas y 12 vueltas rápidas; detalle en [06 · Armas y peleas](../06_IA.md#armas-y-peleas-2026-12-22).
 
 **Sin verificar:** cómo se siente el salto con un jugador humano al volante (la orientación de salida, el corte de cámara y el sonido solo se comprobaron con pruebas y capturas).
 

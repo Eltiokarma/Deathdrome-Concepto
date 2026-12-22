@@ -1,5 +1,55 @@
 # Relevo de trabajo — Codex / Claude
 
+## 2026-12-22 · Claude: embudo en la ronda 3, bots que van a la pelea, portales de enlace y antigravedad
+
+**Rama:** `claude/great-newton-8awe68`, sobre `main` (`16b1e4a`, PR #16 ya fusionado). Sin PR abierto: Karma no lo ha pedido. Tres frentes en paralelo (IA, portales, antigravedad), cada uno en su worktree, integrados por cherry-pick; después, arreglos de integración.
+
+**Decisión de Karma:** la ronda 3 se queda como embudo (cuota 4, 3 vidas, sin tocar) y lo que cambia es la IA y el mapa: «que los bots capturen armas, vayan donde hay pelea» e «interconectar más cada área, con portales, botones de secciones antigravedad».
+
+**Qué hay ahora:**
+- **Bots (PUR-056).** Eligen los pickups por longitud de ruta y se los disputan (`ai/bot_scout.gd`, bloque `ai.pickups`). Sin blanco, van al foco de pelea con más calor por metro de ruta (`ai/combat_heat.gd`, bloque `ai.heat`); sin ruido, a la sala con más rivales. `ai.states.max_bots_per_room` pasa de 3 a 4 y cambia de sentido (tope de bots que acuden a una sala); `max_bots_per_target` de 2 a 3 (contra el jugador sigue en 2). `--bots-seed=S` hace repetible la simulación.
+- **Portales de enlace (PUR-037).** Anillo 1↔2↔3↔4↔1, dos aros al fondo de cada sala (`entities/portal/link_portal.gd`, `levels/domain_01/domain_link_portals.gd`, bloque `link_portals`). Un enlace solo está encendido con sus dos salas abiertas (R1: 1↔2; R2: + 2↔3; R3: los cuatro) y todos se apagan en la Purga. Colores: cian, magenta, verde lima y blanco. Corte de cámara, sonido y rombo en el radar.
+- **Secciones antigravedad (PUR-038).** Dos por sala, cada una con su placa: al pisarla, 15 s con la gravedad al 15 % hasta +6 m, y 20 s de enfriamiento (`entities/zones/antigrav_zone.gd`, `zone_button.gd`, `levels/domain_01/domain_antigrav.gd`, bloque `antigrav`). Un salto desde la placa llega a los miradores.
+- **Plano de enlaces.** `godot --headless --path game --scene res://tools/domain_plan.tscn` dibuja `docs/dominios/img/01_penal_altiplano_enlaces.svg` con los datos del nivel; `test_domain_plan.gd` mide la planta contra el nivel y falla si el archivo queda desfasado.
+- **Vistas de revisión nuevas:** `--antigrav-preview`, `--link-preview=S,D[,R]` (R = ronda; `4,1,3` muestra un enlace que se enciende en la tercera) y `--link-portals-log` (cada salto con su segundo). El CI graba las dos primeras.
+- **Arreglos:**
+  - Cámara: al aparecer en el hub el Runner tapaba la pantalla. Los spawns pasan a 9,5 m del centro y la cámara sube sobre obstáculos bajos (`camera.blocked_lift_m`).
+  - Bots y portales: la ruta contaba un salto como los 336 m de recta entre las dos bocas; ahora cuenta su coste (`DomainNavigation.route_length`).
+  - Bots y portales: cruzaban sin querer y volvían. La malla de navegación deja fuera las bocas (`DomainNavigation._block_link_mouths`).
+  - Plano: salía con las salas de 36 m encima del hub (se dibujaba con un greybox sin preparar) y la prueba de desfase no lo veía.
+  - Audio: el apagado espera pasadas reales del mezclador (bajo carga quedaban instancias sin liberar).
+
+**Verificado:** `scripts/check_project.py` → 45 scripts, 382 pruebas, 8 874 aserciones, paquete aislado arranca; `scripts/check_gdscript.py` limpio. `main` daba 40 scripts y 322 pruebas.
+
+**Bots, antes y después** (`--bots-sim=6 --bots-sim-quit --bots-seed=S`, semillas 1 y 2, cuatro rondas por celda; «todo» incluye portales y antigravedad):
+
+| Ronda 3 | Antes | Solo IA | Todo |
+|---|---|---|---|
+| Bajas por bot | 1,32 | 2,07 | 2,46 |
+| Bots con cuota (de 7) | 0,25 | 1,00 | 2,00 |
+| Con rival a la vista | 21,9 % | 28,6 % | 30,9 % |
+| Solo en la sala | 19,3 % | 7,9 % | 2,9 % |
+| Sin secundarias | 23,5 % | 46,5 % | 48,7 % |
+
+Las tres rondas y el resto de métricas, en [06 · Armas y peleas](06_IA.md#armas-y-peleas-2026-12-22). En la ronda 2: 1,50 → 2,04 bajas por bot y 1,50 → 3,00 bots con cuota. Portales: 68 saltos en doce rondas, tres de cada cuatro por 1↔2.
+
+**Decisiones pendientes de Karma:**
+- Bots: `max_bots_per_room` 4 y `max_bots_per_target` 3; saben dónde hay pelea en todo el Dominio, no solo en su sala.
+- Bots: no van más armados (recogen lo mismo y gastan antes). Para que lleguen armados haría falta más armas junto a entradas y portales o reaparición más corta: es mapa o balance, no IA.
+- Portales: apagados durante la Purga; la sala 3 los tiene asimétricos (por tráfico de las demos); en juego libre están todos encendidos; el enlace 4↔1 es blanco.
+- Portal 2→1 de la sala 2: quedó entre el arma M8 (7 m) y el orbe H2 (13 m). Los bots ya lo rodean; un jugador que vaya por ellos puede saltar sin querer.
+- Antigravedad: 15 s activa y 20 s de enfriamiento; solo la pulsan Runners vivos.
+- Spawns del hub a 9,5 m del centro.
+
+**Pendiente técnico:**
+- Nadie ha jugado esto con mando ni lo ha oído con altavoces: solo pruebas, simulaciones y capturas.
+- Bots y portales: quedan 12 vueltas por el mismo enlace en menos de 10 s en una hora de partida (antes, 15 en media hora). Un bot no recuerda que acaba de saltar y cada segundo vuelve a elegir arma y pelea.
+- Ronda 1: los choques entre Runners suben de 2,2 a 3,4 por bot y minuto con todo junto.
+- Los bots no buscan las placas de antigravedad: las pisan si les quedan de paso.
+- Misiles ya en vuelo hacia un Runner que salta por un portal: sin probar (quien salta sí suelta su propia fijación).
+- Cámara lejana (7 m) en el spawn del hub: sin revisar.
+- `max_bots_per_target` no se midió por separado del cupo por sala.
+
 ## 2026-12-22 · Claude: jugar contra los bots (menú, HUD, radar, ayuda, audio y siluetas)
 
 **Rama:** `claude/great-newton-8awe68`, construida sobre PR #15 (`37ddd51`, los siete bots). Seis frentes en paralelo, cada uno en su worktree, integrados por cherry-pick sin conflictos.
