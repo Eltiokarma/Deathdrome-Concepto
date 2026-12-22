@@ -265,7 +265,9 @@
     "camera.cockpit": "object",
     "camera.cockpit.height_m": "number",
     "camera.cockpit.distance_m": "number",
-    "camera.cockpit.pitch_deg": "number"
+    "camera.cockpit.pitch_deg": "number",
+    "hud": "object",
+    "hud.radar_range_m": "number"
   },
   "runners": {
     "formulas": "object",
