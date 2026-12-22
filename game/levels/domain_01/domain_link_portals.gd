@@ -8,7 +8,7 @@ extends Node3D
 ## Color de cada enlace, por la sala de la que sale hacia la siguiente.
 const LINK_COLORS := {
 	1: Color(0.15, 0.9, 1.0), 2: Color(1.0, 0.3, 0.85),
-	3: Color(0.6, 1.0, 0.2), 4: Color(0.55, 0.5, 1.0),
+	3: Color(0.6, 1.0, 0.2), 4: Color(1.0, 0.72, 0.15),
 }
 
 var portals: Array[LinkPortal] = []

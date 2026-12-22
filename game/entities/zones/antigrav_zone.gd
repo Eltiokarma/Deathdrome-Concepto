@@ -6,7 +6,8 @@ extends Node3D
 ## `gravity_scale_at` en cada paso, así que no guarda estado en el Runner: salir, apagarse,
 ## reaparecer dentro o liberar la sección devuelven la gravedad normal sin más.
 
-## Violeta azulado: no coincide con el color de ningún Runner ni con rampas o pickups.
+## Violeta azulado: no coincide con ningún Runner, rampa ni portal de enlace. El pickup de
+## escudo usa un violeta parecido, pero es un cubo pequeño que gira.
 const COLOR := Color(0.56, 0.45, 1.0)
 const MARK_ALPHA := 0.1
 const EDGE_IDLE_ALPHA := 0.35
