@@ -11,7 +11,9 @@ extends Node
 signal finished(summary: Dictionary)
 
 const SUMMARY_METRICS: Array[String] = ["hub_idle_frac", "clumped_frac", "alone_in_room_frac",
-		"sees_rival_frac", "has_target_frac", "search_s_per_life", "laser_hits_per_fire_s"]
+		"sees_rival_frac", "has_target_frac", "search_s_per_life", "laser_hits_per_fire_s",
+		"unarmed_frac", "stalled_frac", "weapon_pickups_per_bot", "health_pickups_per_bot",
+		"fight_join_s"]
 
 var rounds_total: int = 1
 var rounds: Array[Dictionary] = []
@@ -51,6 +53,9 @@ func setup(sandbox: Node, total: int) -> void:
 	EventBus.secondary_fired.connect(func(_runner: Runner, id: StringName) -> void:
 		if not _current.is_empty():
 			_current.fired[id] = int(_current.fired.get(id, 0)) + 1)
+	EventBus.pickup_collected.connect(func(runner: Runner, id: StringName) -> void:
+		if not _current.is_empty() and _is_bot(runner):
+			_metrics.add_pickup(runner.name, String(id)))
 	EventBus.defense_used.connect(func(_runner: Runner, id: StringName) -> void:
 		if not _current.is_empty():
 			_current.defenses[id] = int(_current.defenses.get(id, 0)) + 1)
@@ -96,7 +101,7 @@ func _physics_process(delta: float) -> void:
 			samples.append(_sample(runner, director))
 			_note_crashes(runner)
 		else:
-			others.append({"area": director.area_at(runner.global_position)})
+			others.append({"area": director.area_at(runner.global_position), "firing": false})
 	_metrics.add_sample(delta, _round_s, samples, others)
 
 
@@ -115,7 +120,8 @@ func _sample(bot: Runner, director: BotDirector) -> Dictionary:
 			"purposeful": brain.state in [BotBrain.State.ESCAPE, BotBrain.State.FLEE_PURGE],
 			"sees": not brain.perception.visible_rivals().is_empty(),
 			"tracks": is_instance_valid(brain.target),
-			"firing": bot.last_input.laser and not bot.health.in_safe_zone}
+			"firing": bot.last_input.laser and not bot.health.in_safe_zone,
+			"armed": not bot.inventory.slots.is_empty()}
 
 
 ## Choque = contacto lateral nuevo (el suelo y las rampas de frente no cuentan). Rozar un

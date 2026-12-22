@@ -11,6 +11,11 @@ const CLUMP_M := 12.0
 ## Tiempo razonable para salir del hub tras aparecer; pasado ese plazo, estar en el hub sin
 ## ir al portal ni huir de la Purga cuenta como «sin motivo».
 const HUB_EXIT_S := 8.0
+## Fuera del hub, por debajo de esta velocidad media el bot cuenta como parado.
+const STALLED_MPS := 1.0
+## Una pelea (alguien dispara en un área con dos o más Runners) sigue viva este tiempo
+## después del último disparo.
+const FIGHT_HOLD_S := 5.0
 
 var _alive_s: float = 0.0
 var _zone_s: Dictionary = {}
@@ -30,12 +35,21 @@ var _first_contact: Dictionary = {}
 var _life_seen: Dictionary = {}
 var _search_s: Array[float] = []
 var _names: Dictionary = {}
+var _unarmed_s: float = 0.0
+var _stalled_s: float = 0.0
+var _last_position: Dictionary = {}
+var _pickups: Dictionary = {}
+## Por área: {since, quiet, joined} de la pelea en curso.
+var _fights: Dictionary = {}
+var _fight_count: int = 0
+var _join_s: Array[float] = []
 
 
 ## Una muestra de `delta` segundos. Cada entrada describe a un bot vivo y en la arena:
 ## name, position, zone ("hub" | "corridor" | "room"), area (0 hub, 1–4 sala con su conexión),
 ## state, purposeful (va al portal o huye de la Purga), life_s (segundos de esta vida),
-## sees (ve a un rival), tracks (tiene objetivo) y firing (aprieta el láser).
+## sees (ve a un rival), tracks (tiene objetivo), firing (aprieta el láser) y, opcional,
+## armed (lleva alguna secundaria; sin el dato cuenta como armado).
 ## `round_s` son los segundos de ronda jugados; `others` son posiciones de Runners que no
 ## son bots (para saber si un bot está solo en su sala), con su área.
 func add_sample(delta: float, round_s: float, bots: Array[Dictionary],
@@ -61,7 +75,10 @@ func add_sample(delta: float, round_s: float, bots: Array[Dictionary],
 		_sees_s += delta if bot.sees else 0.0
 		_tracks_s += delta if bot.tracks else 0.0
 		_fire_s += delta if bot.firing else 0.0
+		_unarmed_s += 0.0 if bot.get("armed", true) else delta
+		_note_speed(bot, delta)
 		_note_contact(bot, round_s)
+	_note_fights(delta, round_s, bots, others)
 
 
 ## Choque nuevo de un bot: "wall" (muro, pilar, rampa de lado) o "runner" (otro Runner).
@@ -72,6 +89,12 @@ func add_crash(bot_name: String, kind: String) -> void:
 
 func add_laser_hit() -> void:
 	_laser_hits += 1
+
+
+## Pickup recogido por un bot: `id` es el arma o el ítem (p. ej. "missile", "health_orb").
+func add_pickup(bot_name: String, id: String) -> void:
+	_names[bot_name] = true
+	_add(_pickups, id, 1.0)
 
 
 ## Resumen de la ronda. Las fracciones son sobre el tiempo de bot vivo en la arena.
@@ -111,7 +134,60 @@ func report() -> Dictionary:
 		"laser_fire_s": snappedf(_fire_s, 0.1),
 		"laser_hits": _laser_hits,
 		"laser_hits_per_fire_s": snappedf(_laser_hits / maxf(_fire_s, 0.001), 0.01),
+		"unarmed_frac": _frac(_unarmed_s),
+		"stalled_frac": _frac(_stalled_s),
+		"pickups": _pickups.duplicate(),
+		"weapon_pickups_per_bot": snappedf(_weapon_pickups() / bots, 0.01),
+		"health_pickups_per_bot": snappedf(_pickups.get("health_orb", 0.0) / bots, 0.01),
+		"fights": _fight_count,
+		"fights_joined": _join_s.size(),
+		"fight_join_s": snappedf(_mean(_join_s), 0.1),
 	}
+
+
+func _weapon_pickups() -> float:
+	var total: float = 0.0
+	for id: String in _pickups:
+		total += 0.0 if id == "health_orb" else float(_pickups[id])
+	return total
+
+
+## Parado: fuera del hub y casi sin moverse desde la muestra anterior (duelos lentos incluidos).
+func _note_speed(bot: Dictionary, delta: float) -> void:
+	var bot_name: String = bot.name
+	var before: Vector3 = _last_position.get(bot_name, Vector3.INF)
+	_last_position[bot_name] = bot.position
+	if before == Vector3.INF or bot.zone == "hub" or delta <= 0.0:
+		return
+	if _flat_distance(before, bot.position) / delta < STALLED_MPS:
+		_stalled_s += delta
+
+
+## Peleas por área (salas 1–4): empieza cuando un bot dispara con otro Runner en su área y
+## dura hasta FIGHT_HOLD_S sin disparos. Si empezó con dos Runners, anota cuánto tarda en
+## llegar un tercero (`fight_join_s`); las que terminan sin tercero quedan sin sumar.
+func _note_fights(delta: float, round_s: float, bots: Array[Dictionary],
+		others: Array[Dictionary]) -> void:
+	var present: Dictionary = {}
+	var firing: Dictionary = {}
+	for runner: Dictionary in bots + others:
+		var area: int = runner.area
+		present[area] = int(present.get(area, 0)) + 1
+		if runner.get("firing", false):
+			firing[area] = true
+	for area: int in present:
+		if area <= 0 or present[area] < 2 or not firing.has(area) or _fights.has(area):
+			continue
+		_fights[area] = {"since": round_s, "quiet": 0.0, "joined": present[area] > 2}
+		_fight_count += 1
+	for area: int in _fights.keys():
+		var fight: Dictionary = _fights[area]
+		fight.quiet = 0.0 if firing.has(area) else float(fight.quiet) + delta
+		if not fight.joined and int(present.get(area, 0)) > 2:
+			fight.joined = true
+			_join_s.append(round_s - float(fight.since))
+		if fight.quiet > FIGHT_HOLD_S or int(present.get(area, 0)) < 2:
+			_fights.erase(area)
 
 
 func _is_clumped(bot: Dictionary, bots: Array[Dictionary]) -> bool:
