@@ -29,6 +29,10 @@ const MIN_Y := -1.0
 const MAX_Y := 8.5
 ## Grupo de las navegaciones horneadas: quien añade enlaces (portales) las busca por aquí.
 const GROUP := &"domain_navigation"
+## Alcance con el que un enlace se engancha a la malla. Sus extremos van delante de cada boca
+## de portal, al borde del hueco que la malla deja alrededor (ver _block_link_mouths), y el
+## horneado redondea ese borde a la celda.
+const LINK_REACH_M := 3.0
 const EXCLUDED_GROUPS: Array[StringName] = [&"greybox_gate", &"greybox_ceiling"]
 
 var bake_seconds: float = 0.0
@@ -36,9 +40,11 @@ var polygon_count: int = 0
 var _map := RID()
 var _region := RID()
 var _greybox: PenalAltiplanoGreybox
-## Consulta reutilizada por route_length: pide de cada punto si es de un enlace y cuál.
+## Consulta reutilizada por path y route_length: pide de cada punto si es de un enlace y cuál.
 var _query := NavigationPathQueryParameters3D.new()
 var _result := NavigationPathQueryResult3D.new()
+## Bocas de cada enlace (RID → [boca del inicio, boca del final]); ver set_link_mouths.
+var _link_mouths: Dictionary = {}
 
 
 func _enter_tree() -> void:
@@ -65,6 +71,7 @@ func bake_from(greybox: Node3D) -> void:
 	_collect(greybox, source, global_transform.affine_inverse())
 	if _greybox != null:
 		_block_podium(source, global_transform.affine_inverse())
+		_block_link_mouths(source, global_transform.affine_inverse())
 	var mesh := NavigationMesh.new()
 	mesh.cell_size = CELL_SIZE
 	mesh.cell_height = CELL_HEIGHT
@@ -84,6 +91,7 @@ func bake_from(greybox: Node3D) -> void:
 	NavigationServer3D.map_set_use_async_iterations(_map, false)
 	NavigationServer3D.map_set_cell_size(_map, CELL_SIZE)
 	NavigationServer3D.map_set_cell_height(_map, CELL_HEIGHT)
+	NavigationServer3D.map_set_link_connection_radius(_map, LINK_REACH_M)
 	_region = NavigationServer3D.region_create()
 	NavigationServer3D.region_set_use_async_iterations(_region, false)
 	NavigationServer3D.region_set_map(_region, _map)
@@ -94,12 +102,14 @@ func bake_from(greybox: Node3D) -> void:
 	bake_seconds = (Time.get_ticks_usec() - started) / 1_000_000.0
 
 
-## Ruta sobre la malla (puntos en mundo); vacía si no hay malla o no hay camino.
+## Ruta sobre la malla (puntos en mundo); vacía si no hay malla o no hay camino. Si la ruta
+## toma un portal de enlace, acaba dentro de su boca de entrada: el salto lo da el portal y,
+## al otro lado, quien conduce pide una ruta nueva.
 func path(from: Vector3, to: Vector3) -> PackedVector3Array:
 	if not is_ready():
 		return PackedVector3Array()
-	var points: PackedVector3Array = NavigationServer3D.map_get_path(_map, from, to, true)
-	return points if _reaches(points, to) else PackedVector3Array()
+	var points: PackedVector3Array = _query_route(from, to)
+	return _up_to_first_mouth(points) if _reaches(points, to) else PackedVector3Array()
 
 
 ## Metros que cuesta la ruta entre dos puntos; INF si no hay camino. Un enlace de navegación
@@ -108,13 +118,7 @@ func path(from: Vector3, to: Vector3) -> PackedVector3Array:
 func route_length(from: Vector3, to: Vector3) -> float:
 	if not is_ready():
 		return INF
-	_query.map = _map
-	_query.start_position = from
-	_query.target_position = to
-	_query.metadata_flags = (NavigationPathQueryParameters3D.PATH_METADATA_INCLUDE_TYPES
-			| NavigationPathQueryParameters3D.PATH_METADATA_INCLUDE_RIDS)
-	NavigationServer3D.query_path(_query, _result)
-	var points: PackedVector3Array = _result.path
+	var points: PackedVector3Array = _query_route(from, to)
 	if not _reaches(points, to):
 		return INF
 	var types: PackedInt32Array = _result.path_types
@@ -133,6 +137,48 @@ func closest_point(point: Vector3) -> Vector3:
 	if not is_ready():
 		return point
 	return NavigationServer3D.map_get_closest_point(_map, point)
+
+
+## Bocas de un enlace de navegación: el centro de cada portal, que queda dentro del hueco de
+## la malla. Para tomar el enlace no basta llegar a su extremo: hay que conducir hasta dentro
+## de la boca, y `path()` añade ese último tramo.
+func set_link_mouths(link: RID, start_mouth: Vector3, end_mouth: Vector3) -> void:
+	_link_mouths[link] = [start_mouth, end_mouth]
+
+
+func forget_link(link: RID) -> void:
+	_link_mouths.erase(link)
+
+
+## Ruta cruda del servidor; deja en `_result` el tipo y el RID de cada punto.
+func _query_route(from: Vector3, to: Vector3) -> PackedVector3Array:
+	_query.map = _map
+	_query.start_position = from
+	_query.target_position = to
+	_query.metadata_flags = (NavigationPathQueryParameters3D.PATH_METADATA_INCLUDE_TYPES
+			| NavigationPathQueryParameters3D.PATH_METADATA_INCLUDE_RIDS)
+	NavigationServer3D.query_path(_query, _result)
+	return _result.path
+
+
+## Corta la ruta en el primer enlace con bocas y la termina dentro de la boca por la que
+## se entra (la más cercana al punto donde la ruta deja la malla).
+func _up_to_first_mouth(points: PackedVector3Array) -> PackedVector3Array:
+	var types: PackedInt32Array = _result.path_types
+	for index: int in range(points.size() - 1):
+		if types[index] != NavigationPathQueryResult3D.PATH_SEGMENT_TYPE_LINK:
+			continue
+		var mouths: Array = _link_mouths.get(_result.path_rids[index], [])
+		if mouths.is_empty():
+			continue
+		var entry: Vector3 = points[index]
+		var nearest: Vector3 = mouths[0]
+		if entry.distance_squared_to(mouths[1]) < entry.distance_squared_to(nearest):
+			nearest = mouths[1]
+		var cut: PackedVector3Array = points.slice(0, index + 1)
+		cut.append(nearest)
+		return cut
+	return points
 
 
 ## El servidor devuelve el tramo hasta el punto alcanzable más cercano: si acaba lejos del
@@ -231,13 +277,7 @@ func _add_ground(source: NavigationMeshSourceGeometryData3D, to_local: Transform
 func _block_podium(source: NavigationMeshSourceGeometryData3D, to_local: Transform3D) -> void:
 	var height: float = MAX_Y - MIN_Y + 4.0
 	var center := Transform3D(Basis.IDENTITY, Vector3(0, MIN_Y + height / 2.0, 0))
-	var podium := CylinderMesh.new()
-	podium.top_radius = PenalAltiplanoGreybox.PODIUM_RADIUS
-	podium.bottom_radius = PenalAltiplanoGreybox.PODIUM_RADIUS
-	podium.height = height
-	podium.radial_segments = 16
-	podium.rings = 0
-	source.add_faces(podium.get_faces(), to_local * _greybox.global_transform * center)
+	_add_column(source, to_local, Vector3.ZERO, PenalAltiplanoGreybox.PODIUM_RADIUS)
 	var run: float = PenalAltiplanoGreybox.PODIUM_RAMP_FOOT - PenalAltiplanoGreybox.PODIUM_RADIUS
 	for gate: int in PenalAltiplanoGreybox.GATES:
 		var axis: Vector3 = PenalAltiplanoGreybox.GATES[gate]
@@ -251,7 +291,42 @@ func _block_podium(source: NavigationMeshSourceGeometryData3D, to_local: Transfo
 				* Transform3D(Basis.IDENTITY, middle))
 
 
+## La boca de cada portal de enlace queda fuera de la malla, como si su cilindro de entrada
+## fuera un pilar: las rutas pasan a AGENT_RADIUS de él y solo entra quien va a saltar
+## (`path()` lleva hasta dentro). Con la boca transitable, un bot que iba por un arma del otro
+## lado del aro lo cruzaba sin querer y tenía que volver: uno de cada tres saltos era eso.
+func _block_link_mouths(
+	source: NavigationMeshSourceGeometryData3D, to_local: Transform3D,
+) -> void:
+	if not _greybox.is_large():
+		return
+	var radius: float = Balance.get_f("link_portals.radius_m")
+	for gate: int in PenalAltiplanoGreybox.LINK_PORTALS:
+		var mouths: Dictionary = PenalAltiplanoGreybox.LINK_PORTALS[gate]
+		for side: String in mouths:
+			var flat: Vector2 = _greybox.room_point(mouths[side].x, mouths[side].y, gate)
+			_add_column(source, to_local, Vector3(flat.x, 0.0, flat.y), radius)
+
+
+## Columna sólida para el horneado, de MIN_Y hasta más allá de MAX_Y, con el pie en `base`
+## (coordenadas del greybox).
+func _add_column(
+	source: NavigationMeshSourceGeometryData3D, to_local: Transform3D, base: Vector3,
+	radius: float,
+) -> void:
+	var height: float = MAX_Y - MIN_Y + 4.0
+	var column := CylinderMesh.new()
+	column.top_radius = radius
+	column.bottom_radius = radius
+	column.height = height
+	column.radial_segments = 16
+	column.rings = 0
+	var center := Transform3D(Basis.IDENTITY, Vector3(base.x, MIN_Y + height / 2.0, base.z))
+	source.add_faces(column.get_faces(), to_local * _greybox.global_transform * center)
+
+
 func _free_rids() -> void:
+	_link_mouths.clear()
 	if _region.is_valid():
 		NavigationServer3D.free_rid(_region)
 		_region = RID()

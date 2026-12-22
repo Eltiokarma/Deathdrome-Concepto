@@ -20,6 +20,7 @@ var _layout: PenalAltiplanoGreybox
 ## Parejas [portal de la sala g hacia g+1, portal de la sala g+1 hacia g].
 var _pairs: Array = []
 var _nav_map := RID()
+var _navigation: DomainNavigation
 var _nav_links: Array[RID] = []
 var _nav_enabled: Array[bool] = []
 
@@ -92,6 +93,7 @@ func sync_navigation() -> void:
 	if navigation.get_map() != _nav_map:
 		_free_links()
 		_nav_map = navigation.get_map()
+		_navigation = navigation
 		for pair: Array in _pairs:
 			_nav_links.append(_make_link(pair[0], pair[1]))
 			_nav_enabled.append(false)
@@ -127,29 +129,40 @@ func _make(
 	return portal_node
 
 
+## La malla deja un hueco alrededor de cada boca (DomainNavigation), así que el enlace va de
+## un puesto de salida al otro, delante de los aros, y la navegación guarda el centro de cada
+## boca para llevar hasta dentro a quien lo tome.
 func _make_link(a: LinkPortal, b: LinkPortal) -> RID:
 	var link: RID = NavigationServer3D.link_create()
+	var start: Vector3 = a.exit_point()
+	var end: Vector3 = b.exit_point()
 	NavigationServer3D.link_set_map(link, _nav_map)
 	NavigationServer3D.link_set_bidirectional(link, true)
-	NavigationServer3D.link_set_start_position(link, a.global_position)
-	NavigationServer3D.link_set_end_position(link, b.global_position)
-	var length: float = maxf(1.0, a.global_position.distance_to(b.global_position))
+	NavigationServer3D.link_set_start_position(link, start)
+	NavigationServer3D.link_set_end_position(link, end)
+	var length: float = maxf(1.0, start.distance_to(end))
 	NavigationServer3D.link_set_travel_cost(link,
 			Balance.get_f("link_portals.nav_cost_m") / length)
 	NavigationServer3D.link_set_enabled(link, false)
+	_navigation.set_link_mouths(link, a.global_position, b.global_position)
 	return link
 
 
 func _free_links() -> void:
 	for link: RID in _nav_links:
+		if is_instance_valid(_navigation):
+			_navigation.forget_link(link)
 		NavigationServer3D.free_rid(link)
 	_nav_links.clear()
 	_nav_enabled.clear()
 	_nav_map = RID()
+	_navigation = null
 
 
-## `--link-portals-log` imprime cada salto: sirve para contar cruces en partidas de bots.
+## `--link-portals-log` imprime cada salto con su segundo de partida: sirve para contar cruces
+## en partidas de bots y ver si un bot vuelve enseguida por donde vino.
 func _on_teleported(runner: Runner, from_room: int, to_room: int) -> void:
 	teleports += 1
 	if "--link-portals-log" in OS.get_cmdline_user_args():
-		print("LINK %d %s %d→%d" % [teleports, runner.name, from_room, to_room])
+		var seconds: float = Engine.get_physics_frames() / float(Engine.physics_ticks_per_second)
+		print("LINK %d t=%.1f %s %d→%d" % [teleports, seconds, runner.name, from_room, to_room])

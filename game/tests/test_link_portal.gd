@@ -312,9 +312,10 @@ func test_navigation_route_through_link_is_shorter_than_through_hub() -> void:
 	var route: PackedVector3Array = navigation.path(start, goal)
 	var entry: LinkPortal = links.portal(1, 2)
 	var exit: LinkPortal = links.portal(2, 1)
-	assert_true(_passes(route, entry.global_position), "La ruta entra por el portal 1 → 2")
-	assert_true(_passes(route, exit.global_position), "y sale por su pareja")
-	var walked: float = _length(route) - entry.global_position.distance_to(exit.global_position)
+	assert_true(_passes(route, entry.exit_point()), "La ruta llega por delante del portal 1 → 2")
+	assert_almost_eq(route[route.size() - 1], entry.global_position, Vector3.ONE * 0.01,
+			"y acaba dentro de su boca: el resto se pide al otro lado")
+	var walked: float = _length(route) + _length(navigation.path(exit.exit_point(), goal))
 	assert_lt(walked, 150.0, "Metros conducidos por el enlace")
 	assert_lt(walked, through_hub * 0.3)
 	# Una ronda con la sala 2 cerrada apaga el enlace: la ruta vuelve a ser la del hub.
@@ -344,15 +345,82 @@ func test_route_length_counts_the_link_as_its_crossing_cost() -> void:
 	links.sync_navigation()
 	var entry: LinkPortal = links.portal(1, 2)
 	var exit: LinkPortal = links.portal(2, 1)
-	var hop: float = entry.global_position.distance_to(exit.global_position)
 	var cost: float = Balance.get_f("link_portals.nav_cost_m")
-	var expected: float = _length(navigation.path(start, goal)) - hop + cost
-	assert_almost_eq(navigation.route_length(start, goal), expected, 0.01,
+	# El enlace va de un puesto de salida al otro (la malla no entra en las bocas).
+	var expected: float = (navigation.route_length(start, entry.exit_point()) + cost
+			+ navigation.route_length(exit.exit_point(), goal))
+	assert_almost_eq(navigation.route_length(start, goal), expected, 1.0,
 			"El salto cuenta su coste, no la recta entre las dos bocas")
 	assert_almost_eq(navigation.route_length(goal, start), expected, 1.0, "Igual de vuelta")
 	assert_lt(expected, through_hub * 0.3, "Por el portal, el fondo de la sala vecina queda cerca")
 	gut.p("Fondo de sala 1 a fondo de sala 2: %.0f m por el hub, %.0f m por el portal"
 			% [through_hub, expected])
+
+
+## La malla no entra en el cilindro de un portal: una ruta que no lo toma lo rodea.
+func test_navigation_mesh_keeps_clear_of_every_mouth() -> void:
+	sandbox.add_bots(0)
+	var navigation: DomainNavigation = sandbox.director.navigation
+	links.sync_navigation()
+	var radius: float = Balance.get_f("link_portals.radius_m")
+	var crossed: int = 0
+	for portal: LinkPortal in links.portals:
+		var nearest: Vector3 = navigation.closest_point(portal.global_position)
+		assert_gt(_flat_gap(nearest, portal.global_position), radius + 1.0,
+				"%s: la malla no llega a la boca" % portal.name)
+		assert_lt(_flat_gap(navigation.closest_point(portal.exit_point()), portal.exit_point()),
+				DomainNavigation.LINK_REACH_M, "%s: el puesto de salida sí la toca" % portal.name)
+		# De un lado al otro del aro, a lo largo del muro: la ruta lo rodea. Solo donde los
+		# dos lados son suelo libre (en la sala 3 un lado es el pie de una plataforma).
+		var side: Vector3 = portal.normal().cross(Vector3.UP) * (radius + 6.0)
+		var left: Vector3 = portal.global_position - side
+		var right: Vector3 = portal.global_position + side
+		if navigation.closest_point(left).distance_to(left) > 1.0 or (
+				navigation.closest_point(right).distance_to(right) > 1.0):
+			continue
+		var route: PackedVector3Array = navigation.path(left, right)
+		assert_false(route.is_empty(), "%s: hay ruta de lado a lado" % portal.name)
+		assert_gt(_clearance(route, portal.global_position), radius + 0.5,
+				"%s: la ruta de lado a lado no pisa la boca" % portal.name)
+		crossed += 1
+	assert_gt(crossed, links.portals.size() / 2, "Rutas de lado a lado comprobadas")
+	gut.p("Rutas de lado a lado comprobadas en %d de %d bocas" % [crossed, links.portals.size()])
+
+
+## El caso que lo destapó: en la sala 2 el portal hacia la 1 está entre un arma (M8) y un
+## orbe de salud (H2), en el mismo carril. Un bot que va de uno a otro no debe saltar.
+func test_real_bot_driving_past_a_mouth_does_not_jump() -> void:
+	var bot: Runner = sandbox.add_bots(1)[0]
+	var brain: BotBrain = bot.controller
+	bot.controller = null
+	bot.set_physics_process(true)
+	links.set_physics_process(true)
+	var from: Vector2 = greybox.room_point(-96, 172, 2)
+	var to: Vector2 = greybox.room_point(-96, 200, 2)
+	var destination := Vector3(to.x, 0, to.y)
+	var mouth: Vector3 = links.portal(2, 1).global_position
+	var toward: Vector3 = destination - Vector3(from.x, 0, from.y)
+	bot.reset_at(Vector3(from.x, 0.1, from.y), atan2(-toward.x, -toward.z))
+	await wait_physics_frames(2)
+	var arrived_at: int = -1
+	var closest: float = INF
+	for frame: int in range(60 * 20):
+		var input := InputFrame.new()
+		brain._repath_left -= STEP
+		brain._drive(input, destination)
+		brain._unstick(input, STEP)
+		bot.input_frame = input
+		await wait_physics_frames(1)
+		closest = minf(closest, _flat_gap(bot.global_position, mouth))
+		if _flat_gap(bot.global_position, destination) < 4.0:
+			arrived_at = frame
+			break
+	assert_gt(arrived_at, 0, "El bot llega al otro lado del aro")
+	assert_eq(links.teleports, 0, "sin saltar")
+	assert_eq(greybox.area_at(bot.global_position), 2, "y sigue en su sala")
+	assert_gt(closest, Balance.get_f("link_portals.radius_m"), "Nunca entró en la boca")
+	gut.p("Pasó a %.1f m del centro de la boca (radio %.1f m)" % [
+			closest, Balance.get_f("link_portals.radius_m")])
 
 
 func test_real_bot_crosses_the_link_and_keeps_going() -> void:
@@ -442,6 +510,21 @@ func _length(route: PackedVector3Array) -> float:
 	for index: int in range(1, route.size()):
 		total += route[index - 1].distance_to(route[index])
 	return total
+
+
+func _flat_gap(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+## Distancia mínima, en planta, de una ruta a un punto (muestreada cada medio metro).
+func _clearance(route: PackedVector3Array, point: Vector3) -> float:
+	var closest: float = INF
+	for index: int in range(1, route.size()):
+		var steps: int = maxi(1, ceili(route[index - 1].distance_to(route[index]) / 0.5))
+		for step: int in range(steps + 1):
+			var sample: Vector3 = route[index - 1].lerp(route[index], float(step) / steps)
+			closest = minf(closest, _flat_gap(sample, point))
+	return closest
 
 
 func _passes(route: PackedVector3Array, point: Vector3) -> bool:
