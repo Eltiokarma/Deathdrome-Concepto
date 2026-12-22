@@ -141,6 +141,19 @@ func test_spawns_clear_of_podium_ramps_with_margin() -> void:
 		assert_eq(hits.size(), 0, "%s libre de rampas y podio" % spawn.name)
 		var outward := Vector3(spawn.global_position.x, 0, spawn.global_position.z).normalized()
 		assert_gt((-spawn.global_basis.z).dot(outward), 0.99, "%s mira hacia afuera" % spawn.name)
+		assert_almost_eq(spawn.global_position.y, Balance.get_f("respawn.spawn_drop_m"), 0.01,
+				"%s sale desde arriba" % spawn.name)
+
+
+func test_spawn_drops_to_hub_floor() -> void:
+	var runner: Runner = sandbox.runner
+	var spawn: Marker3D = get_tree().get_nodes_in_group(&"spawn_points")[0]
+	runner.reset_at(spawn.global_position, spawn.global_rotation.y)
+	await wait_physics_frames(2)
+	assert_false(runner.is_on_floor(), "Arranca en el aire")
+	await wait_seconds(1.2)
+	assert_true(runner.is_on_floor(), "Aterriza en el piso del hub")
+	assert_almost_eq(runner.global_position.y, 0.0, 0.1, "Sobre el suelo, no sobre el podio")
 
 
 func test_reserves_hidden_from_hub_at_gun_and_jump_height() -> void:
@@ -322,3 +335,32 @@ func _ceiling_above(point: Vector3, limit: float = 20.0) -> float:
 	var query := PhysicsRayQueryParameters3D.create(point, point + Vector3.UP * limit, 1)
 	var hit: Dictionary = greybox.get_world_3d().direct_space_state.intersect_ray(query)
 	return INF if hit.is_empty() else hit.position.y
+
+
+func test_domain_one_offers_missile_and_shockwave_pickups() -> void:
+	var weapons: Dictionary = {}
+	for pickup: Pickup in get_tree().get_nodes_in_group(&"pickups"):
+		if pickup.kind == &"weapon":
+			weapons[pickup.weapon_id] = int(weapons.get(pickup.weapon_id, 0)) + 1
+	assert_gt(int(weapons.get(&"missile", 0)), 0, "Hay misiles")
+	assert_gt(int(weapons.get(&"shockwave", 0)), 0, "La onda llega ya en el Dominio 1")
+
+
+func test_every_pickup_rests_on_open_floor() -> void:
+	var space: PhysicsDirectSpaceState3D = greybox.get_world_3d().direct_space_state
+	var probe := PhysicsShapeQueryParameters3D.new()
+	var ball := SphereShape3D.new()
+	ball.radius = 1.0
+	probe.shape = ball
+	probe.collision_mask = 1
+	var pickups: Array[Node] = get_tree().get_nodes_in_group(&"pickups")
+	for pickup: Pickup in pickups:
+		var spot: Vector3 = pickup.global_position
+		var ground: float = _ground_at(spot, spot.y + 0.5)
+		assert_almost_eq(ground, spot.y, 0.3, "%s sobre su piso" % pickup.name)
+		probe.transform = Transform3D(Basis(), spot + Vector3.UP * 1.3)
+		assert_true(space.intersect_shape(probe, 1).is_empty(), "%s lejos de muros" % pickup.name)
+		for other: Pickup in pickups:
+			if other != pickup:
+				assert_gt(spot.distance_to(other.global_position), 8.0,
+						"%s separado de %s" % [pickup.name, other.name])

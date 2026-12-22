@@ -109,6 +109,27 @@ func test_no_respawn_during_purge_and_round_start_restores() -> void:
 	assert_eq(greybox.area_at(runner.global_position), 0)
 
 
+
+func test_spent_lives_mean_no_respawn_until_next_round() -> void:
+	_start_playing()
+	watch_signals(EventBus)
+	var lives: int = Balance.get_i("round.lives_per_round")
+	assert_eq(progress.lives_left(runner), lives)
+	for life: int in range(lives):
+		_move_to_room()
+		_kill(runner, null)
+		assert_eq(progress.lives_left(runner), lives - life - 1)
+		if life < lives - 1:
+			runner.reset_at(Vector3.ZERO)
+	assert_true(progress.is_eliminated(runner))
+	assert_signal_emitted(EventBus, "runner_eliminated")
+	await wait_physics_frames(roundi((Balance.get_f("respawn.delay_s") + 1.0) * 60.0))
+	assert_true(runner.health.destroyed, "Sin vidas no reaparece")
+	clock.finish({"reason": "test"})
+	sandbox.start_round(2)
+	assert_false(runner.health.destroyed, "La ronda siguiente vuelve con todos")
+	assert_eq(progress.lives_left(runner), lives, "Y con las vidas completas")
+
 func _start_playing() -> void:
 	sandbox.start_round(1)
 	clock.tick(Balance.get_f("round.intro_s") + Balance.get_f("round.countdown_s") + 0.001)
@@ -126,6 +147,8 @@ func _kill(victim: Runner, killer: Runner) -> void:
 	hit.type = Enums.DamageType.BARRIER
 	hit.source = killer
 	hit.weapon_id = &"barrier"
+	# La barrera ya no es letal: el golpe trae toda la vida que le queda.
+	hit.amount = victim.health.current
 	victim.health.apply(hit)
 
 

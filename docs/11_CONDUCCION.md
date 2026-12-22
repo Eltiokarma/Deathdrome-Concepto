@@ -2,7 +2,7 @@
 
 ## Abrir
 
-Godot 4.6.3.stable. Desde la raíz: `python3 scripts/prepare_data.py`, abrir `game/project.godot` y F5. La escena principal es `levels/_test/driving_sandbox.tscn`. La vista orbital anterior sigue disponible en `levels/_test/test_arena.tscn` (F6).
+Godot 4.6.3.stable. Desde la raíz: `python3 scripts/prepare_data.py`, abrir `game/project.godot` y F5. La escena principal es el menú (`ui/menus/main_menu.tscn`); este banco es su opción «Práctica de conducción» (`levels/_test/driving_sandbox.tscn`). La vista orbital anterior sigue disponible en `levels/_test/test_arena.tscn` (F6).
 
 ## Controles implementados
 
@@ -10,7 +10,7 @@ Godot 4.6.3.stable. Desde la raíz: `python3 scripts/prepare_data.py`, abrir `ga
 |---|---|---|
 | Acelerar / frenar | W / S | RT / LT |
 | Girar | A / D | Stick izquierdo |
-| Saltar | Espacio | A |
+| Saltar / planear (mantener en caída) | Espacio | A |
 | Cámara cercana / lejana / cabina | C | D-pad arriba |
 | Mirar atrás | V mantenido | Clic stick derecho |
 | Pausar / continuar | Esc | Start |
@@ -49,7 +49,7 @@ Son valores de prototipo, sujetos a playtest. Los parámetros de cámara tambié
 
 `python3 scripts/check_project.py` ejecuta las pruebas GUT existentes y las nuevas de aceleración/freno, salto/apogeo, doble salto, rampa de 25°, descenso lento de cornisa, pared, cambio de stats y cámara ante pared. Hay comprobaciones de mapeos, entradas simultáneas de teclado/mando y pausa. El paquete se exporta y arranca desde un directorio sin fuentes.
 
-CI publica `combat-prototype-preview-legacy` y `combat-prototype-preview-domain01`: vista orbital y recorrido automático real en Godot. La demostración se reproduce con `godot --path game -- --driving-preview`; el movimiento se inyecta como InputFrame, no como animación de posición.
+CI publica `combat-prototype-preview-legacy` y `combat-prototype-preview-domain01`: vista orbital y recorrido automático real en Godot. La demostración se reproduce con `godot --path game --scene res://levels/_test/driving_sandbox.tscn -- --driving-preview`; el movimiento se inyecta como InputFrame, no como animación de posición.
 
 ## Playtest pendiente para Opus / Gerson
 
@@ -98,7 +98,7 @@ El volumen del ensayo tiene radio 7 m (no reproduce todavía el hub completo de 
 
 Mantén **L / Ctrl / X del mando** mientras conduces para dejar una estela de tu color. Energía según Runner; consume 30/s y regenera 10/s tras 1.5 s sin activación. El HUD muestra energía. Tus segmentos no te dañan ni bloquean; los rivales mueren al tocarlos y pueden saltarlos. Duran 3.5 s, incluso si muere el dueño. R limpia los segmentos de los Runners reiniciados.
 
-La zona franca impide emitir y disipa cualquier segmento que la toque. La comprobación de intersección es conservadora en bordes diagonales. En F7, las bajas con barrera conceden su bonus de +250. Para captura reproducible: `godot --path game -- --barrier-preview`.
+La zona franca impide emitir y disipa cualquier segmento que la toque. La comprobación de intersección es conservadora en bordes diagonales. En F7, las bajas con barrera conceden su bonus de +250. Para captura reproducible: `godot --path game --scene res://levels/_test/driving_sandbox.tscn -- --barrier-preview`.
 
 
 ### Puntaje de sesión (F7)

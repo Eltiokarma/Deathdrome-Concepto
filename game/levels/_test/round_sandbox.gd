@@ -20,7 +20,7 @@ func _ready() -> void:
 	EventBus.score_changed.connect(_on_score_changed)
 	EventBus.runner_destroyed.connect(_on_purge_victim)
 	$UI/Title.text = "PURGA / ENSAYO DE RONDA"
-	$UI/Help.text = "WASD: conducir · Espacio: saltar · Clic/J: láser · Esc: pausa\n" + (
+	$UI/Help.text = "WASD: conducir · Espacio: saltar · Clic/J: láser · Esc: pausa / menú\n" + (
 		"Enter: terminar ensayo / siguiente ronda · F7: volver a práctica\n"
 		+ "F8: avanzar a aviso/Purga · Portal a la derecha · Puntaje de sesión · Sin bots"
 	)

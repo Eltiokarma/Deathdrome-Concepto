@@ -8,7 +8,7 @@
 
 - **Motor:** Godot **4.6.3.stable**, edición estándar (GDScript), renderer *Compatibility* para correr en GPUs integradas.
 - **Plataforma objetivo:** PC (Windows / Linux). Multijugador LAN en una fase posterior.
-- **Estado:** prototipo jugable. Ocho Runners seleccionables, láser, barrera, misil rastreador, onda de choque y torres de fusión. El Dominio 1 tiene inventario, pickups, cuota, portal, reaparición, Purga y reinicio de ronda. Los rivales son blancos de ensayo; la IA de bots y la campaña siguen pendientes.
+- **Estado:** prototipo jugable. Ocho Runners seleccionables, láser, barrera, misil rastreador, onda de choque y torres de fusión. El Dominio 1 tiene inventario, pickups, cuota, portal, reaparición, Purga y reinicio de ronda. Siete bots rivales recorren el Dominio 1 con la máquina de estados de docs/06 (F8 o `--bots=N`); faltan sus tácticas avanzadas, la campaña y los menús.
 
 ---
 
@@ -50,7 +50,9 @@ python3 scripts/prepare_data.py
 godot --editor --path game
 ```
 
-Usar Godot **4.6.3.stable**. F5 abre el banco de conducción. W/S aceleran/frenan, A/D giran, Espacio salta, C cambia cámara, V mira atrás, Esc pausa, F2 cambia Runner, F3 muestra stats y R reubica la moto. Clic izquierdo/J/RB dispara el láser. **F9 abre el campo de armas:** Q/E selecciona slot y K/clic derecho dispara una secundaria. Hay tres cargas iniciales, pickups de misil/onda y torres; R reinicia el ensayo y F7 vuelve a conducción. El Dominio 1 conserva el desbloqueo del misil; la onda sigue prevista para el Dominio 2 y se ensaya aparte.
+Usar Godot **4.6.3.stable**. **F5 abre el menú principal**: «Jugar · Dominio 1: Penal Altiplano» lleva a la selección de Runner (←/→ cambia, Enter/A empieza, Esc/B vuelve) y arranca la ronda 1 contra siete bots; «Práctica de conducción» y «Práctica de armas» abren los bancos de pruebas. El menú se maneja con teclado, mando o ratón. En partida y en las prácticas, **Esc / Start** pausa y ofrece «Continuar» o «Salir al menú».
+
+En la práctica de conducción: W/S aceleran/frenan, A/D giran, Espacio salta, C cambia cámara, V mira atrás, Esc pausa, F2 cambia Runner, F3 muestra stats y R reubica la moto. Clic izquierdo/J/RB dispara el láser. **F9 abre el campo de armas:** Q/E selecciona slot y K/clic derecho dispara una secundaria. Hay tres cargas iniciales, pickups de misil/onda y torres; R reinicia el ensayo y F7 vuelve a conducción. El Dominio 1 conserva el desbloqueo del misil; la onda sigue prevista para el Dominio 2 y se ensaya aparte. En el Dominio 1, **F8** inicia una ronda con siete bots y **F4** alterna la capa de depuración de bots (estado, objetivo y dificultad, ruta y cono de visión) y registra sus transiciones en `user://logs/ai_<fecha>.csv`.
 
 Consulta [controles, pruebas y límites del prototipo](docs/11_CONDUCCION.md). La arena orbital anterior permanece en `game/levels/_test/test_arena.tscn` (F6).
 
@@ -79,7 +81,7 @@ python3 scripts/check_gdscript.py
 python3 scripts/check_project.py
 ```
 
-GUT se instala bajo `game/addons/gut/` (MIT, licencia incluida por el instalador). CI ejecuta validación de balance, lint, GUT, prueba del paquete aislado y publica videos en `combat-prototype-preview-legacy` (incluye `weapons.avi`) y `combat-prototype-preview-domain01`. Los dos grupos se renderizan en paralelo después de superar las pruebas. Las pruebas geométricas verifican colisiones y medidas; no sustituyen el playtest de conducción ni la medición de 120 fps en GPU integrada.
+GUT se instala bajo `game/addons/gut/` (MIT, licencia incluida por el instalador). CI ejecuta validación de balance, lint, GUT, prueba del paquete aislado y publica videos en `combat-prototype-preview-legacy` (incluye `weapons.avi`) , `combat-prototype-preview-domain01` y `combat-prototype-preview-bots` (`domain01_bots.avi`: siete bots, cámara que sigue al que combate). Los grupos se renderizan de dos en dos después de superar las pruebas. Las pruebas geométricas verifican colisiones y medidas; no sustituyen el playtest de conducción ni la medición de 120 fps en GPU integrada.
 
 1. Lee [CONTRIBUTING.md](CONTRIBUTING.md).
 2. Elige un issue con la etiqueta `good first issue` del milestone activo ([Roadmap](docs/08_ROADMAP.md)).

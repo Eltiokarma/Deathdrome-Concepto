@@ -89,6 +89,9 @@ const LARGE_RESERVES := {
 	"T4": Vector3(-70, 0, 192), "T5": Vector3(70, 0, 162), "T6": Vector3(35, 0, 100),
 	"M1": Vector3(-102, 3, 120), "M2": Vector3(102, 3, 160), "M3": Vector3(0, 6, 111),
 	"M4": Vector3(-64, 0, 177), "M5": Vector3(64, 0, 192), "M6": Vector3(-21, 0, 69),
+	# Doble de armas desde 2026-12-17: armas fuertes y regadas por toda la sala.
+	"M7": Vector3(-50, 0, 20), "M8": Vector3(50, 0, 20), "M9": Vector3(-56, 0, 140),
+	"M10": Vector3(56, 0, 180), "M11": Vector3(-80, 0, 170), "M12": Vector3(14, 0, 190),
 	"H1": Vector3(0, 0, 192), "H2": Vector3(-50, 0, 114),
 }
 ## Salas 2–4 a escala oficial, mismo formato local (u = derecha mirando desde el hub,
@@ -131,6 +134,8 @@ const LARGE_ROOMS := {
 			"T1": Vector3(-70, 0, 110), "T2": Vector3(70, 0, 110), "T3": Vector3(0, 0, 110),
 			"T4": Vector3(0, 0, 182), "M1": Vector3(-54, 3, 80), "M2": Vector3(54, 3, 140),
 			"M3": Vector3(-20, 0, 186), "M4": Vector3(24, 0, 34), "M5": Vector3(96, 0, 70),
+			"M6": Vector3(-96, 0, 40), "M7": Vector3(0, 0, 130), "M8": Vector3(-96, 0, 180),
+			"M9": Vector3(84, 0, 200), "M10": Vector3(-20, 0, 20),
 			"H1": Vector3(0, 0, 96), "H2": Vector3(-96, 0, 200),
 		},
 	},
@@ -167,6 +172,8 @@ const LARGE_ROOMS := {
 			"T1": Vector3(0, 0, 52), "T2": Vector3(0, 0, 120), "T3": Vector3(-56, 0, 196),
 			"T4": Vector3(56, 0, 196), "M1": Vector3(-70, 3, 108), "M2": Vector3(70, 3, 108),
 			"M3": Vector3(0, 0, 177), "M4": Vector3(-104, 0, 100), "M5": Vector3(104, 0, 140),
+			"M6": Vector3(8, 0, 30), "M7": Vector3(-70, 0, 30), "M8": Vector3(70, 0, 170),
+			"M9": Vector3(-90, 0, 200), "M10": Vector3(10, 0, 96),
 			"H1": Vector3(0, 0, 100), "H2": Vector3(0, 0, 210),
 		},
 	},
@@ -210,6 +217,8 @@ const LARGE_ROOMS := {
 			"T1": Vector3(-40, 0, 40), "T2": Vector3(40, 0, 40), "T3": Vector3(-40, 0, 176),
 			"T4": Vector3(40, 0, 176), "M1": Vector3(0, 3, 108), "M2": Vector3(-90, 0, 20),
 			"M3": Vector3(90, 0, 196), "M4": Vector3(-20, 0, 196), "M5": Vector3(96, 0, 30),
+			"M6": Vector3(-50, 0, 90), "M7": Vector3(50, 0, 20), "M8": Vector3(-55, 0, 165),
+			"M9": Vector3(55, 0, 160), "M10": Vector3(-90, 0, 120),
 			"H1": Vector3(-96, 0, 196), "H2": Vector3(54, 0, 96),
 		},
 	},
@@ -692,11 +701,26 @@ func _build_spawns() -> void:
 	for data: Dictionary in spawn_transforms():
 		var marker := Marker3D.new()
 		marker.name = "Spawn%d" % index
-		marker.position = data.position
+		# Se sale cayendo desde arriba: un saltito al piso del hub, no arrancar pegado al suelo.
+		marker.position = data.position + Vector3.UP * Balance.get_f("respawn.spawn_drop_m")
 		marker.rotation.y = data.yaw
 		marker.add_to_group(&"spawn_points")
 		spawns.add_child(marker)
 		index += 1
+
+
+## Carga de un pickup de reserva Mn: n impar da misil; n = 2 (mód 4), onda de choque si ya
+## está desbloqueada en el Dominio 1; n = 0 (mód 4), una defensa que rota con n y la sala:
+## las salas 1 y 2 (abiertas en la ronda 1) ya reúnen las cuatro.
+static func reserve_weapon(id: String, room: int = 1) -> StringName:
+	var number: int = id.substr(1).to_int() if id.begins_with("M") else 1
+	if number % 2 == 1:
+		return &"missile"
+	if number % 4 == 0:
+		return DefenseKit.IDS[(number / 4 - 1 + 2 * (room - 1)) % DefenseKit.IDS.size()]
+	if Balance.get_i("weapons.shockwave.unlock_domain") <= 1:
+		return &"shockwave"
+	return &"missile"
 
 
 func _build_reserves() -> void:
@@ -711,20 +735,19 @@ func _build_reserves() -> void:
 				var source: Vector3 = table[id]
 				var flat: Vector2 = room_point(source.x, source.z, gate)
 				var prefix: String = "" if gate == 1 else "S%d-" % gate
-				entries.append([prefix + id, Vector3(flat.x, source.y, flat.y)])
+				entries.append([prefix + id, Vector3(flat.x, source.y, flat.y), gate])
 	else:
 		for id: String in RESERVES:
 			var source: Vector3 = RESERVES[id]
 			var flat: Vector2 = map_point(Vector2(source.x, source.z))
-			entries.append([id, Vector3(flat.x, source.y, flat.y)])
+			entries.append([id, Vector3(flat.x, source.y, flat.y), 1])
 	for entry: Array in entries:
 		var id: String = entry[0].get_slice("-", entry[0].get_slice_count("-") - 1)
 		if not id.begins_with("T"):
-			# Dominio 1 conserva sus pickups de misil y salud; onda desbloqueada en D2.
 			var pickup: Pickup = PICKUP_SCENE.instantiate()
 			pickup.name = entry[0]
 			pickup.kind = &"health_orb" if id.begins_with("H") else &"weapon"
-			pickup.weapon_id = &"missile"
+			pickup.weapon_id = reserve_weapon(id, entry[2])
 			pickup.position = entry[1]
 			pickup.add_to_group(&"design_reserve")
 			reserves.add_child(pickup)

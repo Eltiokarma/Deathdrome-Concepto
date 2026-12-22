@@ -1,0 +1,223 @@
+class_name DomainNavigation
+extends Node3D
+## Malla de navegación del dominio, horneada en ejecución y solo a pedido (bake_from).
+## La geometría fuente se arma a mano desde las colisiones del subárbol del greybox: cajas y
+## cilindros de StaticBody3D y la forma de colisión de cada CSG raíz. Así no se lee nada del
+## RenderingServer (Godot avisa con CSG) y no entran losas de compuerta, techos, pickups ni el
+## Gate del portal (que no cuelga del greybox).
+##
+## Compuertas: se hornea una sola región con todas abiertas. Los bots solo deben elegir
+## destinos dentro de áreas con `is_gate_open(gate)` verdadero (o el hub); una ruta hacia un
+## área cerrada existe en la malla pero acaba contra la losa.
+
+## Celda de 1 m: la cruz del Dominio 1 mide 1152 × 1152 m; con 0.5 m Godot interrumpe el
+## horneado por tamaño (crash prevention) y por teselas tardaría más de 1 s. Con 1 m tarda
+## unos 0.75 s y ~2500 polígonos.
+const CELL_SIZE := 1.0
+const CELL_HEIGHT := 0.25
+## Moto de 1 × 2.2 m: radio 2 m (múltiplo de la celda) aleja las rutas de los marcos de
+## compuerta (con 1 m la moto giraba pegada a la esquina y se enganchaba) y aún deja 4 m útiles
+## en compuertas de 8 m.
+## El podio no se recorre por la malla (ver _block_podium).
+const AGENT_RADIUS := 2.0
+const AGENT_HEIGHT := 1.5
+const AGENT_MAX_CLIMB := 0.5
+## Rampas de 18.4° y rampas de salto de 23°; los bloques bajos de 1.2 m no se escalan.
+const AGENT_MAX_SLOPE_DEG := 30.0
+## Franja horneada: deja fuera techos de sala (12 m) y topes de pilares.
+const MIN_Y := -1.0
+const MAX_Y := 8.5
+const EXCLUDED_GROUPS: Array[StringName] = [&"greybox_gate", &"greybox_ceiling"]
+
+var bake_seconds: float = 0.0
+var polygon_count: int = 0
+var _map := RID()
+var _region := RID()
+var _greybox: PenalAltiplanoGreybox
+
+
+func _exit_tree() -> void:
+	_free_rids()
+
+
+func is_ready() -> bool:
+	return _map.is_valid() and polygon_count > 0
+
+
+func get_map() -> RID:
+	return _map
+
+
+## Hornea de forma síncrona y deja el mapa propio actualizado para consultar rutas.
+func bake_from(greybox: Node3D) -> void:
+	var started: int = Time.get_ticks_usec()
+	var source := NavigationMeshSourceGeometryData3D.new()
+	_greybox = greybox as PenalAltiplanoGreybox
+	_collect(greybox, source, global_transform.affine_inverse())
+	if _greybox != null:
+		_block_podium(source, global_transform.affine_inverse())
+	var mesh := NavigationMesh.new()
+	mesh.cell_size = CELL_SIZE
+	mesh.cell_height = CELL_HEIGHT
+	mesh.agent_radius = AGENT_RADIUS
+	mesh.agent_height = AGENT_HEIGHT
+	mesh.agent_max_climb = AGENT_MAX_CLIMB
+	mesh.agent_max_slope = AGENT_MAX_SLOPE_DEG
+	mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
+	var reach: float = 2000.0
+	mesh.filter_baking_aabb = AABB(Vector3(-reach, MIN_Y, -reach),
+			Vector3(2.0 * reach, MAX_Y - MIN_Y, 2.0 * reach))
+	NavigationServer3D.bake_from_source_geometry_data(mesh, source)
+	_free_rids()
+	polygon_count = mesh.get_polygon_count()
+	_map = NavigationServer3D.map_create()
+	# Sin iteraciones asíncronas map_force_update deja el mapa consultable en el acto.
+	NavigationServer3D.map_set_use_async_iterations(_map, false)
+	NavigationServer3D.map_set_cell_size(_map, CELL_SIZE)
+	NavigationServer3D.map_set_cell_height(_map, CELL_HEIGHT)
+	_region = NavigationServer3D.region_create()
+	NavigationServer3D.region_set_use_async_iterations(_region, false)
+	NavigationServer3D.region_set_map(_region, _map)
+	NavigationServer3D.region_set_transform(_region, global_transform)
+	NavigationServer3D.region_set_navigation_mesh(_region, mesh)
+	NavigationServer3D.map_set_active(_map, true)
+	NavigationServer3D.map_force_update(_map)
+	bake_seconds = (Time.get_ticks_usec() - started) / 1_000_000.0
+
+
+## Ruta sobre la malla (puntos en mundo); vacía si no hay malla o no hay camino.
+func path(from: Vector3, to: Vector3) -> PackedVector3Array:
+	if not is_ready():
+		return PackedVector3Array()
+	var points: PackedVector3Array = NavigationServer3D.map_get_path(_map, from, to, true)
+	if points.is_empty():
+		return points
+	# map_get_path devuelve el tramo hasta el punto alcanzable más cercano: si queda lejos del
+	# destino, el destino está en otra isla y no hay camino real.
+	if points[points.size() - 1].distance_to(closest_point(to)) > AGENT_RADIUS + CELL_SIZE:
+		return PackedVector3Array()
+	return points
+
+
+func closest_point(point: Vector3) -> Vector3:
+	if not is_ready():
+		return point
+	return NavigationServer3D.map_get_closest_point(_map, point)
+
+
+func _collect(
+	node: Node, source: NavigationMeshSourceGeometryData3D, to_local: Transform3D,
+) -> void:
+	for group: StringName in EXCLUDED_GROUPS:
+		if node.is_in_group(group):
+			return
+	if node.name == &"Ground" and _greybox != null and node.get_parent() == _greybox \
+			and _greybox.is_large():
+		_add_ground(source, to_local * _greybox.global_transform)
+		return
+	if node is StaticBody3D:
+		var body := node as StaticBody3D
+		if body.collision_layer & 1:
+			for child: Node in body.get_children():
+				var holder := child as CollisionShape3D
+				if holder != null and not holder.disabled:
+					_add_shape(holder, source, to_local)
+	elif node is CSGShape3D:
+		var csg := node as CSGShape3D
+		# Solo la raíz: sus hijos ya forman parte de la forma combinada.
+		if csg.is_root_shape():
+			if csg.use_collision:
+				var shape: ConcavePolygonShape3D = csg.bake_collision_shape()
+				if shape != null:
+					source.add_faces(shape.get_faces(), to_local * csg.global_transform)
+			return
+	for child: Node in node.get_children():
+		_collect(child, source, to_local)
+
+
+func _add_shape(
+	holder: CollisionShape3D, source: NavigationMeshSourceGeometryData3D, to_local: Transform3D,
+) -> void:
+	var mesh: Mesh = null
+	if holder.shape is BoxShape3D:
+		var box := BoxMesh.new()
+		box.size = (holder.shape as BoxShape3D).size
+		mesh = box
+	elif holder.shape is CylinderShape3D:
+		var data := holder.shape as CylinderShape3D
+		var cylinder := CylinderMesh.new()
+		cylinder.top_radius = data.radius
+		cylinder.bottom_radius = data.radius
+		cylinder.height = data.height
+		cylinder.radial_segments = 16
+		cylinder.rings = 0
+		mesh = cylinder
+	elif holder.shape is ConcavePolygonShape3D:
+		source.add_faces((holder.shape as ConcavePolygonShape3D).get_faces(),
+				to_local * holder.global_transform)
+		return
+	if mesh != null:
+		source.add_faces(mesh.get_faces(), to_local * holder.global_transform)
+
+
+## El suelo de colisión es una losa cuadrada que abarca la cruz entera: rasterizarla completa
+## triplica el horneado y crea islas fuera de los muros. Se sustituye por su cara superior
+## recortada al hub y a cada brazo (conexión + sala).
+func _add_ground(source: NavigationMeshSourceGeometryData3D, to_local: Transform3D) -> void:
+	var margin: float = PenalAltiplanoGreybox.WALL + 1.0
+	var hub: float = _greybox.hub_radius + margin
+	var rects: Array[Rect2] = [Rect2(-hub, -hub, 2.0 * hub, 2.0 * hub)]
+	var half: float = _greybox.room_half + margin
+	var far: float = _greybox.area_far_edge() + margin
+	for gate: int in PenalAltiplanoGreybox.GATES:
+		var axis: Vector3 = PenalAltiplanoGreybox.GATES[gate]
+		var side := Vector3(absf(axis.z), 0, absf(axis.x))
+		var a: Vector3 = axis * _greybox.hub_radius - side * half
+		var b: Vector3 = axis * far + side * half
+		rects.append(Rect2(Vector2(minf(a.x, b.x), minf(a.z, b.z)),
+				Vector2(absf(b.x - a.x), absf(b.z - a.z))))
+	var faces := PackedVector3Array()
+	for rect: Rect2 in rects:
+		var p0 := Vector3(rect.position.x, 0, rect.position.y)
+		var p1 := Vector3(rect.end.x, 0, rect.position.y)
+		var p2 := Vector3(rect.end.x, 0, rect.end.y)
+		var p3 := Vector3(rect.position.x, 0, rect.end.y)
+		faces.append_array([p0, p1, p2, p0, p2, p3])
+	source.add_faces(faces, to_local)
+
+
+## El podio y sus rampas quedan fuera de la malla: la compuerta del portal es sólida para quien
+## no tiene cuota y cruzar el pie de una rampa de lado atasca la moto. Se sube al portal
+## conduciendo en línea recta por una rampa (BotBrain, estado ESCAPAR). Bloques altos (hasta
+## más allá de MAX_Y) para que no aparezca una superficie transitable encima.
+func _block_podium(source: NavigationMeshSourceGeometryData3D, to_local: Transform3D) -> void:
+	var height: float = MAX_Y - MIN_Y + 4.0
+	var center := Transform3D(Basis.IDENTITY, Vector3(0, MIN_Y + height / 2.0, 0))
+	var podium := CylinderMesh.new()
+	podium.top_radius = PenalAltiplanoGreybox.PODIUM_RADIUS
+	podium.bottom_radius = PenalAltiplanoGreybox.PODIUM_RADIUS
+	podium.height = height
+	podium.radial_segments = 16
+	podium.rings = 0
+	source.add_faces(podium.get_faces(), to_local * _greybox.global_transform * center)
+	var run: float = PenalAltiplanoGreybox.PODIUM_RAMP_FOOT - PenalAltiplanoGreybox.PODIUM_RADIUS
+	for gate: int in PenalAltiplanoGreybox.GATES:
+		var axis: Vector3 = PenalAltiplanoGreybox.GATES[gate]
+		var ramp := BoxMesh.new()
+		var side := Vector3(absf(axis.z), 0, absf(axis.x))
+		ramp.size = side * PenalAltiplanoGreybox.PODIUM_RAMP_WIDTH + Vector3(absf(axis.x),
+				0, absf(axis.z)) * run + Vector3.UP * height
+		var middle: Vector3 = axis * (PenalAltiplanoGreybox.PODIUM_RADIUS + run / 2.0)
+		middle.y = center.origin.y
+		source.add_faces(ramp.get_faces(), to_local * _greybox.global_transform
+				* Transform3D(Basis.IDENTITY, middle))
+
+
+func _free_rids() -> void:
+	if _region.is_valid():
+		NavigationServer3D.free_rid(_region)
+		_region = RID()
+	if _map.is_valid():
+		NavigationServer3D.free_rid(_map)
+		_map = RID()
+	polygon_count = 0

@@ -11,13 +11,14 @@ config_version=5
 [application]
 
 config/name="PURGA"
-run/main_scene="res://levels/_test/driving_sandbox.tscn"
+run/main_scene="res://ui/menus/main_menu.tscn"
 config/features=PackedStringArray("4.6", "GL Compatibility")
 
 [autoload]
 
 Balance="*res://autoload/balance.gd"
 EventBus="*res://autoload/event_bus.gd"
+GameAudio="*res://audio/audio_director.gd"
 
 [display]
 

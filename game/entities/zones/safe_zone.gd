@@ -40,9 +40,14 @@ func active() -> bool:
 
 
 func protects(runner: Runner) -> bool:
-	if not active() or not is_instance_valid(runner):
+	return is_instance_valid(runner) and protects_point(runner.global_position)
+
+
+## El mismo cilindro vale para Runners y para pilotos a pie.
+func protects_point(world_point: Vector3) -> bool:
+	if not active():
 		return false
-	var point: Vector3 = to_local(runner.global_position)
+	var point: Vector3 = to_local(world_point)
 	return Vector2(point.x, point.z).length_squared() <= radius * radius and (
 		absf(point.y) <= height * 0.5
 	)

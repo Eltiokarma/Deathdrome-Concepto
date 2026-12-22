@@ -69,7 +69,7 @@ func tick(delta: float) -> void:
 
 func is_safe() -> bool:
 	for zone: SafeZone in get_tree().get_nodes_in_group("safe_zones"):
-		if zone.active() and zone.to_local(global_position).length() <= zone.radius:
+		if zone.protects_point(global_position):
 			return true
 	return false
 

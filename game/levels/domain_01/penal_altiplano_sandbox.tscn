@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://levels/domain_01/penal_altiplano_sandbox.gd" id="1"]
 [ext_resource type="Script" path="res://levels/domain_01/penal_altiplano_greybox.gd" id="2"]
@@ -14,6 +14,7 @@
 [ext_resource type="Script" path="res://round/death_sequence.gd" id="12"]
 [ext_resource type="Script" path="res://round/round_respawner.gd" id="13"]
 [ext_resource type="Script" path="res://round/round_resolution.gd" id="14"]
+[ext_resource type="Script" path="res://ui/menus/pause_menu.gd" id="15"]
 
 [sub_resource type="Environment" id="Env"]
 background_mode = 1
@@ -108,8 +109,8 @@ text = "PENAL ALTIPLANO · GREYBOX DEL DOMINIO 1"
 offset_left = 26.0
 offset_top = 54.0
 theme_override_font_sizes/font_size = 14
-text = "W/S: acelerar/frenar · A/D: girar · Espacio: salto · C: cámara · R: recuperar vivo · F7: ronda siguiente · F9: armas
-Sin bots · Misiles, salud y torres activos en ronda · --round=N: iniciar ronda."
+text = "W/S: acelerar/frenar · A/D: girar · Espacio: salto · C: cámara · R: recuperar vivo · F7: ronda siguiente · F8: 7 bots · F4: depurar bots · F9: armas
+Esc / Start: pausa y salir al menú · Misiles, salud y torres activos en ronda · --round=N: iniciar ronda."
 
 [node name="Status" type="Label" parent="UI"]
 offset_left = 26.0
@@ -117,3 +118,6 @@ offset_top = 100.0
 theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
 theme_override_font_sizes/font_size = 22
 
+
+[node name="PauseMenu" type="CanvasLayer" parent="."]
+script = ExtResource("15")

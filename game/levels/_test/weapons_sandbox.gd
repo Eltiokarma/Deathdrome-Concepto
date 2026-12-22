@@ -27,6 +27,8 @@ func _ready() -> void:
 		var target: Runner = _runner("Blanco%d" % (index + 1), TARGET_SPOTS[index])
 		target.controller = null
 		target.get_node("RunnerCamera").set_physics_process(false)
+		# Blanco de práctica: sin reparación por defecto, para leer el daño de cada arma.
+		target.health.repairs = false
 		targets.append(target)
 	for point: Vector3 in [Vector3(8, 0, -7), Vector3(14, 0, -7)]:
 		var tower := FusionTower.new()
@@ -78,7 +80,10 @@ func _physics_process(delta: float) -> void:
 		if _time >= 9.0 and not preview_events.has("jump"):
 			targets[3].input_frame.jump = true
 			preview_events["jump"] = true
-		if _time >= 9.45 and not preview_events.has("jump_wave"):
+		# La onda carga antes de estallar: se dispara antes para que estalle a 9.45 s, en el
+		# ápice del salto.
+		var fire_at: float = 9.45 - Balance.get_f("weapons.shockwave.charge_s")
+		if _time >= fire_at and not preview_events.has("jump_wave"):
 			runner.input_frame.secondary = true
 			preview_events["jump_wave"] = true
 	elif _time < 16.0:
@@ -217,10 +222,13 @@ func _build_ui() -> void:
 	layer.add_child(help)
 	help.position = Vector2(24, 54)
 	help.text = "WASD: conducir · Espacio: salto · J/clic: láser · K/clic derecho: secundaria\n" + (
-			"Q/E: selección · R: reiniciar · F7: volver · Esc: pausa · Cargas junto al inicio")
+			"Q/E: selección · R: reiniciar · F7: conducción · Esc: pausa / menú · Cargas al inicio")
 	layer.add_child(_status)
 	_status.position = Vector2(24, 104)
 	_status.add_theme_font_size_override("font_size", 18)
+	var pause_menu := PauseMenu.new()
+	pause_menu.name = "PauseMenu"
+	add_child(pause_menu)
 
 
 func _unhandled_input(event: InputEvent) -> void:

@@ -63,7 +63,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        group: [legacy, domain01]
+        group: [legacy, domain01, bots]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -91,10 +91,10 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/arena-preview"
           xvfb-run -a godot --path game --scene res://levels/_test/test_arena.tscn --audio-driver Dummy --fixed-fps 30 --write-movie "$RUNNER_TEMP/arena-preview/arena.avi" --quit-after 30
-          xvfb-run -a godot --path game --audio-driver Dummy --fixed-fps 30 --write-movie "$RUNNER_TEMP/arena-preview/driving.avi" --quit-after 180 -- --driving-preview
-          xvfb-run -a godot --path game --audio-driver Dummy --fixed-fps 30 --write-movie "$RUNNER_TEMP/arena-preview/combat.avi" --quit-after 450 -- --combat-preview
+          xvfb-run -a godot --path game --scene res://levels/_test/driving_sandbox.tscn --audio-driver Dummy --fixed-fps 30 --write-movie "$RUNNER_TEMP/arena-preview/driving.avi" --quit-after 180 -- --driving-preview
+          xvfb-run -a godot --path game --scene res://levels/_test/driving_sandbox.tscn --audio-driver Dummy --fixed-fps 30 --write-movie "$RUNNER_TEMP/arena-preview/combat.avi" --quit-after 450 -- --combat-preview
           xvfb-run -a godot --path game --scene res://levels/_test/round_sandbox.tscn --audio-driver Dummy --fixed-fps 30 --write-movie "$RUNNER_TEMP/arena-preview/round.avi" --quit-after 1050 -- --combat-preview --portal-preview
-          xvfb-run -a godot --path game --audio-driver Dummy --fixed-fps 30 --write-movie "$RUNNER_TEMP/arena-preview/barrier.avi" --quit-after 300 -- --barrier-preview
+          xvfb-run -a godot --path game --scene res://levels/_test/driving_sandbox.tscn --audio-driver Dummy --fixed-fps 30 --write-movie "$RUNNER_TEMP/arena-preview/barrier.avi" --quit-after 300 -- --barrier-preview
           xvfb-run -a godot --path game --scene res://levels/_test/round_sandbox.tscn --audio-driver Dummy --fixed-fps 30 --write-movie "$RUNNER_TEMP/arena-preview/purge.avi" --quit-after 540 -- --purge-preview
           xvfb-run -a godot --path game --scene res://levels/_test/weapons_sandbox.tscn --audio-driver Dummy --fixed-fps 30 --write-movie "$RUNNER_TEMP/arena-preview/weapons.avi" --quit-after 600 -- --weapons-preview
       - name: Capturar Penal Altiplano con OpenGL por software
@@ -108,6 +108,14 @@ jobs:
           xvfb-run -a godot --path game --scene res://levels/domain_01/penal_altiplano_sandbox.tscn --audio-driver Dummy --fixed-fps 30 --write-movie "$RUNNER_TEMP/arena-preview/domain01_quota.avi" --quit-after 1020 -- --quota-preview
           xvfb-run -a godot --path game --scene res://levels/domain_01/penal_altiplano_sandbox.tscn --audio-driver Dummy --fixed-fps 30 --write-movie "$RUNNER_TEMP/arena-preview/domain01_death.avi" --quit-after 480 -- --death-preview
           xvfb-run -a godot --path game --scene res://levels/domain_01/penal_altiplano_sandbox.tscn --audio-driver Dummy --fixed-fps 30 --write-movie "$RUNNER_TEMP/arena-preview/domain01_strafe.avi" --quit-after 1560 -- --strafe-preview
+      - name: Capturar bots del Penal Altiplano con OpenGL por software
+        if: matrix.group == 'bots'
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          mkdir -p "$RUNNER_TEMP/arena-preview"
+          xvfb-run -a godot --path game --scene res://levels/domain_01/penal_altiplano_sandbox.tscn --audio-driver Dummy --fixed-fps 30 --write-movie "$RUNNER_TEMP/arena-preview/domain01_bots.avi" --quit-after 1800 -- --bots-preview
+          xvfb-run -a godot --path game --audio-driver Dummy --fixed-fps 30 --write-movie "$RUNNER_TEMP/arena-preview/menu.avi" --quit-after 420 -- --menu-preview=select
       - uses: actions/upload-artifact@v4
         with:
           name: combat-prototype-preview-${{ matrix.group }}

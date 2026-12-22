@@ -9,6 +9,12 @@ const BOB_HZ := 0.6
 const SPIN_DEG_S := 90.0
 const FLOAT_Y_M := 1.0
 const RADIUS_M := 2.0
+## Misil celeste, onda naranja y defensas en tonos propios: se distinguen de lejos.
+const COLORS := {
+	&"missile": Color(0.35, 0.8, 1.0), &"shockwave": Color(1.0, 0.55, 0.2),
+	&"shield": Color(0.55, 0.5, 1.0), &"repair_kit": Color(0.95, 0.95, 0.95),
+	&"decoy": Color(1.0, 0.3, 0.2), &"armor_shell": Color(1.0, 0.85, 0.2),
+}
 
 @export var kind: StringName = &"weapon"
 @export var weapon_id: StringName = &"missile"
@@ -43,8 +49,10 @@ func _ready() -> void:
 		mesh.mesh = orb
 	else:
 		var box := BoxMesh.new()
-		box.size = Vector3(0.5, 0.5, 1.1)
-		material.albedo_color = Color(0.35, 0.8, 1.0)
+		# Las defensas son cubos; las armas, cajas alargadas.
+		var defense: bool = DefenseKit.is_defense(weapon_id)
+		box.size = Vector3(0.7, 0.7, 0.7) if defense else Vector3(0.5, 0.5, 1.1)
+		material.albedo_color = COLORS.get(weapon_id, COLORS[&"missile"])
 		box.material = material
 		mesh.mesh = box
 	material.emission = material.albedo_color * 0.7

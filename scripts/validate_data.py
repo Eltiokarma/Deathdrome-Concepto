@@ -70,7 +70,8 @@ if len(ids) != 8:
     errors.append(f"runners.json: hay {len(ids)} Runners, deben ser 8")
 
 
-# Comprobación de TTK de referencia (docs/02 §3): blanco de 100 PI por el costado = 4.67 s
+# Comprobación de TTK de referencia (docs/02 §3): blanco de 200 PI por el costado = 13 s
+# (el láser es daño bajo desde 2026-12-17: las secundarias deciden los duelos)
 def laser_ttk(hp: float, mult: float = 1.0) -> float:
     lz = balance["weapons"]["laser"]
     dps = lz["damage_per_shot"] * lz["fire_rate_hz"] * mult
@@ -83,9 +84,9 @@ def laser_ttk(hp: float, mult: float = 1.0) -> float:
 
 
 if not errors:
-    ttk = laser_ttk(100)
-    if not 4.0 <= ttk <= 5.0:
-        errors.append(f"balance: TTK láser contra 100 PI = {ttk:.2f} s, fuera de la meta 4–5 s")
+    ttk = laser_ttk(200)
+    if not 12.0 <= ttk <= 14.0:
+        errors.append(f"balance: TTK láser contra 200 PI = {ttk:.2f} s, fuera de la meta 12–14 s")
 
 if errors:
     print("❌ Errores en los datos:")
@@ -93,4 +94,4 @@ if errors:
         print("  -", e)
     sys.exit(1)
 
-print(f"✅ Datos válidos · 8 Runners · TTK láser (100 PI, costado) = {laser_ttk(100):.2f} s")
+print(f"✅ Datos válidos · 8 Runners · TTK láser (200 PI, costado) = {laser_ttk(200):.2f} s")

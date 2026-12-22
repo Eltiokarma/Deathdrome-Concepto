@@ -31,7 +31,7 @@ Interior de la sala 1, en coordenadas locales (u = X del mundo, d = metros desde
 
 **Reservas de diseño**, sin comportamiento hasta que existan sus sistemas:
 - 6 torres (T1–T6);
-- 6 pickups de misil (M1–M6), dos de ellos en altura;
+- 12 pickups de arma (M1–M12; desde 2026-12-17, antes 6), dos de ellos en altura; los pares dan onda de choque y los impares misil;
 - 2 orbes de salud (H1–H2).
 
 ### Verificación (greybox, `tests/test_domain_01_greybox.gd`)
@@ -57,9 +57,9 @@ Mismo formato que la sala 1: 216 × 216 m, techo de 12 m, deflector de 18 × 2 m
 
 | Sala | Abre | Identidad | Altura | Coberturas | Reservas |
 |---|---|---|---|---|---|
-| 2 · Taller | R1 | Anillo elevado de 120 × 120 m (12 m de ancho) con huecos a ras de suelo en sus cuatro lados; máquinas (bloques de 6 × 6 m) alrededor | Anillo +3 m, 4 rampas exteriores | 13 pilares interiores del anillo, 11 bloques perimetrales, 2 muros bajos | 4 T, 5 M (2 en el anillo), 2 H |
-| 3 · Galería | R2 | Dos plataformas laterales de 60 × 96 m unidas por una galería central de columnas; canales de 8 m junto a los muros | 2 plataformas +3 m, 6 rampas | 23 pilares en la galería, 3 bloques centrales, 2 muros bajos, 3 bloques al fondo | 4 T, 5 M (2 en altura), 2 H |
-| 4 · Patio de vigilancia | R3 | Cruz de muros unida a una torre central de 24 × 24 m que divide cuatro patios. Se pasa entre patios por portones de 16 m junto a los muros laterales y por pasos de 9 m al pie de las rampas de la torre | Torre +3 m, 2 rampas | 18 pilares, 12 muros bajos alternados (horizontales y verticales) | 4 T, 5 M (1 en la torre), 2 H |
+| 2 · Taller | R1 | Anillo elevado de 120 × 120 m (12 m de ancho) con huecos a ras de suelo en sus cuatro lados; máquinas (bloques de 6 × 6 m) alrededor | Anillo +3 m, 4 rampas exteriores | 13 pilares interiores del anillo, 11 bloques perimetrales, 2 muros bajos | 4 T, 10 M (2 en el anillo), 2 H |
+| 3 · Galería | R2 | Dos plataformas laterales de 60 × 96 m unidas por una galería central de columnas; canales de 8 m junto a los muros | 2 plataformas +3 m, 6 rampas | 23 pilares en la galería, 3 bloques centrales, 2 muros bajos, 3 bloques al fondo | 4 T, 10 M (2 en altura), 2 H |
+| 4 · Patio de vigilancia | R3 | Cruz de muros unida a una torre central de 24 × 24 m que divide cuatro patios. Se pasa entre patios por portones de 16 m junto a los muros laterales y por pasos de 9 m al pie de las rampas de la torre | Torre +3 m, 2 rampas | 18 pilares, 12 muros bajos alternados (horizontales y verticales) | 4 T, 10 M (1 en la torre), 2 H |
 
 ![Sala 2 · Taller](img/01_penal_altiplano_sala2.svg)
 ![Sala 3 · Galería](img/01_penal_altiplano_sala3.svg)
@@ -70,7 +70,8 @@ Mismo formato que la sala 1: 216 × 216 m, techo de 12 m, deflector de 18 × 2 m
 | Comprobación | Resultado |
 |---|---|
 | Recta libre más larga (barrido 3D de todo el dominio) | **220.5 m** ≤ 225 m. Por sala, en 2D: sala 2 221.6 m, sala 3 221.6 m, sala 4 218.3 m |
-| Reservas ocultas desde el hub | Las 47 del dominio |
+| Reservas ocultas desde el hub | Las 68 del dominio (47 antes de doblar las armas el 2026-12-17) |
+| Pickups sobre piso libre (prueba) | Cada pickup apoya en su piso, sin muros a 1 m y a más de 8 m de cualquier otro |
 | Contenido mínimo por sala (prueba) | 4–6 torres, ≥ 5 secundarias, ≥ 2 orbes de salud, zona de altura, ≥ 12 pilares |
 | Rutas de piloto automático (Amaru) | Sala 2: 45 s · Sala 3: 50 s · Sala 4: 39 s. Las tres suben a altura y vuelven al portal; la sala correspondiente queda a 7.1 s del spawn |
 

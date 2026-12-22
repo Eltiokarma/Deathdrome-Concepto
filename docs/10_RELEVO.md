@@ -1,5 +1,210 @@
 # Relevo de trabajo — Codex / Claude
 
+## 2026-12-22 · Claude: jugar contra los bots (menú, HUD, radar, ayuda, audio y siluetas)
+
+**Rama:** `claude/great-newton-8awe68`, construida sobre PR #15 (`37ddd51`, los siete bots). Seis frentes en paralelo, cada uno en su worktree, integrados por cherry-pick sin conflictos.
+
+**Qué hay ahora:**
+- **Menú (PUR-063, parcial).** F5 abre `res://ui/menus/main_menu.tscn`: «Jugar · Dominio 1», «Práctica de conducción», «Práctica de armas» y «Salir». Jugar lleva a la selección de Runner (silueta 3D girando, significado, barras de stats); aceptar deja el encargo en `MatchSetup` (`game/core/match_setup.gd`, sin autoload) y `penal_altiplano_sandbox.gd` lo consume en `_start_from_match_setup()`: Runner elegido, 7 bots que no lo repiten y ronda 1. Esc / Start pausa en el Dominio 1 y en las prácticas (`PauseMenu`: «Continuar», «Salir al menú»). Sin encargo, la escena del Dominio se comporta como antes.
+- **HUD de partida (PUR-061, parcial).** `MatchHud` compone `MatchBoard` (Runner, bajas/cuota, vidas, estado; fila del jugador resaltada), `KillFeed` (5 líneas, 6 s) y `CenterMessages` (intro de ronda, ¡VAMOS!, recogidas, TE TIENEN FIJADO, CUOTA CUMPLIDA, PURGA, remate). Solo escuchan `EventBus`; también se ven en `--bots-preview`.
+- **Radar (PUR-062).** `ui/hud/radar.gd`, abajo a la derecha: rota con el jugador, alcance `hud.radar_range_m` (150 m, bloque nuevo `hud` en balance y esquema), rivales en su color con triángulo de borde, pickups, portal cuando está abierto para el jugador y frente de la Purga. Tab lo amplía.
+- **Ayuda al jugador (PUR-054).** Tras `ai.mercy_assist_deaths_without_kill` muertes seguidas del jugador humano sin baja, los bots juegan un nivel por debajo hasta su siguiente baja; los de nivel 1 usan `ai.mercy_assist_profile`. La cuenta no se reinicia entre rondas (con 3 vidas por ronda no llegaría nunca). Se apaga con `BotDirector.mercy_assist_enabled`. Las cuatro reglas de 06 §4 tienen prueba.
+- **Audio (PUR-073).** `SfxSynth` sintetiza por código 20 efectos (sin ningún archivo de audio) y el autoload `GameAudio` (`audio/audio_director.gd`) los reproduce escuchando `EventBus` y leyendo el estado público de los Runners. `MusicPlayer` reproduce los OGG/MP3 de `user://music/`. Medido en `--bots-preview`: media −29,8 dB, pico −3,0 dB.
+- **Siluetas (03 §2–§3).** `RunnerModel.build(id)` construye por código un modelo distinto para cada Runner (604–1 180 triángulos, contorno de color, cinco anclajes); `Runner.setup()` lo cuelga en `Model/Visual` y `runner.tscn` ya no trae malla. Colisión, láser, sondas y cámara no cambian.
+- **Arreglos:** el piloto a pie usa el mismo cilindro de zona franca que los Runners (`SafeZone.protects_point()`); el director de audio apaga sus sonidos al salir (Godot avisaba de instancias sin liberar); el aviso de fijación ya no sale dos veces (se quitó de la etiqueta de estado).
+
+**Verificado:** `scripts/check_project.py` → 40 scripts, 322 pruebas, 5 644 aserciones, paquete aislado arranca; `scripts/check_gdscript.py` limpio. La base (PR #15) daba 29 scripts y 229 pruebas.
+
+**Diagnóstico de la ronda 3 (`--bots-sim=6`, una semilla, solo medición):**
+
+| Ronda | Salas | Cuota | Bajas por bot | Bots con cuota | Rival a la vista | Solo en su sala |
+|---|---|---|---|---|---|---|
+| 1 | 2 | 2 | 1,36 | 3,5 | 34,7 % | 4,5 % |
+| 2 | 3 | 3 | 1,57 | 1,5 | 24,9 % | 11,6 % |
+| 3 | 4 | 4 | 1,50 | 1,5 | 15,7 % | 23,2 % |
+
+Los bots hacen unas 1,5 bajas por cabeza en cualquier ronda; lo que sube es la cuota. El techo son las vidas: siete bots con 3 vidas son 21 muertes posibles y la cuota 4 para todos pide 28 bajas, así que como mucho cinco podrían cumplirla. Más tiempo o más daño ayudan poco. `--bots-sim` imprime ahora estas métricas (`ai/bot_sim_metrics.gd`; claves en 06 §6).
+
+**Decisiones pendientes de Karma:**
+- Ronda 3: bajar la cuota, subir las vidas o aceptar la cuota 4 como embudo y mejorar la caza hacia donde hay pelea.
+- Radar: 05 lo pide cuadrado de 64×64; quedó como casilla cuadrada con dial circular.
+- Registro de bajas: 05 lo pone en el centro alto; quedó a la derecha, bajo el marcador.
+- Textos «BAJAS» y «REMATE +N» en vez de los literales «KILLS» y «MERCY KILL +500» de 05.
+- Valores de `ai.mercy_assist_profile` (reacción 0,80 s, ±24°, esquiva 10 %): propuesta sin probar en partida.
+
+**Pendiente técnico:**
+- Nadie ha oído el audio con altavoces ni ha jugado con mando: solo pruebas y mediciones.
+- El marcador conoce a un Runner cuando una señal lo nombra; bots añadidos a mitad de ronda aparecen con su primer evento. Hace falta una señal de registro de participante.
+- Audio: faltan señales para el despliegue de barrera, la descarga de la onda y el inicio del ascenso (hoy por sondeo o al final), timbres de motor por clase, aviso de integridad baja y volúmenes en opciones.
+- Menú: título, opciones (incluido el interruptor de la ayuda), selección de Dominio y bloqueo de Runners por `unlock`.
+- Siluetas: textura de 256×256, ruedas que giren y anclajes conectados a armas y cámara; Puma y Kuntur son los más parecidos de perfil a 40 m.
+- F4 muestra la dificultad base del bot, no la efectiva.
+
+**Cómo probar:** F5 → Jugar → elegir Runner. Videos: `-- --menu-preview=select`, `-- --menu-preview=play`, `--pause-preview` y `--bots-preview`. Hoja de siluetas: `xvfb-run -a godot --path game --audio-driver Dummy --scene res://tools/runner_contact_sheet.tscn -- --out=/ruta/hoja.png`. Un solo script de GUT: `-gselect=<nombre>` (con `-gdir`, `-gtest` lanza toda la batería).
+
+No hay tareas reservadas.
+
+## 2026-12-17 (cierre, 3) · Claude: bots que usan más armas
+
+Karma eligió que los bots usen más armas en vez de bajar la integridad.
+
+**Cambios:** se desvían por un arma también con slots libres (≤ 25 m; desarmados ≤ 60 m) y lanzan el misil recto a menos de 25 m si el rival está de frente (±6°).
+
+**Medido (`--bots-sim=6`, contra la tanda anterior):**
+- bajas: 45 → 61;
+- bots con cuota: 5 → 11, y escaparon todos;
+- secundarias disparadas: 16–41 → 33–62 por ronda;
+- las secundarias ya ponen más daño que el láser.
+
+La cuota 4 de la ronda 3 sigue sin cumplirse; ahí lo que falta es tiempo o encuentros, no daño.
+
+## 2026-12-17 (cierre, 2) · Claude: secundarias más fuertes y de dónde sale el daño
+
+Karma eligió subir el daño de las armas, no bajar la cuota. Misil 70 → 100, onda 80 → 25 → 110 → 35 y torre 70 → 25 → 110 → 40: dos impactos matan a 200 PI.
+
+**Medido (`--bots-sim=6`):** 45 bajas (antes 47, es ruido). Subir el daño no movió el ritmo.
+**Por qué (`--bots-sim=3`, nuevo desglose):** por ronda los 8 bots disparan solo 16–41 secundarias (2–5 por bot) y el láser sigue poniendo la mitad del daño (1700–2300 PI). Se reparten 3100–4300 PI por ronda (unas 20 bajas posibles), pero salen 6–12: el daño queda repartido entre muchos y la reparación y los kits lo recuperan.
+
+**Siguiente palanca (pendiente de Karma):** que los bots carguen y usen más secundarias: recoger armas aunque no tengan los slots vacíos, desviarse más lejos y lanzar el misil sin esperar la fijación completa a corta distancia. Alternativa: bajar la integridad de ×2 a ×1,5.
+
+## 2026-12-17 (cierre) · Claude: armas fuertes, vidas contadas, defensas y triángulo
+
+**Rama:** `claude/epic-rubin-yyyhoc` (PR #15). Karma pidió armas más fuertes y regadas, más vidas por bot, defensas, reparación mínima y un piedra-papel-tijera entre poderes. Eligió: vidas contadas, las cuatro defensas, el rebalance propuesto y «las tres» mecánicas de triángulo.
+
+**Cambios (un commit cada uno):**
+- Rebalance: láser 8 PI/s, barrera 5–35 por golpe, misil 70, onda 80 → 25, integridad ×2 (Runner medio 200 PI) y reparación por defecto de 2 PI/s tras 4 s sin daño. Las demos de láser del sandbox usan blancos con un tercio de PI y sin reparación (`HealthComponent.repairs`).
+- Doble de pickups de arma en las cuatro salas (sala 1: 12; salas 2–4: 10), reaparición a 10 s y prueba de que cada pickup apoya en piso libre.
+- Vidas contadas: 3 por ronda (`round.lives_per_round`); sin vidas no reapareces hasta la ronda siguiente y cuentas como resuelto.
+- Defensas en el inventario: escudo, kit, señuelo y coraza (`defenses.*`), usadas por los bots. Triángulo A: escudo > misil, onda > escudo (lo rompe) y misil > onda (la onda carga 0,5 s y un misil la cancela).
+- Ruta 4s centrada en su rampa de salto: los nodos nuevos cambiaron el orden de la física y el salto quedaba corto (falló en CI).
+- `check_project.py`: tope de 300 s por paso (GUT ya tarda ~110 s).
+
+**Medido (`--bots-sim=6`):** 47 bajas (antes 95), 80 muertes, 15 bots eliminados, 7 bots con cuota y los 7 escaparon. En las rondas 3 y 6 (cuota 4) ningún bot llegó. Defensas usadas: sobre todo señuelo (36) y kit (20); escudos rotos y ondas canceladas: 0.
+
+**Lectura franca:** con el doble de integridad y el láser más débil, las bajas se partieron por la mitad y la cuota 4 de la ronda 3 quedó fuera del alcance de los bots. Hay que decidir entre bajar la cuota, subir el daño de las armas o dar más tiempo. El triángulo casi no aparece porque es raro que un bot tenga escudo y el rival onda a la vez.
+
+**Pendiente:**
+- Decidir el ajuste de cuota o de daño (arriba).
+- Triángulos B (elementos fuego / hielo / descarga) y C (ataque / defensa / movilidad): necesitan armas y poderes nuevos; falta que Karma confirme el reparto.
+- Video `previews/purga_bots_dominio1_v7.mp4` (no versionado).
+
+## 2026-12-17 (noche) · Claude: bots fuera del hub y esquinas bien tomadas
+
+**Rama:** `claude/epic-rubin-yyyhoc` (PR #15). Karma pidió seguir con los bots: peleas apretadas en corredores y bots que volvían al hub.
+
+**Medido (`--bots-sim=6` con sonda, 3 primeras rondas):** el 14 % del tiempo de bot se iba en el hub, en COMBATIR (504 s) y CAZAR (317 s), disparando desde la zona franca, donde nadie hace daño. Tiempo amontonados (2+ bots a < 12 m): hub 230 s, corredores 208 s, salas 100 s.
+
+**Cambios (un commit cada uno):**
+- En el hub el bot no combate ni caza: sale a su sala (salvo escapar, huir de la Purga o retirarse por vida). Resultado: tiempo en el hub sin motivo 8,3 % → 0,6 %; amontonados en hub 230 s → 0 y en corredores 208 s → 37; choques 34,8 → 20,0 por minuto; impactos por segundo de disparo 5,0 → 7,2.
+- Esquinas de la ruta a 1,5 m en vez de 3 m. La malla deja 2 m de margen, así que con 3 m cortaban cada esquina y raspaban rampas y pilares. Resultado: choques 21,5 → 15,9 por minuto; bajas en 6 rondas 84 → 95. Todos los bots con cuota escaparon.
+
+**Pendiente:**
+- Ahora las peleas de tres se concentran en las salas (unos 110 s de COMBATIR amontonados en 3 rondas). Es donde deben ocurrir, pero se pueden repartir con el límite de dos bots por rival o con flanqueo.
+- La sonda está en `/tmp` y no se versiona. Si se repite la medición, convendría llevar estas métricas a `bot_simulation.gd`.
+
+## 2026-12-17 (tarde) · Claude: barrera por golpe y bots menos torpes contra paredes
+
+**Rama:** `claude/epic-rubin-yyyhoc` (PR #15). Pedidos de Karma tras el video v4: "los bots no deberían ser tan torpes" y "la barrera no debe matar al contacto, debe bajar la vida por golpe y velocidad".
+
+**Barrera (revisa D-04):** cada golpe quita 10 PI + 2 PI por m/s de la velocidad con que el rival venía contra ella (medida antes de chocar), con tope de 70; un golpe por víctima cada 0,6 s. `weapons.barrier.lethal` = false: ahora respeta coraza y escudo de aparición. Las pruebas que la usaban como atajo para matar traen el daño en el golpe.
+
+**Torpeza, medida con una sonda en `--bots-sim=6`:**
+- Causa: unos 43 choques por bot y minuto. Eran de punta contra la pared del corredor al dar media vuelta a medio gas y, en combate, acelerando hacia donde apuntaban contra deflectores y muros.
+- Cambios:
+  - Con un giro de más de 70°, media vuelta en el sitio.
+  - Apuntando, barrido del casco por delante: si chocaría, frena y termina de girar quieto.
+- Resultado, antes → después:
+  - Choques: 43,4 → 26,6 por minuto.
+  - Vuelta al hub sin motivo: 9,1 % → 5,7 %.
+  - Atascado: 4,5 % → 4,7 %.
+  - Combate disparando: 31 % → 31 %.
+  - Bajas: 93 → 96.
+- Descartado (empeoraba): soltar el acelerador ante cualquier muro (bucle de giro y empuje) y seguir la ruta de navegación cuando no era recta (disparaban menos y había menos bajas).
+- Ojo: una sola corrida de 5 min no sirve para comparar. Con el mismo código salieron 27 y 80 choques en el primer minuto. Hay que medir en varias rondas.
+
+**Pendiente:** todavía hay roces con los costados de las rampas grandes al buscar pickups sobre las pasarelas (BUSCAR_ARMAS) y roces entre bots en combate.
+
+## 2026-12-17 · Claude: más armas, planeo, salida desde arriba y cámara de grabación
+
+**Rama:** `claude/epic-rubin-yyyhoc` (PR #15). Pedido de Karma: más tipos de armas, aprovechar la altura (saltos, planeo, disparo desde el aire), salir desde arriba en el hub y mejorar la cámara de los videos. Decisiones suyas: todo lo ya programado en D1 (onda adelantada), planeo = mantener el salto, salida cayendo desde arriba, y de cámaras solo la de grabación.
+
+**Cambios (un commit cada uno):**
+- Salida: los puntos de aparición están a 3 m (`respawn.spawn_drop_m`). Durante la intro los Runners quedan quietos en el aire y caen al empezar.
+- Planeo: `movement.glide` (caída máx. 2,5 m/s, 50 % de control, 3 s por vuelo). `InputFrame.glide` = salto mantenido.
+- Onda de choque en D1: `weapons.shockwave.unlock_domain` = 1; los pickups M pares dan onda (naranja), los impares misil (celeste).
+- Bots: barrera y ataque aéreo en todas las dificultades, salto o esquive de barreras ajenas, desvío por armas si van desarmados. Detalle en docs/06 §6.
+- Cámara de `--bots-preview`: persecución baja, lateral y plano alto con cortes, y rayo contra el mundo para no meterse en muros.
+
+**Medido:**
+- 7 bots, 5 min, escena del video: 9 bajas (base 5): barrera 5, láser 2, onda 1, misil 1. Secundarias disparadas: 11 (base 1).
+- `--bots-sim=20`: 310 bajas (antes 283), 75 bots con cuota (antes 66), todos escaparon.
+
+**Pendiente / a vigilar:**
+- La barrera es ahora la primera causa de bajas entre bots: ajustar en playtest (enfriamiento, distancia de persecución o dificultad mínima).
+- Algunos planos laterales de la cámara encuadran al bot chico o en el borde.
+- Los techos ocultos del video siguen colisionando, así que la cámara queda bajo ellos.
+- La cámara del jugador no se tocó: no acompaña el planeo con inclinación.
+
+## 2026-12-16 · Claude: los bots ya no se pelean dentro de los corredores
+
+**Rama:** `claude/epic-rubin-yyyhoc` (PR #15). Karma vio 3–4 bots trabados en la boca del corredor junto al hub (R1 4:29 y 4:11).
+
+**Causa:** en un corredor de 8 m el duelo de cerca mete el costado y el bot choca con la pared (v = 0); el rival hace lo mismo y se encadenan.
+
+**Cambio:** `BotDirector.is_corridor()` y `room_center()`. En COMBATIR, si el bot está en un corredor, no duela: sigue a su sala y dispara solo si alguien cae en el cono del láser.
+
+**Medido en la escena exacta del video (60 s, 7 bots, muestras con 2+ bots a < 15 m):** corredor 173 → 5. El hub queda igual (126 → 111), pero solo en los primeros 10 s, que es la salida; después, cero.
+
+## 2026-12-16 · Claude: bots menos torpes y video sin HUD del jugador
+
+**Rama:** `claude/epic-rubin-yyyhoc` (PR #15). Pedido de Karma tras ver el video: los bots iban en fila india por un corredor.
+
+**Medido antes (7 bots, 2 min):** 72 % del tiempo con dos o más bots a < 15 m, 58 % casi parados, disparo 7 % del tiempo y 2761 saltos COMBATIR/CAZAR. Causas:
+- Otro Runner que cruza tapa la vista; el bot saltaba a CAZAR y volvía, y cada vuelta reiniciaba el tiempo de reacción.
+- Todos podían perseguir al mismo rival: caravana.
+- El error de puntería era un desvío fijo por objetivo. Con ±18° (dificultad 1) y un cono de ±15°, podía no acertar nunca.
+- A más de 18 m perseguía por la ruta en vez de apuntar.
+
+**Cambios:** objetivo pegajoso, 0,75 s de gracia en COMBATIR, máximo dos bots por rival, temblor de puntería cada 0,4 s, apuntar directo a < 60 m con más volante, duelo a 6 m/s bajo 25 m, apuntar a la última posición conocida sin visión, soltar rivales en zona franca. `balance.json`: `ai.states.max_bots_per_target` y `combat_grace_s`.
+
+**Medido después:** 4–36 % en grupo (varía entre corridas), 10–29 % parados, ~150 transiciones. `--bots-sim=20`: 283 bajas (antes 224), 66 bots con cuota (antes 48), 65 escaparon (98,5 %).
+
+**Video:** `--bots-preview` oculta la ayuda y el HUD del jugador aparcado; el rótulo de la cámara lleva ronda y reloj.
+
+**Pendiente:** los bots aún pelean amontonados dentro de los corredores de 8 m cuando se cruzan entre sala y hub (19–32 % del tiempo en una de dos corridas medidas). Idea: salir del corredor antes de duelar o preferir rivales en la sala asignada. Sigue faltando playtest humano.
+
+---
+
+## 2026-12-15 · Claude: siete bots rivales en el Penal Altiplano
+
+**Rama:** `claude/epic-rubin-yyyhoc`, desde `main` (`fa19d13`). Trabajo repartido en paralelo: percepción, navegación, capa F4 y video los hicieron subagentes en worktrees; contrato, cerebro, director y simulación, el hilo principal.
+
+**Hecho:**
+- `RunnerController`: base de `PlayerInput` y `BotBrain`. `balance.json` suma `ai.states` (retirada 30 / 60 %, caza 8 s, salto de esquiva 0,4 s, 3 bots por sala).
+- `BotPerception`: cono ±70°, 150 m, visión con la máscara del láser; oye láser y secundarias a 25 m; memoria 4 s. `MissileProjectile.homing_target()` para saber quién lo persigue.
+- `DomainNavigation`: horneado a pedido (≈ 0,7 s, 2364 polígonos, celda 1 m, radio 2 m). El podio y sus rampas quedan fuera; el bot con cuota se alinea con una rampa y sube recto. Con radio 1 m las rutas rozaban los marcos de compuerta y la moto se enganchaba.
+- `BotBrain`: los ocho estados, frenada antes de curvas, desatasco sin marcha atrás (gira en el sitio 90° y sale recto), combate a media distancia girando sobre el blanco, separación si está pegado (el rayo nace dentro del casco rival), misil con fijación, onda a < 8 m, esquiva por perfil.
+- `BotDirector`: siete Runners distintos al del jugador, mezcla de dificultad por dominio, reparto de salas y pickups, máximo dos bots contra el jugador, ignora rivales en la zona franca.
+- Dominio 1: `--bots=N`, F8 (siete bots), F4 / `--bots-debug` (estado, ruta, cono), `--bots-log` (CSV), `--bots-preview` (video de CI en el grupo `bots`), `--bots-sim=N --bots-sim-quit`.
+
+**Medido (`--bots-sim=20`, dificultades 1–2):** 48 de 48 bots con cuota escaparon. 224 bajas de bots en 20 rondas. Cinco bots con cuota murieron una vez antes de escapar y lo lograron tras reaparecer. Con cuota 4 (ronda 3) solo 0–2 bots la cumplen: los perfiles fáciles matan poco. Es dato para balance, no un fallo.
+
+**Verificado en local:** 203 pruebas / 1712 aserciones, lint, datos y paquete aislado. 20 rondas ≈ 15 min en headless.
+
+**Numeración:** los commits citan PUR-050 para la navegación y PUR-051 para la percepción; en el roadmap PUR-050 es percepción y PUR-051 el cerebro. Manda el roadmap.
+
+**Pendiente real:**
+- PUR-053: tácticas torre, barrera, embestida, látigo y salto de torre (solo hay flanqueo).
+- PUR-054: regla de tres muertes sin kill.
+- Playtest humano contra los bots: ¿son justos o demasiado pasivos?
+- El video `--bots-preview` muestra el HUD del jugador aparcado (Área 0, cuota 0/2): confunde, conviene ocultarlo.
+- Las rampas de salto no tienen enlaces de salto en la malla; los bots no las usan.
+- Inconsistencia menor heredada sin tocar: `Pilot.is_safe()` mide en 3D y `SafeZone.protects()` en cilindro.
+
+No hay tareas reservadas.
+
+---
+
 ## 2026-12-15 · Claude: reconocimiento para los bots (sin código de juego todavía)
 
 **Rama:** `claude/great-newton-8awe68`, partiendo del PR #13 (`6329808`), no de `main`. El PR #13 sigue abierto, con CI correcta y sin comentarios. Esta entrada solo deja escrito lo leído y medido; no cambia código ni balance.

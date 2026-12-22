@@ -3,18 +3,33 @@ extends Node
 ## CharacterBody3D conserva la colisión; cuatro sondas suavizan la pose visual.
 
 var jump_cooldown: float = 0.0
+## Planeo: con el salto mantenido en caída, cae lento y gira mejor durante `glide.max_s`.
+var gliding: bool = false
+var glide_left: float = 0.0
+## Velocidad justo antes de mover (el choque la recorta): la barrera mide el golpe con ella.
+var impact_velocity := Vector3.ZERO
 var _wall_contact: bool = false
 
 
 func reset() -> void:
 	jump_cooldown = 0.0
+	gliding = false
+	glide_left = 0.0
+	impact_velocity = Vector3.ZERO
 	_wall_contact = false
 
 
 func step(body: Runner, frame: InputFrame, delta: float) -> void:
 	jump_cooldown = maxf(0.0, jump_cooldown - delta)
 	var grounded: bool = body.is_on_floor()
+	if grounded:
+		glide_left = Balance.get_f("movement.glide.max_s")
+	gliding = not grounded and frame.glide and body.velocity.y < 0.0 and glide_left > 0.0
+	if gliding:
+		glide_left = maxf(0.0, glide_left - delta)
 	var control: float = 1.0 if grounded else Balance.get_f("movement.air_control")
+	if gliding:
+		control = Balance.get_f("movement.glide.air_control")
 	var turn: float = deg_to_rad(body.stats.turn_rate_deg_s) * frame.steering * control
 	body.rotate_y(-turn * delta)
 	var normal: Vector3 = body.get_floor_normal() if grounded else Vector3.UP
@@ -43,7 +58,17 @@ func step(body: Runner, frame: InputFrame, delta: float) -> void:
 		body.velocity.y = sqrt(2.0 * gravity * Balance.get_f("movement.jump_apex_m"))
 		body.velocity.y += gravity * delta * 0.5
 		jump_cooldown = Balance.get_f("movement.jump_cooldown_s")
-	body.velocity.y -= gravity * delta
+	if gliding:
+		var fall_limit: float = -Balance.get_f("movement.glide.max_fall_mps")
+		if body.velocity.y < fall_limit:
+			# Abre el planeo: frena una caída rápida sin tirón.
+			body.velocity.y = move_toward(body.velocity.y, fall_limit, gravity * delta)
+		else:
+			var glide_gravity: float = gravity * Balance.get_f("movement.glide.gravity_mult")
+			body.velocity.y = maxf(body.velocity.y - glide_gravity * delta, fall_limit)
+	else:
+		body.velocity.y -= gravity * delta
+	impact_velocity = body.velocity
 	body.move_and_slide()
 	var touching_wall: bool = body.is_on_wall()
 	if touching_wall and not _wall_contact:

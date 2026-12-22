@@ -1,5 +1,5 @@
 class_name PlayerInput
-extends Node
+extends RunnerController
 ## InputMap combina teclado/mando sin cambiar el contrato del Runner.
 
 
@@ -9,6 +9,7 @@ func sample() -> InputFrame:
 	frame.brake = Input.get_action_strength("brake")
 	frame.steering = Input.get_axis("steer_left", "steer_right")
 	frame.jump = Input.is_action_just_pressed("jump")
+	frame.glide = Input.is_action_pressed("jump")
 	frame.laser = Input.is_action_pressed("laser")
 	frame.secondary = Input.is_action_just_pressed("secondary")
 	frame.barrier = Input.is_action_pressed("barrier")

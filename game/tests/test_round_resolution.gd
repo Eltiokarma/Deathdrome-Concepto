@@ -78,6 +78,22 @@ func test_recoverable_deaths_only_become_terminal_when_purge_starts() -> void:
 	assert_eq(result.escaped, 0)
 
 
+
+func test_runner_out_of_lives_is_resolved_without_waiting_for_purge() -> void:
+	_earn_quota(player, rival)
+	EventBus.runner_escaped.emit(player, 100.0)
+	while progress.lives_left(rival) > 1:
+		_kill(rival, null)
+		rival.reset_at(Vector3.RIGHT * 5.0)
+	await wait_frames(1)
+	assert_eq(manager.state, RoundManager.State.PLAYING, "Le queda una vida")
+	_kill(rival, null)
+	assert_true(progress.is_eliminated(rival))
+	await wait_frames(1)
+	assert_eq(manager.state, RoundManager.State.RESULTS)
+	assert_eq(result.escaped, 1)
+	assert_eq(result.destroyed, 1)
+
 func test_pending_ascent_remains_registered_and_outlives_purge_close() -> void:
 	_earn_quota(player, rival)
 	player.remove_from_group("runners")
@@ -145,6 +161,8 @@ func _kill(victim: Runner, killer: Runner) -> void:
 	hit.type = Enums.DamageType.BARRIER
 	hit.source = killer
 	hit.weapon_id = &"barrier"
+	# La barrera ya no es letal: el golpe trae toda la vida que le queda.
+	hit.amount = victim.health.current
 	victim.health.apply(hit)
 
 
