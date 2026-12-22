@@ -76,6 +76,7 @@ const DEFENSE_DESPERATE_FRAC := 0.3
 const DEFENSE_CLOSE_M := 30.0
 
 var director: BotDirector
+## Dificultad base (la asigna el director según `ai.difficulty_by_domain`).
 var difficulty: int = 1
 var rng := RandomNumberGenerator.new()
 var state: State = State.LEAVE_HUB
@@ -115,12 +116,21 @@ func _ready() -> void:
 	_hull_probe.size = Vector3(1.2, 0.5, 2.4)
 
 
+## Ruta en `Balance` del perfil vigente: la dificultad base o, con la ayuda al jugador activa
+## (PUR-054), un nivel menos. Quien ya está en la dificultad mínima no puede bajar de nivel y
+## usa `ai.mercy_assist_profile`, más torpe que el nivel más bajo.
+func profile_path() -> String:
+	if director.mercy_assist_active() and difficulty <= Balance.get_i("ai.min_difficulty"):
+		return "ai.mercy_assist_profile"
+	return "ai.difficulty.%d" % director.effective_difficulty(difficulty)
+
+
 func profile(key: String) -> float:
-	return Balance.get_f("ai.difficulty.%d.%s" % [difficulty, key])
+	return Balance.get_f("%s.%s" % [profile_path(), key])
 
 
 func has_tactic(tactic: String) -> bool:
-	return tactic in Balance.get_a("ai.difficulty.%d.tactics" % difficulty)
+	return tactic in Balance.get_a(profile_path() + ".tactics")
 
 
 func state_name() -> String:

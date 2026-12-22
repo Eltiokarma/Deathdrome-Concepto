@@ -221,7 +221,11 @@
     "hearing_range_m": 25,
     "memory_s": 4,
     "max_bots_targeting_player": 2,
+    "mercy_assist_enabled": true,
     "mercy_assist_deaths_without_kill": 3,
+    "mercy_assist_levels": 1,
+    "min_difficulty": 1,
+    "mercy_assist_profile": { "reaction_s": 0.80, "aim_error_deg": 24, "dodge_chance": 0.10, "aggression": 0.2, "tactics": ["barrier", "air_attack"] },
     "states": { "retreat_below_frac": 0.30, "retreat_until_frac": 0.60, "hunt_timeout_s": 8, "dodge_jump_s": 0.4, "max_bots_per_room": 3, "max_bots_per_target": 2, "combat_grace_s": 0.75 },
     "difficulty": {
       "1": { "reaction_s": 0.60, "aim_error_deg": 18, "dodge_chance": 0.20, "aggression": 0.3, "tactics": ["barrier", "air_attack"] },

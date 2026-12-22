@@ -14,12 +14,17 @@ const ROOM_GOAL_DEPTH_M := 40.0
 @export var progress_path: NodePath
 @export var portal_path: NodePath
 @export var player_path: NodePath
+## PUR-054: ayuda invisible tras varias muertes seguidas del jugador sin una baja. Las
+## opciones del juego la apagan aquí; el valor inicial sale de `ai.mercy_assist_enabled`.
+var mercy_assist_enabled: bool = true
 var navigation: DomainNavigation
 var bots: Array[Runner] = []
 var _rooms: Dictionary = {}
 var _claims: Dictionary = {}
 var _targets: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
+## Muertes seguidas del jugador humano sin una baja suya. No se reinicia entre rondas.
+var _player_deaths_without_kill: int = 0
 @onready var greybox: PenalAltiplanoGreybox = get_node(greybox_path)
 @onready var manager: RoundManager = get_node(manager_path)
 @onready var progress: RoundProgress = get_node(progress_path)
@@ -28,7 +33,9 @@ var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
+	mercy_assist_enabled = Balance.get_b("ai.mercy_assist_enabled")
 	EventBus.round_intro_started.connect(_on_intro)
+	EventBus.runner_destroyed.connect(_on_runner_destroyed)
 
 
 ## Añade `count` bots (máx. 7 en total) con Runners y dificultades variadas; hornea la navegación.
@@ -139,7 +146,7 @@ func area_at(point: Vector3) -> int:
 
 
 ## Un punto es alcanzable si está en el hub o en una sala con la compuerta abierta.
-func is_reachable(point: Vector3) -> bool:
+func _is_reachable(point: Vector3) -> bool:
 	var area: int = area_at(point)
 	return area == 0 or (area > 0 and greybox.is_gate_open(area))
 
@@ -150,7 +157,7 @@ func pickups_for(bot: Runner, kind: StringName) -> Array[Pickup]:
 	for pickup: Pickup in get_tree().get_nodes_in_group("pickups"):
 		if not get_parent().is_ancestor_of(pickup) or not pickup.available:
 			continue
-		if pickup.kind != kind or not is_reachable(pickup.global_position):
+		if pickup.kind != kind or not _is_reachable(pickup.global_position):
 			continue
 		var holder: int = _claims.get(pickup.get_instance_id(), 0)
 		if holder != 0 and holder != bot.get_instance_id():
@@ -193,6 +200,26 @@ func set_target(bot: Runner, target: Runner) -> void:
 		_targets[bot.get_instance_id()] = target.get_instance_id()
 
 
+## El jugador es el Runner con mando humano; aparcado (sin controlador) o bot no cuenta.
+func _has_human_player() -> bool:
+	return is_instance_valid(player) and player.controller is PlayerInput
+
+
+## Ayuda activa: el jugador acumula `ai.mercy_assist_deaths_without_kill` muertes sin baja.
+func mercy_assist_active() -> bool:
+	return mercy_assist_enabled and _has_human_player() and (
+			_player_deaths_without_kill >= Balance.get_i("ai.mercy_assist_deaths_without_kill"))
+
+
+## Dificultad con la que juega ahora un bot de dificultad base `base`: con la ayuda activa
+## baja `ai.mercy_assist_levels`, sin pasar de `ai.min_difficulty`.
+func effective_difficulty(base: int) -> int:
+	if not mercy_assist_active():
+		return base
+	var floor_level: int = mini(base, Balance.get_i("ai.min_difficulty"))
+	return maxi(floor_level, base - Balance.get_i("ai.mercy_assist_levels"))
+
+
 func hub_center() -> Vector3:
 	return Vector3.ZERO
 
@@ -205,3 +232,14 @@ func _on_intro(_domain: int, _round: int, _quota: int) -> void:
 	_rooms.clear()
 	_claims.clear()
 	_targets.clear()
+
+
+## Cuenta muertes y bajas del jugador humano. Su baja apaga la ayuda al instante; morir
+## (por un rival, por la Purga o por un peligro) la acerca. Sin jugador humano no cuenta.
+func _on_runner_destroyed(victim: Runner, killer: Runner, _weapon: StringName) -> void:
+	if not _has_human_player():
+		return
+	if killer == player and victim != player:
+		_player_deaths_without_kill = 0
+	elif victim == player:
+		_player_deaths_without_kill += 1
