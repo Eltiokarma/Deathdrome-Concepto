@@ -67,7 +67,10 @@ const CHARGE_PITCH_MAX := 2.0
 ## Los avisos bajan la música mientras suenan (docs/09 §5).
 const MUSIC_DUCK_DB := -9.0
 const MUSIC_DUCK_FADE_S := 0.15
-const EXIT_DRAIN_MS := 60
+## Al cerrar se espera a que el hilo de mezcla complete estas pasadas, con un tope de tiempo.
+const EXIT_DRAIN_MIXES := 2
+const EXIT_DRAIN_MAX_MS := 400
+const EXIT_DRAIN_POLL_MS := 5
 
 ## Jugador al que se le dan los avisos; si es null se deduce (PlayerInput o cámara activa).
 var player: Runner
@@ -141,8 +144,18 @@ func _exit_tree() -> void:
 		if node is AudioStreamPlayer or node is AudioStreamPlayer3D:
 			node.stop()
 			node.stream = null
-	# El hilo de mezcla suelta las reproducciones en su siguiente pasada: se le da ese margen.
-	OS.delay_msec(EXIT_DRAIN_MS)
+	# El hilo de mezcla suelta las reproducciones en su siguiente pasada. Un margen fijo se
+	# quedaba corto con la máquina cargada: se cuentan las pasadas que de verdad completa.
+	var mixes: int = 0
+	var waited_ms: int = 0
+	var since_mix: float = AudioServer.get_time_since_last_mix()
+	while mixes < EXIT_DRAIN_MIXES and waited_ms < EXIT_DRAIN_MAX_MS:
+		OS.delay_msec(EXIT_DRAIN_POLL_MS)
+		waited_ms += EXIT_DRAIN_POLL_MS
+		var now: float = AudioServer.get_time_since_last_mix()
+		if now < since_mix:
+			mixes += 1
+		since_mix = now
 
 
 ## Buses de docs/09 §5 (Master → Música, SFX, Avisos, UI), creados si el proyecto no los trae.
