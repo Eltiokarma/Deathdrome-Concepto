@@ -1,8 +1,8 @@
 extends GutTest
 ## Plano de enlaces del Dominio 1 (`res://tools/domain_plan.tscn`): se dibuja con los datos del
 ## nivel, así que estas pruebas vigilan que la planta salga a la escala del juego, que pinte
-## todos los portales y secciones en su sitio y que el SVG versionado en la documentación no
-## se quede atrás cuando alguien mueve algo.
+## todos los portales, secciones y pickups en su sitio y que el SVG versionado en la
+## documentación no se quede atrás cuando alguien mueve algo.
 
 const PLAN := preload("res://tools/domain_plan.gd")
 
@@ -122,6 +122,81 @@ func test_every_antigrav_section_draws_its_box_and_button_inside_its_room() -> v
 	assert_eq(_svg.count('class="button"'), drawn)
 
 
+## Cada arma, defensa y orbe de salud de las reservas tiene su marca, del tipo que le toca,
+## dentro de su sala y en la posición del nivel. Las torres (T) no son pickups: sin marca.
+func test_every_pickup_draws_its_mark_where_the_level_has_it() -> void:
+	var rooms: Array[Rect2] = _rects('class="room"')
+	var expected: Dictionary = {&"attack": 0, &"defense": 0, &"health": 0}
+	for gate: int in PenalAltiplanoGreybox.GATES:
+		var reserves: Dictionary = PenalAltiplanoGreybox.room_layout(gate).reserves
+		for id: String in reserves:
+			var kind: StringName = PLAN.pickup_kind(id, gate)
+			if id.begins_with("T"):
+				assert_eq(kind, &"", "La torre %s no es un pickup" % id)
+				continue
+			assert_has(expected, kind, "%d-%s tiene tipo de marca" % [gate, id])
+			expected[kind] += 1
+			var spot: Vector3 = reserves[id]
+			var mark: Vector2 = _page(_greybox.room_point(spot.x, spot.z, gate))
+			# El centro: un arma a 4 m de un muro (sala 3) asoma 1,5 px sobre él.
+			assert_true(rooms[gate - 1].has_point(mark), "%d-%s dentro de su sala" % [gate, id])
+			var found: int = _svg.find('<path d="M%.1f %.1f ' % _mark_start(mark, kind))
+			assert_gt(found, -1, "Marca de %d-%s donde está en el nivel" % [gate, id])
+			assert_string_contains(
+				_svg.substr(found, 300).get_slice("/>", 0), 'class="pickup-%s"' % kind)
+	var total: int = 0
+	for kind: StringName in expected:
+		assert_gt(expected[kind], 0, "Hay pickups de tipo %s" % kind)
+		assert_eq(_svg.count('class="pickup-%s"' % kind), expected[kind], "Marcas %s" % kind)
+		total += expected[kind]
+	assert_eq(_svg.count('class="pickup-'), total, "Una marca por pickup, ni una más")
+
+
+## El orbe de salud usa el verde del juego, las armas un ámbar: ninguno es el color de un
+## enlace ni el de las secciones, y la forma (triángulo, cruz) tampoco se repite.
+func test_pickup_marks_do_not_borrow_the_look_of_links_or_sections() -> void:
+	var taken: Array[String] = ["#" + AntigravZone.COLOR.to_html(false), PLAN.WALL, PLAN.SOLID]
+	for gate: int in DomainLinkPortals.LINK_COLORS:
+		taken.append("#" + DomainLinkPortals.LINK_COLORS[gate].to_html(false))
+	assert_does_not_have(taken, PLAN.WEAPON_COLOR)
+	assert_does_not_have(taken, PLAN.HEALTH_COLOR)
+	assert_ne(PLAN.WEAPON_COLOR, PLAN.HEALTH_COLOR)
+
+
+## Un pickup no queda debajo del rombo de un portal ni lo pisa.
+func test_pickup_marks_keep_clear_of_portal_marks() -> void:
+	var checked: int = 0
+	for gate: int in PenalAltiplanoGreybox.LINK_PORTALS:
+		var reserves: Dictionary = PenalAltiplanoGreybox.room_layout(gate).reserves
+		for side: String in PenalAltiplanoGreybox.LINK_PORTALS[gate]:
+			var local: Vector2 = PenalAltiplanoGreybox.LINK_PORTALS[gate][side]
+			var portal: Vector2 = _page(_greybox.room_point(local.x, local.y, gate))
+			for id: String in reserves:
+				if PLAN.pickup_kind(id, gate) == &"":
+					continue
+				var spot: Vector3 = reserves[id]
+				var mark: Vector2 = _page(_greybox.room_point(spot.x, spot.z, gate))
+				assert_gt(mark.distance_to(portal), PLAN.PORTAL_MARK + PLAN.PICKUP_MARK,
+						"%d-%s no pisa el portal %s" % [gate, id, side])
+				checked += 1
+	assert_gt(checked, 0)
+
+
+func test_legend_explains_every_kind_of_mark() -> void:
+	for heading: String in [
+		"Portal de enlace", "Sección antigravedad", "Arma", "Orbe de salud",
+	]:
+		assert_string_contains(_svg, ">%s</text>" % heading)
+	assert_string_contains(_svg, "Punta arriba")
+	assert_string_contains(_svg, "Punta abajo")
+	# La leyenda repite cada marca sin la clase que cuenta las del plano.
+	var marks: int = _svg.count('fill="%s" stroke' % PLAN.WEAPON_COLOR)
+	assert_eq(marks, _svg.count('class="pickup-attack"') + _svg.count('class="pickup-defense"')
+			+ 2, "Dos triángulos de leyenda")
+	assert_eq(_svg.count('fill="%s" stroke' % PLAN.HEALTH_COLOR),
+			_svg.count('class="pickup-health"') + 1, "Una cruz de leyenda")
+
+
 func test_marks_stay_inside_the_canvas() -> void:
 	var regex := RegEx.new()
 	regex.compile('(?:cx|x|x1|x2)="(-?[0-9.]+)"')
@@ -134,8 +209,8 @@ func test_marks_stay_inside_the_canvas() -> void:
 		assert_between(y, 0.0, PLAN.SIZE.y, "y = %s" % found.get_string(1))
 
 
-## El SVG de la ficha se regenera con la herramienta; si alguien mueve un portal o una sección
-## y no lo hace, el dibujo mentiría.
+## El SVG de la ficha se regenera con la herramienta; si alguien mueve un portal, una sección
+## o un pickup y no lo hace, el dibujo mentiría.
 func test_documented_plan_matches_the_level_data() -> void:
 	var path: String = PLAN.default_path()
 	if not DirAccess.dir_exists_absolute(path.get_base_dir()):
@@ -152,6 +227,14 @@ func test_documented_plan_matches_the_level_data() -> void:
 
 func _page(world: Vector2) -> Vector2:
 	return PLAN.PLAN_CENTER + world * PLAN.PX_PER_M
+
+
+## Primer punto del trazado de una marca de pickup centrada en `mark`: [x, y].
+func _mark_start(mark: Vector2, kind: StringName) -> Array:
+	if kind == &"health":
+		return [mark.x - PLAN.CROSS_HALF_WIDTH, mark.y - PLAN.PICKUP_MARK]
+	var tip: float = PLAN.PICKUP_MARK if kind == &"defense" else -PLAN.PICKUP_MARK
+	return [mark.x, mark.y + tip]
 
 
 ## Rectángulos del SVG que llevan `marker` entre sus atributos, en orden de dibujo.

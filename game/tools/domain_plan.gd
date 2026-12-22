@@ -1,25 +1,29 @@
 extends Node
 ## Plano de enlaces del Dominio 1: hub, conexiones y salas con sus estructuras elevadas, los
-## portales de enlace (anillo 1↔2↔3↔4↔1) y las secciones antigravedad con su placa. Se dibuja
-## con los datos del nivel (`PenalAltiplanoGreybox`, `DomainLinkPortals`, `DomainAntigrav` y
-## `round.open_areas_by_round`): al mover un portal o una sección basta regenerarlo.
+## portales de enlace (anillo 1↔2↔3↔4↔1), las secciones antigravedad con su placa y los
+## pickups (armas, defensas y orbes de salud). Se dibuja con los datos del nivel
+## (`PenalAltiplanoGreybox`, `DomainLinkPortals`, `DomainAntigrav` y
+## `round.open_areas_by_round`): al mover un portal, una sección o un pickup basta regenerarlo.
 ##
 ##   godot --headless --path game --scene res://tools/domain_plan.tscn -- --out=/ruta/plano.svg
 ## Sin `--out` escribe `docs/dominios/img/01_penal_altiplano_enlaces.svg`, el que enlaza la
 ## ficha del dominio. `test_domain_plan.gd` falla si ese archivo ya no coincide con los datos.
 ##
-## Retícula: lienzo de 1000 × 1180, márgenes de 40. La planta es un cuadro de 860 px centrado
+## Retícula: lienzo de 1000 × 1280, márgenes de 40. La planta es un cuadro de 860 px centrado
 ## en (500, 550) para 760 m (los 720 m del nivel y 20 m de aire por lado), norte arriba.
-## Debajo, una línea con la ronda que abre cada sala y la leyenda en dos columnas de 448 px.
+## Debajo, una línea con la ronda que abre cada sala y la leyenda en dos columnas de 448 px
+## y dos filas: portales y antigravedad arriba, armas y orbes de salud abajo.
 
 const DEFAULT_OUT := "../docs/dominios/img/01_penal_altiplano_enlaces.svg"
-const SIZE := Vector2(1000, 1180)
+const SIZE := Vector2(1000, 1280)
 const MARGIN := 40.0
 const PLAN_CENTER := Vector2(500, 550)
 const PX_PER_M := 860.0 / 760.0
 const CAPTION_Y := 1012.0
 const LEGEND_Y := 1062.0
 const LEGEND_COLUMN := 472.0
+## Línea base del título de la segunda fila de la leyenda (la primera acaba en 1140).
+const LEGEND_ROW_2_Y := 1188.0
 const FONT := "DejaVu Sans, Verdana, sans-serif"
 const BG := "#101c28"
 const FLOOR := "#29455a"
@@ -34,6 +38,14 @@ const LINK_WIDTH := 4.0
 ## Media diagonal del rombo de cada portal y radio de la placa, en píxeles del lienzo.
 const PORTAL_MARK := 9.0
 const BUTTON_MARK := 4.5
+## Pickups: triángulo de radio PICKUP_MARK con la punta arriba (arma de ataque) o abajo
+## (defensa) y cruz de brazo PICKUP_MARK (orbe de salud). Ninguna otra marca del plano es un
+## triángulo o una cruz, y ni el ámbar ni este verde son el color de un enlace.
+const PICKUP_MARK := 6.0
+const CROSS_HALF_WIDTH := 2.0
+const WEAPON_COLOR := "#ffc94d"
+const HEALTH_COLOR := "#5ee08a"
+const ATTACK_NAMES := {&"missile": "misil", &"shockwave": "onda de choque"}
 ## Centro del rótulo de cada enlace: metros desde el centro del hub en cada eje.
 const LINK_LABEL_M := 205.0
 const ROOM_NUMBER_PX := 150.0
@@ -94,7 +106,8 @@ func _draw() -> void:
 	_svg.append("<title>Penal Altiplano: plano de enlaces</title>")
 	_svg.append(
 		"<desc>Planta del Dominio 1 con el norte arriba: hub central, cuatro salas, los"
-		+ " portales de enlace que las unen en anillo y las secciones antigravedad.</desc>"
+		+ " portales de enlace que las unen en anillo, las secciones antigravedad y cada"
+		+ " arma, defensa y orbe de salud en su sitio.</desc>"
 	)
 	_svg.append('<rect width="%d" height="%d" fill="%s"/>' % [SIZE.x, SIZE.y, BG])
 	_text(Vector2(MARGIN, 66), 34, TEXT, "PENAL ALTIPLANO · plano de enlaces", "start", true)
@@ -107,11 +120,16 @@ func _draw() -> void:
 		_draw_room_interior(gate)
 	for gate: int in PenalAltiplanoGreybox.GATES:
 		_draw_room_number(gate)
+	# Los pickups van bajo las secciones y sus placas: donde un orbe queda a 8 m de una placa
+	# (sala 2), la placa se sigue viendo entera.
+	for gate: int in PenalAltiplanoGreybox.GATES:
+		_draw_pickups(gate)
 	for gate: int in PenalAltiplanoGreybox.GATES:
 		_draw_antigrav(gate)
 	for gate: int in PenalAltiplanoGreybox.GATES:
 		_draw_link(gate)
 	_draw_legend()
+	_draw_pickup_legend()
 	_svg.append("</svg>")
 
 
@@ -171,6 +189,28 @@ func _draw_antigrav(gate: int) -> void:
 			'<circle class="button" cx="%.1f" cy="%.1f" r="%.1f" fill="%s" stroke="%s"'
 			% [button.x, button.y, BUTTON_MARK, TEXT, violet] + ' stroke-width="2"/>'
 		)
+
+
+## Pickups de la sala: cada arma, defensa y orbe de salud de sus reservas, en su posición.
+## Las torres (T) son peligros del escenario, no pickups: no se dibujan.
+func _draw_pickups(gate: int) -> void:
+	var reserves: Dictionary = PenalAltiplanoGreybox.room_layout(gate).reserves
+	for id: String in reserves:
+		var kind: StringName = pickup_kind(id, gate)
+		if kind == &"":
+			continue
+		var spot: Vector3 = reserves[id]
+		_pickup_mark(_page(_greybox.room_point(spot.x, spot.z, gate)), kind, true)
+
+
+## Tipo de marca de una reserva: &"attack", &"defense" o &"health"; &"" si no es un pickup.
+static func pickup_kind(id: String, gate: int) -> StringName:
+	if id.begins_with("H"):
+		return &"health"
+	if not id.begins_with("M"):
+		return &""
+	var weapon: StringName = PenalAltiplanoGreybox.reserve_weapon(id, gate)
+	return &"defense" if DefenseKit.is_defense(weapon) else &"attack"
 
 
 ## Enlace de la sala `gate` con la siguiente: arco punteado por la esquina exterior, un rombo
@@ -252,6 +292,38 @@ func _draw_legend() -> void:
 	])
 
 
+## Segunda fila de la leyenda: armas (columna 1) y orbes de salud (columna 2). El símbolo
+## ocupa los mismos 64 px que en la primera fila, centrado en ellos.
+func _draw_pickup_legend() -> void:
+	var counts: Dictionary = {&"attack": 0, &"defense": 0, &"health": 0}
+	var attacks: Array[String] = []
+	for gate: int in PenalAltiplanoGreybox.GATES:
+		for id: String in PenalAltiplanoGreybox.room_layout(gate).reserves:
+			var kind: StringName = pickup_kind(id, gate)
+			if kind == &"":
+				continue
+			counts[kind] += 1
+			var weapon: StringName = PenalAltiplanoGreybox.reserve_weapon(id, gate)
+			if kind == &"attack" and not ATTACK_NAMES[weapon] in attacks:
+				attacks.append(ATTACK_NAMES[weapon])
+	var left := Vector2(MARGIN, LEGEND_ROW_2_Y)
+	_pickup_mark(left + Vector2(16, -8), &"attack")
+	_pickup_mark(left + Vector2(48, -8), &"defense")
+	_legend_text(left + Vector2(76, 0), "Arma", [
+		"Punta arriba: %d de ataque," % counts[&"attack"],
+		"%s." % " u ".join(PackedStringArray(attacks)),
+		"Punta abajo: %d defensas." % counts[&"defense"],
+	])
+	var right := Vector2(MARGIN + LEGEND_COLUMN, LEGEND_ROW_2_Y)
+	_pickup_mark(right + Vector2(32, -8), &"health")
+	_legend_text(right + Vector2(76, 0), "Orbe de salud", [
+		"Hay %d. Repara %d de integridad" % [
+				counts[&"health"], Balance.get_i("items.health_orb.heal")],
+		"a un Runner dañado y reaparece",
+		"a los %d s." % Balance.get_i("items.health_orb.respawn_s"),
+	])
+
+
 func _legend_text(origin: Vector2, heading: String, lines: Array) -> void:
 	_text(origin, 22, TEXT, heading, "start", true)
 	for i: int in lines.size():
@@ -299,6 +371,35 @@ func _diamond(center: Vector2, reach: float, fill: String, extra: String = "") -
 		'<path d="M%.1f %.1f l%.1f %.1f l%.1f %.1f l%.1f %.1f Z" fill="%s" stroke="%s"'
 		% [center.x, center.y - reach, reach, reach, -reach, reach, -reach, -reach, fill, BG]
 		+ ' stroke-width="2" stroke-linejoin="round"%s/>' % extra
+	)
+
+
+## Marca de un pickup centrada en `center`. `on_plan` le pone la clase que cuentan las pruebas.
+func _pickup_mark(center: Vector2, kind: StringName, on_plan: bool = false) -> void:
+	var extra: String = ' class="pickup-%s"' % kind if on_plan else ""
+	var r: float = PICKUP_MARK
+	var w: float = CROSS_HALF_WIDTH
+	var steps: Array = []
+	var fill: String = WEAPON_COLOR
+	if kind == &"health":
+		fill = HEALTH_COLOR
+		var arm: float = r - w
+		steps = [
+			Vector2(-w, -r), Vector2(2 * w, 0), Vector2(0, arm), Vector2(arm, 0),
+			Vector2(0, 2 * w), Vector2(-arm, 0), Vector2(0, arm), Vector2(-2 * w, 0),
+			Vector2(0, -arm), Vector2(-arm, 0), Vector2(0, -2 * w), Vector2(arm, 0),
+		]
+	else:
+		# Triángulo equilátero inscrito en un círculo de radio r, con la punta en `flip`.
+		var flip: float = 1.0 if kind == &"defense" else -1.0
+		var side: Vector2 = Vector2(sqrt(3.0) * 0.5, -1.5 * flip) * r
+		steps = [Vector2(0, flip * r), side, Vector2(-2.0 * side.x, 0)]
+	var path: String = "M%.1f %.1f" % [center.x + steps[0].x, center.y + steps[0].y]
+	for index: int in range(1, steps.size()):
+		path += " l%.1f %.1f" % [steps[index].x, steps[index].y]
+	_svg.append(
+		'<path d="%s Z" fill="%s" stroke="%s" stroke-width="1.5" stroke-linejoin="round"%s/>'
+		% [path, fill, BG, extra]
 	)
 
 
