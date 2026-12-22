@@ -159,24 +159,10 @@ func _free_links() -> void:
 	_navigation = null
 
 
-## Avisa a la navegación de por qué enlace saltó `runner` (memoria de salto de los bots).
-func _remember_jump(runner: Runner, from_room: int, to_room: int) -> void:
-	if not is_instance_valid(_navigation):
-		return
-	for index: int in range(mini(_pairs.size(), _nav_links.size())):
-		var out: LinkPortal = _pairs[index][0]
-		if (out.room == from_room and out.target_room == to_room) or (
-				out.room == to_room and out.target_room == from_room):
-			_navigation.remember_jump(runner, _nav_links[index])
-			return
-
-
-## Cada salto se apunta en la memoria de salto. `--link-portals-log` lo imprime con su segundo
-## de partida: sirve para contar cruces en partidas de bots y ver si un bot vuelve enseguida
-## por donde vino.
+## `--link-portals-log` imprime cada salto con su segundo de partida: sirve para contar cruces
+## en partidas de bots y ver si un bot vuelve enseguida por donde vino.
 func _on_teleported(runner: Runner, from_room: int, to_room: int) -> void:
 	teleports += 1
-	_remember_jump(runner, from_room, to_room)
 	if "--link-portals-log" in OS.get_cmdline_user_args():
 		var seconds: float = Engine.get_physics_frames() / float(Engine.physics_ticks_per_second)
 		print("LINK %d t=%.1f %s %d→%d" % [teleports, seconds, runner.name, from_room, to_room])

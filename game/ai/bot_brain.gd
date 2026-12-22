@@ -278,8 +278,8 @@ func _hold_if_blocked(frame: InputFrame) -> void:
 
 
 ## Salto por un portal de enlace: la ruta vieja apunta a la otra sala; se recalcula ya. La
-## pelea y el pickup elegidos se midieron desde el otro lado y con el enlace abierto (ahora
-## lo veda la memoria de salto): se reconsideran en este pensamiento, no al cumplir su plazo.
+## pelea y el pickup elegidos se midieron desde el otro lado: se reconsideran en este
+## pensamiento, no al cumplir su plazo.
 func _on_teleported(runner: Runner, _from_room: int, _to_room: int) -> void:
 	if runner == _runner:
 		_path = PackedVector3Array()
@@ -290,8 +290,8 @@ func _on_teleported(runner: Runner, _from_room: int, _to_room: int) -> void:
 
 ## No pisa sin querer la boca de un portal de enlace (duelando, esquivando, desatascándose o
 ## al pasar de largo): si en MOUTH_GUARD_S la cruzaría y su ruta no acaba en ella, gira por
-## el lado al que ya se inclina y suelta gas. Saltar sin querer le cuesta la vuelta: por el
-## mismo enlace no puede hasta que caduque la memoria de salto.
+## el lado al que ya se inclina y suelta gas. Saltar sin querer lo deja en otra sala, lejos
+## de lo que iba a hacer, y le cuesta otro salto volver.
 func _avoid_mouths(frame: InputFrame) -> void:
 	var forward: Vector3 = _flat(-_runner.global_basis.z).normalized()
 	var speed: float = _flat(_runner.velocity).length()
@@ -813,7 +813,7 @@ func _drive(frame: InputFrame, destination: Vector3) -> void:
 		frame.brake = 1.0
 		return
 	if _path_goal.distance_to(destination) > ARRIVE_M or _repath_left <= 0.0 or _path.is_empty():
-		_path = director.navigation.path(_runner.global_position, destination, _runner)
+		_path = director.navigation.path(_runner.global_position, destination)
 		_path_goal = destination
 		_path_index = 1 if _path.size() > 1 else 0
 		_repath_left = REPATH_S
