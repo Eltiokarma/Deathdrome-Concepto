@@ -188,6 +188,10 @@ Vista de revisión: `--antigrav-preview` (sección 2-A: placa, supersalto y ater
 
 «Interconectar más cada área, con portales»: las salas solo se comunicaban por el hub, así que ir del fondo de una sala al fondo de la vecina eran más de 500 m y el fondo era un callejón sin salida. Ahora cada sala tiene al fondo dos **portales de enlace** (`LinkPortal`, distinto del portal de ascenso del podio) que la unen con sus dos vecinas en anillo: 1↔2, 2↔3, 3↔4 y 4↔1.
 
+![Plano de enlaces: portales en anillo y secciones antigravedad](img/01_penal_altiplano_enlaces.svg)
+
+El plano se dibuja con los datos del nivel (portales, secciones antigravedad y salas que abre cada ronda): `godot --headless --path game --scene res://tools/domain_plan.tscn` lo regenera y `test_domain_plan.gd` falla si el archivo queda desfasado.
+
 **Dónde están** (`PenalAltiplanoGreybox.LINK_PORTALS`, coordenadas locales u, d). El del lado u > 0 lleva a la sala siguiente y el del lado u < 0 a la anterior; los dos miran hacia el eje de la sala, de espaldas al muro lateral.
 
 | Sala | A la sala siguiente | A la sala anterior |
@@ -199,7 +203,7 @@ Vista de revisión: `--antigrav-preview` (sección 2-A: placa, supersalto y ater
 
 La sala 3 no es simétrica a propósito: en (−96, 176) el portal se tragaba un blanco de la demo de tiro en marcha y en (96, 164) la ruta `3` del piloto automático pasaba por dentro. Al mover un portal hay que correr la batería completa: las rutas de revisión y las demos cuentan como tráfico.
 
-**Cómo se ven.** Un aro vertical de 6 m de diámetro apoyado en el suelo, con un velo translúcido, luz propia y el rótulo «→ SALA n» encima. Cada enlace tiene su color, igual en sus dos extremos: 1↔2 cian, 2↔3 magenta, 3↔4 verde lima, 4↔1 violeta. Apagado, el aro queda gris, sin velo ni luz, y el rótulo dice «SALA n · APAGADO». En el radar, los portales encendidos son rombos de su color (el de ascenso es un círculo); fuera de alcance solo se marcan en el borde los de la sala del jugador.
+**Cómo se ven.** Un aro vertical de 6 m de diámetro apoyado en el suelo, con un velo translúcido, luz propia y el rótulo «→ SALA n» encima. Cada enlace tiene su color, igual en sus dos extremos: 1↔2 cian, 2↔3 magenta, 3↔4 verde lima, 4↔1 ámbar (el violeta queda reservado a las secciones antigravedad). Apagado, el aro queda gris, sin velo ni luz, y el rótulo dice «SALA n · APAGADO». En el radar, los portales encendidos son rombos de su color (el de ascenso es un círculo); fuera de alcance solo se marcan en el borde los de la sala del jugador.
 
 **Reglas** (números en `link_portals` de `data/balance.json`):
 
