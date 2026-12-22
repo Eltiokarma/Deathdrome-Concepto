@@ -61,11 +61,8 @@ const BARRIER_HOLD_S := 1.0
 const BARRIER_COOLDOWN_S := 6.0
 ## Barrera casi paralela a su rumbo: saltarla lo deja caer encima; se aparta de su línea.
 const BARRIER_PARALLEL_DOT := 0.7
-## Desarmado, se desvía por un arma a menos de esto si el rival no está más cerca.
-## Desvío por un arma: desarmado, hasta WEAPON_DETOUR_M; con slots libres, hasta
-## WEAPON_TOPUP_M. Más armas en mano = más bajas (desde 2026-12-17 deciden los duelos).
-const WEAPON_DETOUR_M := 60.0
-const WEAPON_TOPUP_M := 25.0
+## Persiguiendo un pickup, acercarse menos que esto no cuenta como avance (ver _chase_pickup).
+const PICKUP_PROGRESS_M := 1.0
 ## Misil sin fijación: a corta distancia y de frente sale recto y acierta igual.
 const MISSILE_DUMBFIRE_M := 25.0
 const MISSILE_DUMBFIRE_RAD := 0.1
@@ -106,6 +103,13 @@ var _unstick_dir := Vector3.FORWARD
 var _dodge_side: float = 1.0
 var _dodged: Dictionary = {}
 var _pickup: Pickup
+## Segundos hasta volver a elegir pickup, por tipo: elegir mide rutas y no se hace cada vez.
+var _pickup_wait: Dictionary = {}
+var _pickup_stall: float = 0.0
+var _pickup_closest: float = INF
+## Pelea hacia la que va sin blanco (Vector3.INF: ninguna) y segundos hasta reconsiderarla.
+var _focus := Vector3.INF
+var _focus_left: float = 0.0
 var _life: int = -1
 var _clock: float = 0.0
 
@@ -172,8 +176,12 @@ func think(delta: float) -> InputFrame:
 		_aim_jitter_left = AIM_JITTER_S
 		_aim_offset = deg_to_rad(rng.randf_range(-1.0, 1.0) * profile("aim_error_deg"))
 	_repath_left -= delta
+	_focus_left -= delta
+	for kind: StringName in _pickup_wait:
+		_pickup_wait[kind] -= delta
 	perception.update(delta, director.rivals_of(_runner))
 	_choose_state()
+	_chase_pickup(delta)
 	var frame := InputFrame.new()
 	match state:
 		State.LEAVE_HUB:
@@ -285,8 +293,9 @@ func _on_new_life() -> void:
 	target = null
 	_reacted_to = 0
 	director.set_target(_runner, null)
-	director.release_pickup(_runner)
-	_pickup = null
+	_drop_pickup()
+	_focus = Vector3.INF
+	_focus_left = 0.0
 	_set_state(State.LEAVE_HUB, true)
 
 
@@ -303,7 +312,8 @@ func _set_state(next: State, force: bool = false) -> void:
 	match state:
 		State.LEAVE_HUB:
 			var room: int = director.claim_room(_runner)
-			goal = director.room_goal(room) if room > 0 else director.hub_center()
+			goal = director.scout.meeting_point(_runner, room) if room > 0 else (
+					director.hub_center())
 		State.ESCAPE:
 			goal = director.portal_point()
 		State.FLEE_PURGE:
@@ -363,23 +373,19 @@ func _priority_state() -> int:
 	return -1
 
 
-## Con slots libres y un arma cerca, la recoge antes de seguir peleando: si no, los bots
-## pasaban la ronda casi solo con el láser. Desarmado se desvía más lejos que con armas en
-## mano. No se desvía si el rival está más cerca.
+## Suministros antes de seguir: un orbe de salud cercano si está tocado y un arma si le
+## quedan slots libres (qué tan lejos va por ella lo decide _pick_weapon). Sin armas los
+## bots pasaban la ronda casi solo con el láser.
 func _detour_state() -> int:
-	if _runner.inventory.is_full() or director.area_at(_runner.global_position) <= 0:
+	if director.area_at(_runner.global_position) <= 0:
 		return -1
-	if not _seek_pickup(&"weapon"):
-		return -1
-	var reach: float = _runner.global_position.distance_to(_pickup.global_position)
-	var rival_reach: float = INF
-	for rival: Runner in perception.visible_rivals():
-		rival_reach = minf(rival_reach, _runner.global_position.distance_to(rival.global_position))
-	var limit: float = WEAPON_DETOUR_M if _runner.inventory.slots.is_empty() else WEAPON_TOPUP_M
-	if reach < limit and reach < rival_reach:
+	var integrity: float = _runner.health.current / _runner.stats.max_integrity
+	if integrity < Balance.get_f("ai.pickups.health_below_frac") and _seek_pickup(&"health_orb",
+			Balance.get_f("ai.pickups.health_route_m")):
 		return State.SEEK_WEAPONS
-	director.release_pickup(_runner)
-	_pickup = null
+	if not _runner.inventory.is_full() and _seek_pickup(&"weapon"):
+		return State.SEEK_WEAPONS
+	_drop_pickup()
 	return -1
 
 
@@ -391,21 +397,38 @@ func _combat_state() -> int:
 			and perception.memory_age(target) < Balance.get_f("ai.states.combat_grace_s"))):
 		return State.COMBAT
 	if is_instance_valid(target) and perception.remembers(target):
+		goal = perception.last_known(target)
 		return State.HUNT
 	return -1
 
 
-## Sin rivales: termina la caza, sale del hub, busca armas o recorre otra sala (−2).
+## Sin rivales: va a la pelea que oye (CAZAR hacia el foco de ruido); si no se oye
+## ninguna, termina la caza en curso y después sale hacia la sala con más rivales (−2).
 func _roam_state() -> int:
-	if state == State.HUNT and _state_time < Balance.get_f("ai.states.hunt_timeout_s"):
-		return State.HUNT
 	if state == State.LEAVE_HUB and director.area_at(_runner.global_position) == 0:
 		return State.LEAVE_HUB
-	if not _runner.inventory.is_full() and _seek_pickup(&"weapon"):
-		return State.SEEK_WEAPONS
+	var spot: Vector3 = _fight_spot()
+	if spot != Vector3.INF:
+		goal = spot
+		return State.HUNT
+	if state == State.HUNT and _state_time < Balance.get_f("ai.states.hunt_timeout_s") and (
+			not _near(goal)):
+		return State.HUNT
 	if state != State.LEAVE_HUB or _near(goal):
 		return -2
 	return State.LEAVE_HUB
+
+
+## Pelea en curso que más le conviene (calor / ruta). Se reconsidera cada
+## `ai.heat.retarget_s`; al elegirla, pasa a contar como bot de esa sala.
+func _fight_spot() -> Vector3:
+	if _focus_left > 0.0:
+		return _focus
+	_focus_left = Balance.get_f("ai.heat.retarget_s")
+	_focus = director.scout.fight_point(_runner, _focus)
+	if _focus != Vector3.INF:
+		director.assign_room(_runner, director.area_at(_focus))
+	return _focus
 
 
 ## Objetivo pegajoso: conserva al rival mientras lo recuerde y el director lo permita; solo
@@ -452,23 +475,81 @@ func _should_dodge(missile: Node3D) -> bool:
 	return _dodged[id]
 
 
-func _seek_pickup(kind: StringName) -> bool:
-	if _valid_pickup() and _pickup.kind == kind:
-		return true
-	var best: Pickup
-	var best_distance: float = INF
-	var room: int = director.room_of(_runner)
-	for pickup: Pickup in director.pickups_for(_runner, kind):
-		var distance: float = _runner.global_position.distance_to(pickup.global_position)
-		# Preferir la sala asignada: reparte a los bots en lugar de amontonarlos.
-		if room > 0 and director.area_at(pickup.global_position) != room:
-			distance += 80.0
-		if distance < best_distance:
-			best = pickup
-			best_distance = distance
-	_pickup = best
-	director.claim_pickup(_runner, best)
-	return best != null
+## Reserva el pickup más conveniente por ruta (BotScout.pick) y lo conserva mientras siga
+## siendo suyo: otro bot que llegue antes se lo quita. Reelige cada `ai.pickups.rethink_s`.
+func _seek_pickup(kind: StringName, limit: float = INF) -> bool:
+	var held: bool = _valid_pickup() and _pickup.kind == kind and director.scout.holds(
+			_runner, _pickup)
+	# Salvo en retirada (sin límite), un rival a la vista más cerca que el pickup manda.
+	var rival_m: float = _rival_margin_m() if kind == &"weapon" or is_finite(limit) else INF
+	if float(_pickup_wait.get(kind, 0.0)) > 0.0:
+		return held and _runner.global_position.distance_to(_pickup.global_position) < rival_m
+	_pickup_wait[kind] = Balance.get_f("ai.pickups.rethink_s")
+	var previous: Pickup = _pickup
+	_pickup = _pick_weapon(rival_m) if kind == &"weapon" else director.scout.pick(_runner, kind,
+			minf(limit, rival_m))
+	if _pickup != previous:
+		_pickup_stall = 0.0
+		_pickup_closest = INF
+	return _pickup != null
+
+
+## Hasta dónde va por un arma. Con un rival a la vista, solo dentro de `rival_reach`
+## (_rival_margin_m). Sin rivales: desarmado va lejos; con slots libres recoge lo cercano o
+## lo que le queda de camino a la pelea (o al rival que caza); sin nada mejor que hacer, se
+## arma.
+func _pick_weapon(rival_reach: float) -> Pickup:
+	var scout: BotScout = director.scout
+	var unarmed: bool = _runner.inventory.slots.is_empty()
+	if is_finite(rival_reach):
+		var close: String = "combat_unarmed_route_m" if unarmed else "combat_topup_route_m"
+		return scout.pick(_runner, &"weapon", minf(rival_reach, Balance.get_f("ai.pickups." + close)))
+	var far: float = Balance.get_f("ai.pickups.unarmed_route_m")
+	if unarmed:
+		return scout.pick(_runner, &"weapon", far)
+	var near: Pickup = scout.pick(_runner, &"weapon", Balance.get_f("ai.pickups.topup_route_m"))
+	if near != null:
+		return near
+	var toward: Vector3 = _fight_spot()
+	if is_instance_valid(target) and perception.remembers(target):
+		toward = perception.last_known(target)
+	if toward == Vector3.INF:
+		return scout.pick(_runner, &"weapon", far)
+	return scout.pick(_runner, &"weapon", far, toward, Balance.get_f("ai.pickups.detour_extra_m"))
+
+
+## Hasta dónde puede ir por un pickup con rivales a la vista (INF sin ninguno): no más
+## lejos que el rival más cercano. Desarmado arriesga más (`combat_unarmed_rival_mult`
+## veces esa distancia): solo con el láser lleva las de perder.
+func _rival_margin_m() -> float:
+	var nearest: float = INF
+	for rival: Runner in perception.visible_rivals():
+		nearest = minf(nearest, _runner.global_position.distance_to(rival.global_position))
+	if _runner.inventory.slots.is_empty():
+		nearest *= Balance.get_f("ai.pickups.combat_unarmed_rival_mult")
+	return nearest
+
+
+func _drop_pickup() -> void:
+	director.scout.release(_runner)
+	_pickup = null
+
+
+## Yendo por un pickup: si pasa `ai.pickups.give_up_s` sin acercarse (no lo alcanza, está
+## trabado), lo deja por imposible un rato en vez de dar vueltas a su alrededor.
+func _chase_pickup(delta: float) -> void:
+	if state not in [State.SEEK_WEAPONS, State.RETREAT] or not _valid_pickup():
+		return
+	var distance: float = _runner.global_position.distance_to(_pickup.global_position)
+	if distance < _pickup_closest - PICKUP_PROGRESS_M:
+		_pickup_closest = distance
+		_pickup_stall = 0.0
+		return
+	_pickup_stall += delta
+	if _pickup_stall > Balance.get_f("ai.pickups.give_up_s"):
+		director.scout.give_up(_runner, _pickup)
+		_pickup = null
+		_pickup_wait.clear()
 
 
 func _valid_pickup() -> bool:

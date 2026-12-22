@@ -59,11 +59,10 @@ func test_bots_leave_hub_into_open_rooms_only() -> void:
 			assert_true(sandbox.greybox.is_gate_open(area), "%s en sala cerrada" % who.name)
 	EventBus.area_changed.connect(on_area)
 	_start_playing()
-	await wait_physics_frames(60 * 25)
-	EventBus.area_changed.disconnect(on_area)
+	await wait_physics_frames(5)
+	# Reparto inicial (nadie ha salido aún): ronda 1 abre dos salas y siete bots van 4 + 3.
+	# Después cada bot va a donde hay pelea o más rivales, y una sala puede pasar del tope.
 	var director: BotDirector = sandbox.director
-	assert_gte(reached.size(), 6, "Casi todos dejan el hub en 25 s")
-	# Ronda 1 abre dos salas: con siete bots el reparto más parejo es 4 + 3.
 	var per_room: Dictionary = {}
 	for bot: Runner in bots:
 		var room: int = director.room_of(bot)
@@ -71,7 +70,11 @@ func test_bots_leave_hub_into_open_rooms_only() -> void:
 	var fair: int = maxi(Balance.get_i("ai.states.max_bots_per_room"),
 			ceili(bots.size() / float(director.open_rooms().size())))
 	for room: int in per_room:
+		assert_true(sandbox.greybox.is_gate_open(room), "Sala %d cerrada" % room)
 		assert_lte(per_room[room], fair)
+	await wait_physics_frames(60 * 25)
+	EventBus.area_changed.disconnect(on_area)
+	assert_gte(reached.size(), 6, "Casi todos dejan el hub en 25 s")
 
 
 func test_bot_with_quota_drives_to_portal_and_escapes() -> void:
@@ -161,6 +164,9 @@ func test_bot_jumps_and_glides_to_fight_from_the_air() -> void:
 	bot.set_physics_process(false)
 	bot.reset_at(Vector3(point.x, 0.1, point.y), 0.0)
 	await wait_physics_frames(2)
+	# Armado hasta arriba: desarmado iría antes por un arma cercana (ver _rival_margin_m).
+	for slot: int in range(Balance.get_i("inventory.secondary_slots")):
+		bot.inventory.add(&"decoy")
 	bot.velocity = Vector3.DOWN * 30.0
 	bot.move_and_slide()
 	assert_true(bot.is_on_floor())
@@ -228,7 +234,8 @@ func test_armed_bot_still_tops_up_with_a_nearby_weapon() -> void:
 	var pickup: Pickup = get_tree().get_nodes_in_group(&"pickups").filter(
 			func(node: Pickup) -> bool: return node.kind == &"weapon" and (
 				sandbox.greybox.area_at(node.global_position) == 1))[0]
-	bot.reset_at(pickup.global_position + Vector3(BotBrain.WEAPON_TOPUP_M * 0.5, 0.1, 0), 0.0)
+	var near: float = Balance.get_f("ai.pickups.topup_route_m") * 0.5
+	bot.reset_at(pickup.global_position + Vector3(near, 0.1, 0), 0.0)
 	await wait_physics_frames(2)
 	bot.inventory.add(&"missile")
 	assert_eq(brain._detour_state(), BotBrain.State.SEEK_WEAPONS, "Con un slot libre, recarga")

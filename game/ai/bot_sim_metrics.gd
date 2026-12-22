@@ -36,6 +36,7 @@ var _life_seen: Dictionary = {}
 var _search_s: Array[float] = []
 var _names: Dictionary = {}
 var _unarmed_s: float = 0.0
+var _unarmed_state_s: Dictionary = {}
 var _stalled_s: float = 0.0
 var _last_position: Dictionary = {}
 var _pickups: Dictionary = {}
@@ -75,7 +76,9 @@ func add_sample(delta: float, round_s: float, bots: Array[Dictionary],
 		_sees_s += delta if bot.sees else 0.0
 		_tracks_s += delta if bot.tracks else 0.0
 		_fire_s += delta if bot.firing else 0.0
-		_unarmed_s += 0.0 if bot.get("armed", true) else delta
+		if not bot.get("armed", true):
+			_unarmed_s += delta
+			_add(_unarmed_state_s, bot.state, delta)
 		_note_speed(bot, delta)
 		_note_contact(bot, round_s)
 	_note_fights(delta, round_s, bots, others)
@@ -135,6 +138,7 @@ func report() -> Dictionary:
 		"laser_hits": _laser_hits,
 		"laser_hits_per_fire_s": snappedf(_laser_hits / maxf(_fire_s, 0.001), 0.01),
 		"unarmed_frac": _frac(_unarmed_s),
+		"unarmed_state_frac": _fractions(_unarmed_state_s),
 		"stalled_frac": _frac(_stalled_s),
 		"pickups": _pickups.duplicate(),
 		"weapon_pickups_per_bot": snappedf(_weapon_pickups() / bots, 0.01),

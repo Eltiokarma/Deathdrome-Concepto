@@ -71,6 +71,7 @@ func test_pickups_unarmed_time_stalls_and_third_runner_joining_a_fight() -> void
 	metrics.add_pickup("C", "health_orb")
 	var report: Dictionary = metrics.report()
 	assert_almost_eq(report.unarmed_frac, 4.0 / 12.0, 0.001, "A pasa sus 4 s sin secundarias")
+	assert_almost_eq(report.unarmed_state_frac["SALIR_HUB"], 4.0 / 12.0, 0.001)
 	assert_almost_eq(report.stalled_frac, 3.0 / 12.0, 0.001, "A no se mueve en 3 intervalos")
 	assert_eq(report.pickups, {"missile": 1.0, "shield": 1.0, "health_orb": 1.0})
 	assert_almost_eq(report.weapon_pickups_per_bot, 2.0 / 3.0, 0.01)
