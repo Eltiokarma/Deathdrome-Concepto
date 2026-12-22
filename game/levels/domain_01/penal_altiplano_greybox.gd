@@ -225,6 +225,16 @@ const LARGE_ROOMS := {
 		},
 	},
 }
+## Portales de enlace (LinkPortal, 2026-12-22): anillo 1↔2↔3↔4↔1 al fondo de las salas.
+## Por sala, posición local (u, d) del portal que lleva a la sala siguiente ("next", lado
+## u > 0) y del que lleva a la anterior ("prev", lado u < 0). Cada uno mira hacia el eje de
+## su sala. Es geometría del nivel; el comportamiento sale de `link_portals` en Balance.
+const LINK_PORTALS := {
+	1: {"next": Vector2(90, 186), "prev": Vector2(-90, 186)},
+	2: {"next": Vector2(96, 190), "prev": Vector2(-96, 190)},
+	3: {"next": Vector2(96, 176), "prev": Vector2(-96, 176)},
+	4: {"next": Vector2(96, 160), "prev": Vector2(-96, 160)},
+}
 ## Ejes cardinales de las compuertas: 1 norte (abierta), 2 este (abierta, sala sin interior),
 ## 3 sur y 4 oeste (cerradas en R1).
 const GATES := {

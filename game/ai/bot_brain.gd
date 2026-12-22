@@ -114,6 +114,7 @@ func _ready() -> void:
 	_runner = get_parent() as Runner
 	perception = BotPerception.new(_runner)
 	_hull_probe.size = Vector3(1.2, 0.5, 2.4)
+	EventBus.runner_teleported.connect(_on_teleported)
 
 
 ## Ruta en `Balance` del perfil vigente: la dificultad base o, con la ayuda al jugador activa
@@ -259,6 +260,13 @@ func _hold_if_blocked(frame: InputFrame) -> void:
 	if fractions.size() == 2 and fractions[1] < 1.0:
 		frame.throttle = 0.0
 		frame.brake = 1.0 if speed > 2.0 else 0.0
+
+
+## Salto por un portal de enlace: la ruta vieja apunta a la otra sala; se recalcula ya.
+func _on_teleported(runner: Runner, _from_room: int, _to_room: int) -> void:
+	if runner == _runner:
+		_path = PackedVector3Array()
+		_stuck_s = 0.0
 
 
 func _on_new_life() -> void:

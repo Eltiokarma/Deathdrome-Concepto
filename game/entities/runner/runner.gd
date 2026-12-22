@@ -97,3 +97,15 @@ func reset_at(point: Vector3, yaw: float = 0.0) -> void:
 	set_collision_layer_value(2, true)
 	model.visible = ($RunnerCamera as RunnerCamera).mode != 2
 
+
+## Salto por un portal de enlace: cambia de sitio como `reset_at`, pero sigue la misma vida
+## (integridad, armas y energía intactas) y sale a `speed` m/s hacia donde queda mirando.
+## Suelta su fijación de misil y la cámara corta en vez de barrer el mapa.
+func teleport_to(point: Vector3, yaw: float, speed: float) -> void:
+	global_position = point
+	rotation = Vector3(0, yaw, 0)
+	velocity = -global_basis.z * speed
+	motor.impact_velocity = velocity
+	missile_lock.reset()
+	($RunnerCamera as RunnerCamera).snap()
+	reset_physics_interpolation()

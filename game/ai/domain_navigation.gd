@@ -27,6 +27,8 @@ const AGENT_MAX_SLOPE_DEG := 30.0
 ## Franja horneada: deja fuera techos de sala (12 m) y topes de pilares.
 const MIN_Y := -1.0
 const MAX_Y := 8.5
+## Grupo de las navegaciones horneadas: quien añade enlaces (portales) las busca por aquí.
+const GROUP := &"domain_navigation"
 const EXCLUDED_GROUPS: Array[StringName] = [&"greybox_gate", &"greybox_ceiling"]
 
 var bake_seconds: float = 0.0
@@ -34,6 +36,10 @@ var polygon_count: int = 0
 var _map := RID()
 var _region := RID()
 var _greybox: PenalAltiplanoGreybox
+
+
+func _enter_tree() -> void:
+	add_to_group(GROUP)
 
 
 func _exit_tree() -> void:

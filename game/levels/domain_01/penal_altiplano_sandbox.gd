@@ -160,6 +160,7 @@ var _prey_lives: Dictionary = {}
 @onready var progress: RoundProgress = $RoundManager/RoundProgress
 @onready var score: RoundScore = $RoundManager/RoundProgress/RoundScore
 @onready var portal: RoundPortal = $Portal
+@onready var link_portals: DomainLinkPortals = DomainLinkPortals.build(self, greybox, clock)
 
 
 func _ready() -> void:
@@ -679,7 +680,7 @@ func _show_overview() -> void:
 func _setup_radar() -> void:
 	var radar := Radar.new()
 	radar.name = "Radar"
-	radar.setup(runner, portal, purge)
+	radar.setup(runner, portal, purge, link_portals.portals)
 	$UI.add_child(radar)
 
 

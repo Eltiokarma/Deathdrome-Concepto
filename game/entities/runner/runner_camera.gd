@@ -64,6 +64,14 @@ func _free_fraction(from: Vector3, motion: Vector3) -> float:
 	return get_world_3d().direct_space_state.cast_motion(query)[0]
 
 
+## Corte de cámara tras un teletransporte: sin esto el rumbo giraría suavizado desde el anterior.
+func snap() -> void:
+	_yaw = runner.rotation.y + (PI if runner.last_input.look_back else 0.0)
+	global_position = runner.global_position + Vector3.UP * Balance.get_f(_key("height_m"))
+	global_rotation = Vector3(0, _yaw, 0)
+	reset_physics_interpolation()
+
+
 func _key(field: String) -> String:
 	return "camera.%s.%s" % [["near", "far", "cockpit"][mode], field]
 

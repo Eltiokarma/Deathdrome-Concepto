@@ -27,6 +27,7 @@ const ANTIGRAV_OFF: StringName = &"antigrav_off"
 const LOCK_WARNING: StringName = &"lock_warning"
 const PURGE_SIREN: StringName = &"purge_siren"
 const ASCEND: StringName = &"ascend"
+const LINK_PORTAL: StringName = &"link_portal"
 const PICKUP: StringName = &"pickup"
 const DEFENSE: StringName = &"defense"
 const SHIELD_BREAK: StringName = &"shield_break"
@@ -40,7 +41,8 @@ const IDS: Array[StringName] = [
 	ENGINE, LASER, BARRIER_DEPLOY, BARRIER_HIT, MISSILE_LAUNCH, SHOCKWAVE_CHARGE,
 	SHOCKWAVE_BLAST, SHOCKWAVE_CANCEL, EXPLOSION, FUSION_TOWER, ANTIGRAV_ON, ANTIGRAV_OFF,
 	LOCK_WARNING, PURGE_SIREN,
-	ASCEND, PICKUP, DEFENSE, SHIELD_BREAK, COUNTDOWN_BEEP, COUNTDOWN_GO, QUOTA_REACHED, IMPACT,
+	ASCEND, LINK_PORTAL, PICKUP, DEFENSE, SHIELD_BREAK, COUNTDOWN_BEEP, COUNTDOWN_GO,
+	QUOTA_REACHED, IMPACT,
 ]
 
 static var _cache: Dictionary = {}
@@ -268,6 +270,8 @@ static func _interface_recipe(id: StringName) -> PackedFloat32Array:
 	match id:
 		ASCEND:
 			return _ascend()
+		LINK_PORTAL:
+			return _link_portal()
 		PICKUP:
 			return _note(_note(_silence(0.2), 0.0, 0.1, 880.0, Wave.TRIANGLE),
 					0.08, 0.14, 1320.0, Wave.TRIANGLE)
@@ -386,6 +390,13 @@ static func _ascend() -> PackedFloat32Array:
 	for index: int in range(notes.size()):
 		_note(samples, 0.1 + index * 0.2, 0.5, notes[index], Wave.TRIANGLE, 0.5)
 	return shape(samples, ATTACK_S, 0.0, 0.2)
+
+
+## Portal de enlace: barrido corto hacia arriba con su eco una octava abajo.
+static func _link_portal() -> PackedFloat32Array:
+	var samples: PackedFloat32Array = tone(0.35, 220.0, 1760.0, Wave.SINE, 24.0, 0.03)
+	mix(samples, tone(0.35, 110.0, 880.0, Wave.TRIANGLE), 0.5)
+	return shape(samples, 0.01, 1.4, 0.08)
 
 
 static func _defense() -> PackedFloat32Array:

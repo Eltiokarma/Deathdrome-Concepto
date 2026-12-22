@@ -13,6 +13,8 @@ signal quota_reached(runner: Runner)
 signal lives_changed(runner: Runner, lives_left: int)
 signal runner_eliminated(runner: Runner)
 signal runner_escaped(runner: Runner, time_left: float)
+## Portal de enlace entre salas (LinkPortal): el Runner ya está en la sala de destino.
+signal runner_teleported(runner: Runner, from_room: int, to_room: int)
 signal round_ended(result: Dictionary)
 
 signal runner_damaged(victim: Runner, info: DamageInfo, remaining: float)

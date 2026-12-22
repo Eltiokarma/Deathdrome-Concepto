@@ -3,10 +3,12 @@ extends Control
 ## PUR-062: radar del HUD (docs/05). Casilla de 64×64 px de la rejilla del HUD (640×360)
 ## con un dial circular rotado con el rumbo del jugador: lo que tiene delante queda arriba.
 ## Rivales como puntos de su color (triángulo en el borde si están fuera de alcance), pickups
-## como cruces, portal abierto en el color del jugador y frente de la Purga en rojo.
+## como cruces, portal abierto en el color del jugador y frente de la Purga en rojo. Los
+## portales de enlace encendidos son rombos del color de su enlace, distintos del círculo del
+## portal de ascenso; fuera de alcance solo se marcan en el borde los de la sala del jugador.
 ## Solo lee el estado del juego: nunca lo modifica.
 
-enum Kind { RUNNER, PICKUP, PORTAL }
+enum Kind { RUNNER, PICKUP, PORTAL, LINK }
 
 ## Lado de la casilla en la rejilla del HUD y escala entera de esa rejilla a 1280×720.
 const BASE_SIDE_PX := 64.0
@@ -28,6 +30,7 @@ const HEALTH_COLOR := Color(0.4, 1.0, 0.45)
 var player: Runner
 var portal: RoundPortal
 var purge: PurgeField
+var link_portals: Array[LinkPortal] = []
 var expanded: bool = false
 
 
@@ -66,10 +69,14 @@ func _process(_delta: float) -> void:
 	queue_redraw()
 
 
-func setup(runner: Runner, round_portal: RoundPortal = null, field: PurgeField = null) -> void:
+func setup(
+	runner: Runner, round_portal: RoundPortal = null, field: PurgeField = null,
+	links: Array[LinkPortal] = [],
+) -> void:
 	player = runner
 	portal = round_portal
 	purge = field
+	link_portals = links
 
 
 ## Visible solo si el jugador sigue en la arena y la cámara activa es la suya (no la de
@@ -110,6 +117,12 @@ func blips() -> Array[Dictionary]:
 			result.append(_blip(Kind.PICKUP, mark, _pickup_color(pickup)))
 	if portal != null and portal.is_inside_tree() and portal.eligible(player):
 		result.append(_blip(Kind.PORTAL, _mark(portal.global_position), player.stats.color))
+	for link: LinkPortal in link_portals:
+		if not is_instance_valid(link) or not link.is_inside_tree() or not link.is_active():
+			continue
+		var mark: Dictionary = _mark(link.global_position)
+		if not mark.clipped or _in_player_room(link):
+			result.append(_blip(Kind.LINK, mark, link.color))
 	for rival: Runner in get_tree().get_nodes_in_group("runners"):
 		if rival == player or rival.health.destroyed or rival.health.cloaked:
 			continue
@@ -201,6 +214,10 @@ func _draw_blip(at: Vector2, blip: Dictionary, unit: float) -> void:
 			draw_arc(at, 2.5 * unit, 0.0, TAU, 16, blip.color, unit)
 			if blip.clipped:
 				_draw_triangle(at + outward * unit, outward, 1.5 * unit, blip.color)
+		Kind.LINK:
+			var reach: float = (2.0 if blip.clipped else 3.0) * unit
+			_draw_diamond(at, reach + unit, OUTLINE_COLOR)
+			_draw_diamond(at, reach, blip.color)
 		Kind.RUNNER:
 			if blip.clipped:
 				_draw_triangle(at - outward * 2.0 * unit, outward, 3.0 * unit, OUTLINE_COLOR)
@@ -217,6 +234,18 @@ func _draw_triangle(at: Vector2, direction: Vector2, reach: float, color: Color)
 		at + direction * reach, at - direction * reach * 0.7 + side,
 		at - direction * reach * 0.7 - side,
 	]), color)
+
+
+func _draw_diamond(at: Vector2, reach: float, color: Color) -> void:
+	draw_colored_polygon(PackedVector2Array([
+		at + Vector2(0, -reach), at + Vector2(reach * 0.75, 0), at + Vector2(0, reach),
+		at + Vector2(-reach * 0.75, 0),
+	]), color)
+
+
+## Un portal lejano solo interesa si está en la sala donde está el jugador.
+func _in_player_room(link: LinkPortal) -> bool:
+	return link.layout != null and link.layout.area_at(player.global_position) == link.room
 
 
 func _layout() -> void:

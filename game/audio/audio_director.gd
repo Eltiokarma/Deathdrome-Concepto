@@ -119,6 +119,7 @@ func _ready() -> void:
 	EventBus.purge_started.connect(_on_purge_started)
 	EventBus.quota_reached.connect(_on_quota_reached)
 	EventBus.runner_escaped.connect(_on_runner_escaped)
+	EventBus.runner_teleported.connect(_on_runner_teleported)
 	EventBus.fusion_tower_detonated.connect(_on_fusion_tower_detonated)
 	EventBus.antigrav_started.connect(_on_antigrav_started)
 	EventBus.antigrav_ended.connect(_on_antigrav_ended)
@@ -561,6 +562,11 @@ func _on_quota_reached(runner: Runner) -> void:
 func _on_runner_escaped(runner: Runner, _time_left: float) -> void:
 	_play_for(runner, SfxSynth.ASCEND)
 	_forget_locker(runner)
+
+
+## Suena en la sala de llegada: es donde el Runner aparece para quien lo oye.
+func _on_runner_teleported(runner: Runner, _from_room: int, _to_room: int) -> void:
+	_play_for(runner, SfxSynth.LINK_PORTAL)
 
 
 func _on_fusion_tower_detonated(tower: Node3D, _trigger: Runner) -> void:
