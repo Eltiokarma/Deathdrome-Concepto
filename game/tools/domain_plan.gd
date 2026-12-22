@@ -49,12 +49,17 @@ func _ready() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			out = arg.get_slice("=", 1)
+	# El greybox fija sus medidas (radio del hub, largo de las conexiones, lado de las salas)
+	# en su _ready, según la escala del nivel: tiene que entrar en el árbol antes de dibujar.
+	var greybox := PenalAltiplanoGreybox.new()
+	add_child(greybox)
+	var svg: String = build(greybox)
 	var file := FileAccess.open(out, FileAccess.WRITE)
-	if file == null:
-		push_error("No se pudo escribir %s" % out)
+	if file == null or svg.is_empty():
+		push_error("No se pudo dibujar o escribir %s" % out)
 		get_tree().quit(1)
 		return
-	file.store_string(build())
+	file.store_string(svg)
 	file.close()
 	print("Plano escrito en %s" % out)
 	get_tree().quit()
@@ -65,14 +70,18 @@ static func default_path() -> String:
 	return ProjectSettings.globalize_path("res://").path_join(DEFAULT_OUT).simplify_path()
 
 
-## SVG completo del plano. No necesita el árbol de escena: el greybox solo se consulta como
-## tabla de medidas a escala oficial.
-func build() -> String:
-	_greybox = PenalAltiplanoGreybox.new()
+## SVG completo del plano de `greybox`, que ya debe estar en el árbol. Recién creado tiene
+## las cotas base (salas de 36 m) y solo en su _ready pasa a la escala del juego (216 m); las
+## tablas de estructuras, portales y secciones están en metros de esa escala, así que con un
+## greybox sin preparar el dibujo saldría con las salas encogidas sobre el hub.
+## Devuelve "" si el greybox no está preparado.
+func build(greybox: PenalAltiplanoGreybox) -> String:
+	if greybox == null or not greybox.is_node_ready():
+		return ""
+	_greybox = greybox
 	_rounds = Balance.get_a("round.open_areas_by_round").size()
 	_svg.clear()
 	_draw()
-	_greybox.free()
 	_greybox = null
 	return "\n".join(_svg) + "\n"
 
@@ -115,10 +124,10 @@ func _draw_floor() -> void:
 		var a: Vector2 = _page(_greybox.corridor_point(gate, -half_gate, 0.0))
 		var b: Vector2 = _page(_greybox.corridor_point(gate, half_gate, corridor_m))
 		_rect(_spanning(a, b), FLOOR, stroke)
-		_rect(_room_rect(gate, _room_box()), FLOOR, stroke)
+		_rect(_room_rect(gate, _room_box()), FLOOR, stroke + ' class="room"')
 	var hub: Vector2 = _page(Vector2.ZERO)
 	_svg.append(
-		'<circle cx="%.1f" cy="%.1f" r="%.1f" fill="%s"%s/>'
+		'<circle class="hub" cx="%.1f" cy="%.1f" r="%.1f" fill="%s"%s/>'
 		% [hub.x, hub.y, _greybox.hub_radius * PX_PER_M, HUB, stroke]
 	)
 	_text(hub + Vector2(0, 8), 22, TEXT, "HUB", "middle", true)
@@ -212,13 +221,14 @@ func _draw_legend() -> void:
 	var caption: String = "Se abren por ronda · " + " · ".join(parts)
 	_text(Vector2(MARGIN, CAPTION_Y), 20, TEXT_SOFT, caption)
 	# Columna 1: portales. El símbolo ocupa 64 px y el texto empieza siempre en la misma x.
+	# Va en el color de los muros: ningún enlace lo usa, así que no se lee como uno de ellos.
 	var left := Vector2(MARGIN, LEGEND_Y)
 	_svg.append(
 		'<path d="M%.1f %.1f h46" stroke="%s" stroke-width="%.1f" stroke-dasharray="12 8"'
-		% [left.x + 9, left.y - 8, TEXT, LINK_WIDTH] + ' stroke-linecap="round"/>'
+		% [left.x + 9, left.y - 8, WALL, LINK_WIDTH] + ' stroke-linecap="round"/>'
 	)
-	_diamond(left + Vector2(9, -8), PORTAL_MARK, TEXT)
-	_diamond(left + Vector2(55, -8), PORTAL_MARK, TEXT)
+	_diamond(left + Vector2(9, -8), PORTAL_MARK, WALL)
+	_diamond(left + Vector2(55, -8), PORTAL_MARK, WALL)
 	_legend_text(left + Vector2(76, 0), "Portal de enlace", [
 		"Salta a la sala vecina. Solo está",
 		"encendido con sus dos salas abiertas",

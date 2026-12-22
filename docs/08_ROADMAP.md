@@ -262,6 +262,32 @@ Implementa D-07: se abre solo para quien cumplió la cuota, iluminado en su colo
 **Criterios de aceptación**
 - [x] R1 abre áreas 1–2, R2 suma la 3, R3 suma la 4; las cerradas tienen luz roja. (`round/gate_controller.gd`, lee `round.open_areas_by_round`)
 
+### PUR-037 · Portales de enlace entre salas
+**Etiquetas:** `level`, `ai`  
+**Depende de:** PUR-036, PUR-050
+
+Pedido de Karma (2026-12-22): «interconectar más cada área, con portales». Ficha en [dominios/01](dominios/01_penal_altiplano.md#portales-de-enlace-2026-12-22-pedido-de-gerson).
+
+**Criterios de aceptación**
+- [x] Anillo 1↔2↔3↔4↔1 con dos portales al fondo de cada sala; un enlace solo está encendido con sus dos salas abiertas y todos se apagan durante la Purga. (`entities/portal/link_portal.gd`, `levels/domain_01/domain_link_portals.gd`; números en `link_portals`)
+- [x] Solo cruzan Runners vivos, con corte de cámara, sonido, marca en el radar y salida sin choques. (`Runner.teleport_to`, `RunnerCamera.snap`; tres puestos de salida)
+- [x] Los bots lo usan: enlace de navegación por pareja y rutas que cuentan el salto por su coste. (`DomainNavigation.route_length`: del fondo de la sala 1 al de la 2, 658 m por el hub y 126 m por el portal)
+- [x] Plano generado con los datos del nivel. (`tools/domain_plan.tscn` → `docs/dominios/img/01_penal_altiplano_enlaces.svg`; `test_domain_plan.gd` falla si queda desfasado)
+- [ ] Probado por una persona con mando: si se lee adónde lleva cada portal, si el corte de cámara marea y si sirve demasiado bien para huir.
+
+### PUR-038 · Secciones antigravedad con botón
+**Etiquetas:** `level`, `gameplay`  
+**Depende de:** PUR-036, PUR-011
+
+Pedido de Karma (2026-12-22): «botones de secciones antigravedad». Ficha en [dominios/01](dominios/01_penal_altiplano.md#secciones-antigravedad-y-botones-2026-12-22-pedido-de-gerson).
+
+**Criterios de aceptación**
+- [x] Dos secciones por sala, cada una con su placa: al pisarla, 15 s con la gravedad al 15 % dentro de la sección y 20 s de enfriamiento. (`entities/zones/antigrav_zone.gd`, `entities/zones/zone_button.gd`, `levels/domain_01/domain_antigrav.gd`; números en `antigrav`)
+- [x] Un salto desde la placa llega del suelo a los miradores de +6 m. (`test_antigrav.gd`, con el nivel real)
+- [x] Aviso en pantalla y sonido de encendido y apagado. (`EventBus.antigrav_started/ended`)
+- [ ] Los bots pisan las placas a propósito (hoy solo si les quedan de paso).
+- [ ] Probado por una persona con mando.
+
 ---
 
 ## M4 · Armas, ítems y peligros

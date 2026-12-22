@@ -203,7 +203,7 @@ El plano se dibuja con los datos del nivel (portales, secciones antigravedad y s
 
 La sala 3 no es simétrica a propósito: en (−96, 176) el portal se tragaba un blanco de la demo de tiro en marcha y en (96, 164) la ruta `3` del piloto automático pasaba por dentro. Al mover un portal hay que correr la batería completa: las rutas de revisión y las demos cuentan como tráfico.
 
-**Cómo se ven.** Un aro vertical de 6 m de diámetro apoyado en el suelo, con un velo translúcido, luz propia y el rótulo «→ SALA n» encima. Cada enlace tiene su color, igual en sus dos extremos: 1↔2 cian, 2↔3 magenta, 3↔4 verde lima, 4↔1 ámbar (el violeta queda reservado a las secciones antigravedad). Apagado, el aro queda gris, sin velo ni luz, y el rótulo dice «SALA n · APAGADO». En el radar, los portales encendidos son rombos de su color (el de ascenso es un círculo); fuera de alcance solo se marcan en el borde los de la sala del jugador.
+**Cómo se ven.** Un aro vertical de 6 m de diámetro apoyado en el suelo, con un velo translúcido, luz propia y el rótulo «→ SALA n» encima. Cada enlace tiene su color, igual en sus dos extremos: 1↔2 cian, 2↔3 magenta, 3↔4 verde lima, 4↔1 blanco. Ninguno repite un color que ya signifique otra cosa en el nivel: el violeta es de las secciones antigravedad, el mostaza de las rampas, el naranja de las rampas de salto y el rojo de las compuertas cerradas y la Purga. Apagado, el aro queda gris, sin velo ni luz, y el rótulo dice «SALA n · APAGADO». En el radar, los portales encendidos son rombos de su color (el de ascenso es un círculo); fuera de alcance solo se marcan en el borde los de la sala del jugador.
 
 **Reglas** (números en `link_portals` de `data/balance.json`):
 

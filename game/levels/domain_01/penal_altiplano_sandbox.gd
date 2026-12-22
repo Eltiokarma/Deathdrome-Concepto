@@ -9,7 +9,8 @@ extends Node3D
 ## --bots-debug (capa F4 visible: estado, ruta y cono de cada bot), --bots-log (CSV en user://logs).
 ## --bots-preview (siete bots sin techos, jugador aparcado y cámara que sigue a un bot).
 ## --antigrav-preview (supersalto al mirador de la sala 2 desde su sección antigravedad).
-## --link-preview=S,D (ronda 1: el piloto va recto al portal de enlace de la sala S hacia D).
+## --link-preview=S,D[,R] (ronda R, 1 si no se da: el piloto va recto al portal de enlace de
+## la sala S hacia D; `1,2` cruza, `4,1` sale apagado en la ronda 1 y `4,1,3` cruza).
 
 ## Ruta A (alta) y B (suelo) de la ficha, como puntos de paso en X/Z del mundo.
 const ROUTES := {
@@ -211,7 +212,8 @@ func _ready() -> void:
 	for arg: String in args:
 		if arg.begins_with("--link-preview="):
 			var rooms: PackedStringArray = arg.get_slice("=", 1).split(",")
-			start_link_preview(rooms[0].to_int(), rooms[1].to_int())
+			var round_index: int = rooms[2].to_int() if rooms.size() > 2 else 1
+			start_link_preview(rooms[0].to_int(), rooms[1].to_int(), round_index)
 	_start_bots_from_args(args)
 	_start_from_match_setup()
 	runner.get_node("RunnerCamera/SpringArm3D/Camera3D").make_current()
@@ -425,10 +427,11 @@ func _on_preview_respawn(respawned: Runner) -> void:
 		_log_at("reaparece")
 
 
-## Ronda 1 en juego: el piloto sale a LINK_PREVIEW_M del portal de enlace `room` → `target`
-## y va recto hacia él. Encendido, cruza a la otra sala; apagado, lo atraviesa sin efecto.
-func start_link_preview(room: int, target: int) -> void:
-	start_round(1)
+## Ronda `round_index` en juego: el piloto sale a LINK_PREVIEW_M del portal de enlace
+## `room` → `target` y va recto hacia él. Encendido, cruza a la otra sala; apagado (alguna de
+## sus dos salas sigue cerrada en esa ronda), lo atraviesa sin efecto.
+func start_link_preview(room: int, target: int, round_index: int = 1) -> void:
+	start_round(round_index)
 	clock.tick(Balance.get_f("round.intro_s") + Balance.get_f("round.countdown_s") + 0.001)
 	var entry: LinkPortal = link_portals.portal(room, target)
 	var start: Vector3 = entry.global_position + entry.normal() * LINK_PREVIEW_M

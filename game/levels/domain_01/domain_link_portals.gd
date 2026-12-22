@@ -5,10 +5,12 @@ extends Node3D
 ## fotograma de física y mantiene un enlace de navegación por pareja para los bots,
 ## habilitado solo mientras el portal está activo.
 
-## Color de cada enlace, por la sala de la que sale hacia la siguiente.
+## Color de cada enlace, por la sala de la que sale hacia la siguiente. Ninguno repite un
+## color que ya signifique otra cosa en el nivel: violeta es antigravedad, mostaza las
+## rampas, naranja las rampas de salto y rojo las compuertas cerradas y la Purga.
 const LINK_COLORS := {
 	1: Color(0.15, 0.9, 1.0), 2: Color(1.0, 0.3, 0.85),
-	3: Color(0.6, 1.0, 0.2), 4: Color(1.0, 0.72, 0.15),
+	3: Color(0.6, 1.0, 0.2), 4: Color(0.96, 0.97, 1.0),
 }
 
 var portals: Array[LinkPortal] = []
