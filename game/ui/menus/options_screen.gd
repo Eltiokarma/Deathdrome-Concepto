@@ -9,7 +9,6 @@ signal closed
 
 const CONTENT_WIDTH := 760.0
 const MENU_ORIGIN := Vector2(110, 40)
-const SHADE := Color(0.02, 0.025, 0.035, 0.9)
 const HELP_HEIGHT := 40.0
 const HINT := ("↑ ↓: elegir   ·   ← →: cambiar   ·   Esc / B: volver   ·   "
 		+ "Ratón: clic en las flechas o en la barra")
@@ -21,7 +20,8 @@ var column: VBoxContainer
 var _over_game: bool
 
 
-## `over_game`: abierta sobre la partida en pausa (centrada, con velo) en vez de en el menú.
+## `over_game`: abierta sobre la partida en pausa (centrada) en vez de en el menú. El fondo
+## es opaco en los dos casos: detrás queda el HUD, y sus textos se cruzaban con los de aquí.
 func _init(over_game: bool = false) -> void:
 	_over_game = over_game
 
@@ -29,7 +29,7 @@ func _init(over_game: bool = false) -> void:
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var background := ColorRect.new()
-	background.color = SHADE if _over_game else MenuStyle.BACKGROUND
+	background.color = MenuStyle.BACKGROUND
 	background.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(background)
 	column = VBoxContainer.new()

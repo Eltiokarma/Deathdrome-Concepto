@@ -3,7 +3,8 @@ extends Control
 ## PUR-060: HUD del jugador (docs/05 §2 y §3). Tres grupos, cada uno en su panel con marco
 ## del color del Runner: la ronda arriba al centro (reloj, cuota, vidas, puntaje), y abajo a
 ## la izquierda las secundarias sobre lo vital (integridad y barrera). Solo lee el estado del
-## juego. Se oculta cuando la cámara activa no es la del jugador, igual que el radar.
+## juego. Lo vital y las armas se ocultan cuando la cámara activa no es la del jugador, igual
+## que el radar; el panel de la ronda sigue a la vista mientras la ronda corre.
 
 const MARGIN_PX := 16.0
 ## Separación entre grupos; dentro de cada panel los elementos distan bastante menos.
@@ -60,22 +61,32 @@ func setup(
 ## Hay ronda en curso y la cámara activa es la del jugador (no la vista general, la de
 ## espectador ni el ascenso por el portal).
 func should_show() -> bool:
-	if not is_instance_valid(player) or not player.is_inside_tree() or player.stats == null:
-		return false
-	if manager == null or manager.state in [
-			RoundManager.State.LOADING, RoundManager.State.RESULTS]:
+	if not _in_round():
 		return false
 	var camera: Camera3D = player.get_viewport().get_camera_3d()
 	return camera != null and player.is_ancestor_of(camera)
 
 
+## El panel de la ronda no depende de la cámara mientras la ronda corre: quien ya escapó o
+## se quedó sin vidas mira la vista general y necesita el reloj para saber cuánto falta.
+func should_show_round() -> bool:
+	return should_show() or (_in_round() and manager.state in [
+			RoundManager.State.PLAYING, RoundManager.State.PURGE])
+
+
 ## Lo vital y las armas solo tienen sentido con el Runner entero; destruido queda el panel
 ## de la ronda, que dice cuándo reaparece.
 func refresh() -> void:
-	var showing: bool = should_show()
-	round_panel.visible = showing
-	vitals.visible = showing and not player.health.destroyed
+	round_panel.visible = should_show_round()
+	vitals.visible = should_show() and not player.health.destroyed
 	slots.visible = vitals.visible
+
+
+func _in_round() -> bool:
+	if not is_instance_valid(player) or not player.is_inside_tree() or player.stats == null:
+		return false
+	return manager != null and manager.state not in [
+			RoundManager.State.LOADING, RoundManager.State.RESULTS]
 
 
 func _place(control: Control, left: float, top: float, extent: Vector2) -> void:

@@ -31,6 +31,7 @@ const SCORE_LABEL := "PUNTOS"
 const MISSING_TEXT := "FALTAN %d BAJAS"
 const MISSING_ONE_TEXT := "FALTA 1 BAJA"
 const PORTAL_TEXT := "PORTAL ABIERTO · VUELVE AL ÁREA 0"
+const ESCAPED_TEXT := "ESCAPASTE POR EL PORTAL"
 const DESTROYED_TEXT := "DESTRUIDO"
 const RESPAWN_TEXT := "DESTRUIDO · REAPARECES EN %.1f s"
 const PURGED_TEXT := "PURGADO"
@@ -43,6 +44,8 @@ var progress: RoundProgress
 var score: RoundScore
 var respawner: RoundRespawner
 var _area: int = -1
+## El jugador ya salió por el portal en esta ronda.
+var _escaped: bool = false
 var _blink_s: float = 0.0
 
 
@@ -50,6 +53,8 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	custom_minimum_size = Vector2(WIDTH_PX, HEIGHT_PX)
 	EventBus.area_changed.connect(_on_area_changed)
+	EventBus.runner_escaped.connect(_on_escaped)
+	EventBus.round_intro_started.connect(_on_intro)
 
 
 func _process(delta: float) -> void:
@@ -82,7 +87,9 @@ func is_warning() -> bool:
 func caption_text() -> String:
 	if is_warning():
 		return WARNING_TEXT
-	return ROUND_TEXT % manager.round_index + (AREA_TEXT % _area if _area >= 0 else "")
+	# Quien ya escapó no está en ningún área.
+	var placed: bool = _area >= 0 and not _escaped
+	return ROUND_TEXT % manager.round_index + (AREA_TEXT % _area if placed else "")
 
 
 func kills_text() -> String:
@@ -114,13 +121,10 @@ func portal_open() -> bool:
 
 
 func status_text() -> String:
+	if _escaped:
+		return ESCAPED_TEXT
 	if player.health.destroyed:
-		if manager.state == RoundManager.State.PURGE:
-			return PURGED_TEXT
-		if progress.is_eliminated(player):
-			return NO_LIVES_TEXT
-		var wait: float = respawner.time_left(player) if respawner != null else INF
-		return RESPAWN_TEXT % wait if is_finite(wait) else DESTROYED_TEXT
+		return _destroyed_text()
 	if portal_open():
 		return PORTAL_TEXT
 	var missing: int = maxi(manager.quota - progress.kills_for(player), 0)
@@ -129,7 +133,18 @@ func status_text() -> String:
 	return MISSING_ONE_TEXT if missing == 1 else MISSING_TEXT % missing
 
 
+func _destroyed_text() -> String:
+	if manager.state == RoundManager.State.PURGE:
+		return PURGED_TEXT
+	if progress.is_eliminated(player):
+		return NO_LIVES_TEXT
+	var wait: float = respawner.time_left(player) if respawner != null else INF
+	return RESPAWN_TEXT % wait if is_finite(wait) else DESTROYED_TEXT
+
+
 func status_color() -> Color:
+	if _escaped:
+		return player.stats.color
 	if player.health.destroyed:
 		return HudDraw.BAD_COLOR
 	return player.stats.color if portal_open() else HudDraw.MUTED_COLOR
@@ -138,6 +153,15 @@ func status_color() -> Color:
 func _on_area_changed(runner: Runner, area_id: int) -> void:
 	if runner == player:
 		_area = area_id
+
+
+func _on_escaped(runner: Runner, _time_left: float) -> void:
+	if runner == player:
+		_escaped = true
+
+
+func _on_intro(_domain_id: int, _round_index: int, _quota: int) -> void:
+	_escaped = false
 
 
 func _draw() -> void:

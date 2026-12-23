@@ -261,7 +261,7 @@ func test_figures_use_fixed_cells_so_they_do_not_dance() -> void:
 	assert_gt(HudDraw.figure_width("1000", 18), HudDraw.figure_width("100", 18))
 
 
-func test_hud_hides_when_the_active_camera_is_not_the_players() -> void:
+func test_another_camera_hides_vitals_and_slots_but_the_round_panel_stays_while_playing() -> void:
 	hud.refresh()
 	assert_true(hud.should_show())
 	assert_true(hud.round_panel.visible and hud.vitals.visible and hud.slots.visible)
@@ -269,10 +269,31 @@ func test_hud_hides_when_the_active_camera_is_not_the_players() -> void:
 	other.make_current()
 	hud.refresh()
 	assert_false(hud.should_show(), "Otra cámara manda: vista general o espectador")
+	assert_false(hud.vitals.visible or hud.slots.visible)
+	assert_true(hud.round_panel.visible, "Quien espera fuera de la ronda sigue viendo el reloj")
+	# Antes de que la ronda corra (presentación con la vista general) no hay panel.
+	assert_true(manager.finish({"reason": "all_resolved"}))
+	manager.begin(1, 2)
+	assert_eq(manager.state, RoundManager.State.INTRO)
+	hud.refresh()
 	assert_false(hud.round_panel.visible or hud.vitals.visible or hud.slots.visible)
 	_player_camera().make_current()
 	hud.refresh()
 	assert_true(hud.round_panel.visible and hud.vitals.visible and hud.slots.visible)
+
+
+func test_status_says_the_player_escaped_until_the_next_round() -> void:
+	var panel: HudRoundPanel = hud.round_panel
+	EventBus.runner_escaped.emit(rival, 200.0)
+	assert_ne(panel.status_text(), HudRoundPanel.ESCAPED_TEXT, "Solo cuenta el jugador")
+	EventBus.area_changed.emit(player, 2)
+	assert_string_contains(panel.caption_text(), "ÁREA 2")
+	EventBus.runner_escaped.emit(player, 180.0)
+	assert_eq(panel.status_text(), HudRoundPanel.ESCAPED_TEXT)
+	assert_eq(panel.caption_text(), "RONDA 1", "Quien escapó ya no está en ningún área")
+	assert_eq(panel.status_color(), player.stats.color)
+	EventBus.round_intro_started.emit(1, 2, 3)
+	assert_ne(panel.status_text(), HudRoundPanel.ESCAPED_TEXT, "Cada ronda empieza de cero")
 
 
 func test_destroyed_player_keeps_only_the_round_panel() -> void:
