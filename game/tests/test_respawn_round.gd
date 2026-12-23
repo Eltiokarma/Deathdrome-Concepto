@@ -130,6 +130,35 @@ func test_spent_lives_mean_no_respawn_until_next_round() -> void:
 	assert_false(runner.health.destroyed, "La ronda siguiente vuelve con todos")
 	assert_eq(progress.lives_left(runner), lives, "Y con las vidas completas")
 
+
+## `respawn.keep_secondaries`: quien reaparece a mitad de ronda conserva sus secundarias; con
+## la clave en false las pierde. Entre rondas el inventario se vacía en los dos casos.
+func test_keep_secondaries_decides_what_a_respawn_carries() -> void:
+	var respawn_table: Dictionary = Balance._catalog._balance["respawn"]
+	var original: bool = respawn_table["keep_secondaries"]
+	var carried: Array[StringName] = [&"missile", &"shockwave"]
+	for keep: bool in [false, true]:
+		respawn_table["keep_secondaries"] = keep
+		_start_playing()
+		for weapon: StringName in carried:
+			runner.inventory.add(weapon)
+		_move_to_room()
+		_kill(runner, null)
+		await wait_physics_frames(roundi((Balance.get_f("respawn.delay_s") + 0.2) * 60.0))
+		assert_false(runner.health.destroyed, "Reapareció")
+		var expected: Array[StringName] = carried if keep else ([] as Array[StringName])
+		assert_eq(runner.inventory.slots, expected, "keep_secondaries = %s" % keep)
+		runner.inventory.add(&"missile")
+		_move_to_room()
+		_kill(runner, null)
+		clock.finish({"reason": "test"})
+		sandbox.start_round(2)
+		assert_false(runner.health.destroyed)
+		assert_eq(runner.inventory.slots.size(), 0, "La ronda siguiente empieza sin secundarias")
+		clock.finish({"reason": "test"})
+	respawn_table["keep_secondaries"] = original
+
+
 func _start_playing() -> void:
 	sandbox.start_round(1)
 	clock.tick(Balance.get_f("round.intro_s") + Balance.get_f("round.countdown_s") + 0.001)
