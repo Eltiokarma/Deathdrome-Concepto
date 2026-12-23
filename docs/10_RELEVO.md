@@ -22,7 +22,7 @@
 - **Embestida, látigo iónico y drenador (PUR-045, 046 y 047).** Las tres se recogen, se disparan con la secundaria, puntúan y cuentan para la cuota. Reglas en [02](02_COMBATE_Y_BALANCE.md), con los números de diseño sin tocar.
   - `components/runner_status.gd` (nuevo, nodo `RunnerStatus` del Runner) lleva los estados pasajeros: impulso de embestida, lentitud por fallarla, aturdimiento con su inmunidad, drenaje y bloqueo de barrera.
   - De las 33 armas de ataque del Dominio, 12 son misiles, 12 ondas y 9 las nuevas (3 de cada una). La sala 1 tiene una de cada; las otras, dos de las tres.
-  - Los bots las usan: `ai/bot_arsenal.gd` (nuevo, `BotArsenal`) elige cuál conviene y cuándo dispararla. Lo saqué de `BotBrain`, que pasaba de las 1000 líneas que admite el lint. Orden y condiciones en [06 §3](06_IA.md).
+  - Los bots las usan: `ai/bot_arsenal.gd` (nuevo, `BotArsenal`) elige cuál conviene y cuándo dispararla. Lo saqué de `BotBrain`, que pasaba de las 1000 líneas que admite el lint. Orden y condiciones en [06 §6](06_IA.md#6-estado-de-implementación-dominio-1), punto «Armas».
   - `--weapons-preview` (campo de armas) muestra ahora siete demostraciones: a las cuatro que había se suman embestida, látigo y drenador, y `test_weapons_preview` comprueba el resultado de cada una.
   - El HUD dice «látigo iónico», como los documentos de diseño (antes «látigo de iones»).
 - **Simulación repetible.** Al flanquear y al pelear pegado, el bot abría hacia un lado según la paridad de `get_instance_id()`, que cambia con cualquier objeto que el motor cree antes: el refactor de `BotArsenal`, sin tocar la conducta, daba otra simulación con la misma semilla. Ahora el director reparte el lado por orden de bot (`BotBrain.duel_side`). **Consecuencia:** las simulaciones de antes de este cambio no se pueden comparar línea a línea con las de después, solo en agregado.
@@ -49,7 +49,7 @@ Son seis rondas por celda. La bajada de bajas con las semillas 3 y 4 (82 → 73)
 | Drenador | 31 | 0,13–0,47 | 251 PI (2 %) |
 | Látigo iónico | 16 | 0,89–1,00 | 300 PI (2 %) |
 
-El láser hace el 39 %. Las tres rondas dieron 8, 15 y 15 bajas, con 3, 3 y 2 bots con cuota; la referencia de antes de esta tanda (`n_s1`), 10, 12 y 15, con 3, 2 y 2. El misil hace menos daño que antes (2 400 frente a 5 600 PI) porque hay 12 en vez de 21 y los bots prefieren las otras cuando encajan.
+El láser hace el 39 %. Las tres rondas dieron 8, 15 y 15 bajas, con 3, 3 y 2 bots con cuota; la referencia de antes de esta tanda (`n_s1`), 10, 12 y 15, con 3, 2 y 2. El misil hace menos daño que antes (2 400 frente a 5 600 PI): hay 12 en vez de 21 y es la última en el orden de preferencia de los bots.
 
 **Medido y descartado (no está en el código):** dentro de una sección encendida, saltar siempre en vez de tirar la agresividad del perfil. Con las semillas 1 y 2 dio 12,0 bajas y 1,8 bots con cuota por ronda.
 
