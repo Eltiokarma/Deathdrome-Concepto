@@ -10,6 +10,8 @@ const KEYS := preload("res://autoload/user_settings.gd")
 
 var window_requests: Array[bool] = []
 var _real_applier: Callable
+## Archivo de ajustes con el que corre la tanda de pruebas (tests/support).
+var _suite_path: String
 
 
 func before_each() -> void:
@@ -17,6 +19,7 @@ func before_each() -> void:
 	window_requests.clear()
 	_real_applier = UserSettings.window_mode_applier
 	UserSettings.window_mode_applier = func(on: bool) -> void: window_requests.append(on)
+	_suite_path = UserSettings.path
 	UserSettings.path = TEMP_PATH
 	_remove_temp()
 	UserSettings.reset()
@@ -29,7 +32,7 @@ func after_each() -> void:
 	get_tree().paused = false
 	_remove_temp()
 	UserSettings.window_mode_applier = _real_applier
-	UserSettings.path = UserSettingsStore.DEFAULT_PATH
+	UserSettings.path = _suite_path
 	UserSettings.load_from_disk()
 	UserSettings.apply()
 
