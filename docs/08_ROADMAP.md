@@ -347,21 +347,21 @@ Las secundarias ya pasan por `InputFrame`, inventario, daño, puntaje y cuota. L
 **Depende de:** PUR-041
 
 **Criterios de aceptación**
-- [ ] 60 PI + empuje proporcional a la masa; 5 PI al atacante; penalización de 1.5 s al fallar.
+- [x] 60 PI + empuje proporcional a la masa; 5 PI al atacante; penalización de 1.5 s al fallar. (2026-12-23: `components/runner_status.gd` y `components/secondary_weapon.gd`; fija como el misil, con sus propios `weapons.ram.lock_*`; `tests/test_ram.gd`. Desbloqueo adelantado del Dominio 3 al 1, porque es el único que existe: decisión por revisar. Números de diseño sin rebalanceo; sin jugar por una persona.)
 
 ### PUR-046 · Drenador
 **Etiquetas:** `combat`  
 **Depende de:** PUR-040
 
 **Criterios de aceptación**
-- [ ] 6 PI/s durante 5 s; vacía y bloquea la barrera del blanco.
+- [x] 6 PI/s durante 5 s; vacía y bloquea la barrera del blanco. (2026-12-23: `entities/projectiles/drain_projectile.gd` y `RunnerStatus.drain`; proyectil recto de 40 m/s y 50 m; `tests/test_drainer.gd`. Desbloqueo adelantado del Dominio 4 al 1. En simulación los bots aciertan pocos: 0,13–0,38 Runners por disparo.)
 
 ### PUR-047 · Látigo iónico
 **Etiquetas:** `combat`  
 **Depende de:** PUR-040
 
 **Criterios de aceptación**
-- [ ] Rayo de 15 m, 20 PI, aturdimiento de 1.5 s, inmunidad de 3 s.
+- [x] Rayo de 15 m, 20 PI, aturdimiento de 1.5 s, inmunidad de 3 s. (2026-12-23: `components/ion_whip.gd`, `entities/fx/ion_arc.gd` y `RunnerStatus.stun`; aturdido conserva el impulso; `tests/test_ion_whip.gd`. Desbloqueo adelantado del Dominio 6 al 1. Falta una marca fija sobre el Runner aturdido o drenado: hoy solo hay un destello al empezar y el mensaje del HUD.)
 
 ### PUR-048 · Ítems
 **Etiquetas:** `combat`, `good first issue`  

@@ -1,12 +1,14 @@
 # Relevo de trabajo — Codex / Claude
 
-## 2026-12-23 · Claude (segunda tanda): pausa y fin de ronda, bots que pisan las placas y torres en el plano
+## 2026-12-23 · Claude (segunda tanda): tres armas nuevas, pausa y fin de ronda, bots que pisan las placas y torres en el plano
 
 **Rama:** `claude/great-newton-8awe68`, sobre `main` (`35b1cf4`). Sin PR abierto: a la pregunta de si abría uno, Karma eligió «Seguir mejorando». Cuatro frentes en paralelo (subagentes, cada uno en su worktree desde `d441749`), integrados por cherry-pick según terminan.
 
 **Estado de los cuatro frentes:**
-- Integrados: pausa, fin de ronda y fin de Dominio; bots y placas de antigravedad.
-- En curso al escribir esto: armas del hito M4 (Embestida, Látigo iónico y Drenador) y medida de las palancas de armado (`respawn.keep_secondaries`, `inventory.weapon_pickup_respawn_s`, armas en el hub).
+- Integrados: pausa, fin de ronda y fin de Dominio; bots y placas de antigravedad; armas del hito M4 (Embestida, Látigo iónico y Drenador).
+- En curso al escribir esto: medida de las palancas de armado (`respawn.keep_secondaries`, `inventory.weapon_pickup_respawn_s`, armas en el hub). Cuando termine hay que volver a medirla con las armas nuevas, porque el reparto de pickups cambió.
+
+**Decisión que Karma puede revertir:** embestida, drenador y látigo se recogen ya en el Dominio 1 (`unlock_domain` 3, 4 y 6 → 1), igual que se hizo con la onda, porque es el único Dominio que existe. Para devolverlas a su Dominio basta el campo en `data/balance.json`: `reserve_weapon` lo respeta y esas reservas vuelven a dar misil.
 
 **Pedido de Karma:** «Seguir mejorando», sin alcance. Los cuatro frentes los elegí yo del roadmap y de los pendientes de la entrada anterior.
 
@@ -17,7 +19,14 @@
   - Solo las rondas superadas suman al total del Dominio.
   - `RoundManager.DOMAINS` y `RoundManager.ROUNDS_PER_DOMAIN` sustituyen al 8 y al 3 que estaban como literales.
 - **Bots y antigravedad (PUR-038).** `ai/bot_plates.gd` (nuevo) y `BotBrain._seek_plate`: un bot se desvía a una placa si la pelea a la que va cae en esa sección, la placa está lista, nadie más va a por ella y le queda de camino. Números en `ai.antigrav`. `--bots-sim` cuenta `metrics.plates_on_purpose` y `metrics.plates_passing`. Criterio completo en [06](06_IA.md#placas-de-antigravedad-2026-12-23).
-- **Plano.** `tools/domain_plan.gd` dibuja las 18 torres de fusión con un aro del radio real de la explosión (8 m), y la leyenda explica el color de pasarelas, miradores y muros.
+- **Embestida, látigo iónico y drenador (PUR-045, 046 y 047).** Las tres se recogen, se disparan con la secundaria, puntúan y cuentan para la cuota. Reglas en [02](02_COMBATE_Y_BALANCE.md), con los números de diseño sin tocar.
+  - `components/runner_status.gd` (nuevo, nodo `RunnerStatus` del Runner) lleva los estados pasajeros: impulso de embestida, lentitud por fallarla, aturdimiento con su inmunidad, drenaje y bloqueo de barrera.
+  - De las 33 armas de ataque del Dominio, 12 son misiles, 12 ondas y 9 las nuevas (3 de cada una). La sala 1 tiene una de cada; las otras, dos de las tres.
+  - Los bots las usan: `ai/bot_arsenal.gd` (nuevo, `BotArsenal`) elige cuál conviene y cuándo dispararla. Lo saqué de `BotBrain`, que pasaba de las 1000 líneas que admite el lint. Orden y condiciones en [06 §3](06_IA.md).
+  - `--weapons-preview` (campo de armas) muestra ahora siete demostraciones: a las cuatro que había se suman embestida, látigo y drenador, y `test_weapons_preview` comprueba el resultado de cada una.
+  - El HUD dice «látigo iónico», como los documentos de diseño (antes «látigo de iones»).
+- **Simulación repetible.** Al flanquear y al pelear pegado, el bot abría hacia un lado según la paridad de `get_instance_id()`, que cambia con cualquier objeto que el motor cree antes: el refactor de `BotArsenal`, sin tocar la conducta, daba otra simulación con la misma semilla. Ahora el director reparte el lado por orden de bot (`BotBrain.duel_side`). **Consecuencia:** las simulaciones de antes de este cambio no se pueden comparar línea a línea con las de después, solo en agregado.
+- **Plano.** `tools/domain_plan.gd` dibuja las 18 torres de fusión con un aro del radio real de la explosión (8 m), y la leyenda explica el color de pasarelas, miradores y muros. La leyenda de armas nombra las cinco.
 
 **Placas, antes y después** (lo midió el subagente en su árbol: `--bots-sim=3`, tres rondas por semilla; «antes» lleva el contador de placas pero no el desvío):
 
@@ -30,12 +39,32 @@
 
 Son seis rondas por celda. La bajada de bajas con las semillas 3 y 4 (82 → 73) puede ser ruido o no; con las semillas 1 y 2 no hay (76 → 77).
 
+**Armas nuevas en simulación** (árbol integrado, semilla 1, tres rondas; una sola semilla, sirve para ver que se usan, no para comparar):
+
+| | Disparos | Runners dañados por disparo | Daño (parte del total) |
+|---|---|---|---|
+| Onda de choque | 79 | 0,60–0,84 | 4 286 PI (27 %) |
+| Misil | 47 | 0,41–0,59 | 2 400 PI (15 %) |
+| Embestida | 36 | 0,53–0,73 | 1 435 PI (9 %) |
+| Drenador | 31 | 0,13–0,47 | 251 PI (2 %) |
+| Látigo iónico | 16 | 0,89–1,00 | 300 PI (2 %) |
+
+El láser hace el 39 %. Las tres rondas dieron 8, 15 y 15 bajas, con 3, 3 y 2 bots con cuota; la referencia de antes de esta tanda (`n_s1`), 10, 12 y 15, con 3, 2 y 2. El misil hace menos daño que antes (2 400 frente a 5 600 PI) porque hay 12 en vez de 21 y los bots prefieren las otras cuando encajan.
+
 **Medido y descartado (no está en el código):** dentro de una sección encendida, saltar siempre en vez de tirar la agresividad del perfil. Con las semillas 1 y 2 dio 12,0 bajas y 1,8 bots con cuota por ronda.
 
-**Verificado:** `scripts/check_project.py` sobre la rama con los dos frentes integrados → 49 scripts, 422 pruebas, 9 797 aserciones, paquete aislado arranca (la entrada anterior daba 47 y 402). `scripts/check_gdscript.py` y `scripts/validate_data.py` limpios. Una simulación del árbol integrado (semilla 1, tres rondas) da las líneas `SIM` y `LINK` idénticas a las del árbol del subagente de las placas, con 0 errores: el frente de pausa no altera la simulación. Por mutación: sin dibujar las torres falla la prueba nueva del plano; sin el desvío en `BotBrain` falla la del cerebro en `test_bot_plates`. Las de `test_match_flow` dependen de las clases nuevas.
+**Verificado:** `scripts/check_project.py` sobre la rama con los tres frentes integrados → 52 scripts, 447 pruebas, 9 988 aserciones, paquete aislado arranca (la entrada anterior daba 47 y 402). `scripts/check_gdscript.py` y `scripts/validate_data.py` limpios.
+- El frente de pausa no altera la simulación: con pausa y placas integradas (semilla 1, tres rondas), las líneas `SIM` y `LINK` son idénticas a las del árbol del subagente de las placas, con 0 errores.
+- El refactor de `BotArsenal` tampoco: con el lado de duelo estable en los dos árboles, antes y después dan las líneas `SIM` y `LINK` idénticas (semilla 1, tres rondas).
+- Por mutación: sin dibujar las torres falla la prueba nueva del plano; sin el desvío en `BotBrain` falla la del cerebro en `test_bot_plates`; sin el reparto del director o sin usar el lado en el duelo falla `test_duel_side_comes_from_bot_order_and_opens_the_close_fight`. Las de `test_match_flow` dependen de las clases nuevas. Las mutaciones de `test_ram`, `test_ion_whip` y `test_drainer` las hizo el subagente de armas; no las repetí.
+- Miré fotogramas del video del campo de armas: la cuña de la embestida, el arco del látigo y el halo del drenaje se ven.
 
 **Pendiente o sin verificar:**
-- Medir todo junto con cuatro semillas y seis rondas, cuando entren los dos frentes que faltan.
+- Medir todo junto con cuatro semillas y seis rondas, cuando entre el frente de armado.
+- Las tres armas conservan sus números de diseño: sin rebalanceo y sin jugar por una persona. En el campo de armas la embestida empuja al blanco unos 23 m; puede ser demasiado.
+- Un Runner aturdido o drenado no lleva ninguna marca encima: solo hay un destello al empezar y, para el jugador, el mensaje del HUD.
+- El drenador de los bots acierta poco (0,13–0,47 Runners por disparo).
+- Los bots no usan las tácticas `ram` y `whip_combo` de los perfiles 4 y 5; en el Dominio 1 solo hay perfiles 1 y 2.
 - Contraseña al terminar el Dominio (va con PUR-065) y pantalla de opciones en la pausa.
 - Si el jugador escapa pronto, ve la vista aérea hasta que la ronda se cierra para los bots. No hay avance rápido.
 - Detrás de las pantallas nuevas se ve, atenuado, el HUD de depuración del greybox.
