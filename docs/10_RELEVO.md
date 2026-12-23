@@ -25,6 +25,7 @@
   - Los bots las usan: `ai/bot_arsenal.gd` (nuevo, `BotArsenal`) elige cuál conviene y cuándo dispararla. Lo saqué de `BotBrain`, que pasaba de las 1000 líneas que admite el lint. Orden y condiciones en [06 §6](06_IA.md#6-estado-de-implementación-dominio-1), punto «Armas».
   - `--weapons-preview` (campo de armas) muestra ahora siete demostraciones: a las cuatro que había se suman embestida, látigo y drenador, y `test_weapons_preview` comprueba el resultado de cada una.
   - El HUD dice «látigo iónico», como los documentos de diseño (antes «látigo de iones»).
+  - El estado se ve desde fuera mientras dura: tres chispas azules que giran sobre el Runner aturdido y un aro verde que se cierra sobre el drenado (`entities/fx/status_mark.gd`, que `RunnerStatus` pone y quita). Antes solo había un destello de 0,35 s al empezar.
 - **Simulación repetible.** Al flanquear y al pelear pegado, el bot abría hacia un lado según la paridad de `get_instance_id()`, que cambia con cualquier objeto que el motor cree antes: el refactor de `BotArsenal`, sin tocar la conducta, daba otra simulación con la misma semilla. Ahora el director reparte el lado por orden de bot (`BotBrain.duel_side`). **Consecuencia:** las simulaciones de antes de este cambio no se pueden comparar línea a línea con las de después, solo en agregado.
 - **Plano.** `tools/domain_plan.gd` dibuja las 18 torres de fusión con un aro del radio real de la explosión (8 m), y la leyenda explica el color de pasarelas, miradores y muros. La leyenda de armas nombra las cinco.
 
@@ -56,13 +57,12 @@ El láser hace el 39 %. Las tres rondas dieron 8, 15 y 15 bajas, con 3, 3 y 2 bo
 **Verificado:** `scripts/check_project.py` sobre la rama con los tres frentes integrados → 52 scripts, 447 pruebas, 9 988 aserciones, paquete aislado arranca (la entrada anterior daba 47 y 402). `scripts/check_gdscript.py` y `scripts/validate_data.py` limpios.
 - El frente de pausa no altera la simulación: con pausa y placas integradas (semilla 1, tres rondas), las líneas `SIM` y `LINK` son idénticas a las del árbol del subagente de las placas, con 0 errores.
 - El refactor de `BotArsenal` tampoco: con el lado de duelo estable en los dos árboles, antes y después dan las líneas `SIM` y `LINK` idénticas (semilla 1, tres rondas).
-- Por mutación: sin dibujar las torres falla la prueba nueva del plano; sin el desvío en `BotBrain` falla la del cerebro en `test_bot_plates`; sin el reparto del director o sin usar el lado en el duelo falla `test_duel_side_comes_from_bot_order_and_opens_the_close_fight`. Las de `test_match_flow` dependen de las clases nuevas. Las mutaciones de `test_ram`, `test_ion_whip` y `test_drainer` las hizo el subagente de armas; no las repetí.
-- Miré fotogramas del video del campo de armas: la cuña de la embestida, el arco del látigo y el halo del drenaje se ven.
+- Por mutación: sin dibujar las torres falla la prueba nueva del plano; sin el desvío en `BotBrain` falla la del cerebro en `test_bot_plates`; sin el reparto del director o sin usar el lado en el duelo falla `test_duel_side_comes_from_bot_order_and_opens_the_close_fight`; sin actualizar las marcas en `tick`, sin quitarlas en `reset` o sin girar las chispas falla `test_status_mark`. Las de `test_match_flow` dependen de las clases nuevas. Las mutaciones de `test_ram`, `test_ion_whip` y `test_drainer` las hizo el subagente de armas; no las repetí.
+- Miré fotogramas del video del campo de armas: la cuña de la embestida, el arco del látigo, las chispas del aturdido y el aro del drenado se ven. El aro es fino (8 cm) y de lejos queda como una línea.
 
 **Pendiente o sin verificar:**
 - Medir todo junto con cuatro semillas y seis rondas, cuando entre el frente de armado.
 - Las tres armas conservan sus números de diseño: sin rebalanceo y sin jugar por una persona. En el campo de armas la embestida empuja al blanco unos 23 m; puede ser demasiado.
-- Un Runner aturdido o drenado no lleva ninguna marca encima: solo hay un destello al empezar y, para el jugador, el mensaje del HUD.
 - El drenador de los bots acierta poco (0,13–0,47 Runners por disparo).
 - Los bots no usan las tácticas `ram` y `whip_combo` de los perfiles 4 y 5; en el Dominio 1 solo hay perfiles 1 y 2.
 - Contraseña al terminar el Dominio (va con PUR-065) y pantalla de opciones en la pausa.

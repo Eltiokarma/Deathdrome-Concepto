@@ -361,7 +361,7 @@ Las secundarias ya pasan por `InputFrame`, inventario, daño, puntaje y cuota. L
 **Depende de:** PUR-040
 
 **Criterios de aceptación**
-- [x] Rayo de 15 m, 20 PI, aturdimiento de 1.5 s, inmunidad de 3 s. (2026-12-23: `components/ion_whip.gd`, `entities/fx/ion_arc.gd` y `RunnerStatus.stun`; aturdido conserva el impulso; `tests/test_ion_whip.gd`. Desbloqueo adelantado del Dominio 6 al 1. Falta una marca fija sobre el Runner aturdido o drenado: hoy solo hay un destello al empezar y el mensaje del HUD.)
+- [x] Rayo de 15 m, 20 PI, aturdimiento de 1.5 s, inmunidad de 3 s. (2026-12-23: `components/ion_whip.gd`, `entities/fx/ion_arc.gd` y `RunnerStatus.stun`; aturdido conserva el impulso; `tests/test_ion_whip.gd`. Desbloqueo adelantado del Dominio 6 al 1. El Runner aturdido lleva tres chispas que giran sobre el casco y el drenado, un aro verde que se cierra sobre él, mientras dura el estado: `entities/fx/status_mark.gd`, `tests/test_status_mark.gd`.)
 
 ### PUR-048 · Ítems
 **Etiquetas:** `combat`, `good first issue`  

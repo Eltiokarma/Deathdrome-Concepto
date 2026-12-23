@@ -24,6 +24,8 @@ var _drain_source: WeakRef
 var _dash_target: WeakRef
 var _dash_target_life: int = -1
 var _wake: MeshInstance3D
+var _stun_mark: StatusMark
+var _drain_mark: StatusMark
 @onready var runner: Runner = get_parent() as Runner
 
 
@@ -38,6 +40,8 @@ func reset() -> void:
 	_drain_source = null
 	_dash_target = null
 	_drop_wake()
+	_stun_mark = _update_mark(_stun_mark, StatusMark.Kind.STUN, false, 0.0)
+	_drain_mark = _update_mark(_drain_mark, StatusMark.Kind.DRAIN, false, 0.0)
 
 
 func is_stunned() -> bool:
@@ -92,6 +96,14 @@ func tick(delta: float) -> void:
 	stun_immune_left = maxf(0.0, stun_immune_left - delta)
 	barrier_block_left = maxf(0.0, barrier_block_left - delta)
 	_tick_drain(delta)
+	_stun_mark = _update_mark(_stun_mark, StatusMark.Kind.STUN, is_stunned(), delta)
+	_drain_mark = _update_mark(_drain_mark, StatusMark.Kind.DRAIN, drain_left > 0.0, delta)
+
+
+## Marca visible del estado sobre el Runner; null si no lo tiene encima.
+func mark(kind: StatusMark.Kind) -> StatusMark:
+	var found: StatusMark = _stun_mark if kind == StatusMark.Kind.STUN else _drain_mark
+	return found if is_instance_valid(found) else null
 
 
 ## Factor sobre la velocidad máxima: impulso de embestida o lentitud por haberla fallado.
@@ -240,3 +252,18 @@ func _drop_wake() -> void:
 	if is_instance_valid(_wake):
 		_wake.queue_free()
 	_wake = null
+
+
+## Pone, anima o quita la marca de un estado según siga encima; devuelve la que queda.
+func _update_mark(current: StatusMark, kind: StatusMark.Kind, active: bool,
+		delta: float) -> StatusMark:
+	if not active:
+		if is_instance_valid(current):
+			current.queue_free()
+		return null
+	if not is_instance_valid(current):
+		current = StatusMark.new()
+		runner.model.add_child(current)
+		current.setup(kind, STUN_COLOR if kind == StatusMark.Kind.STUN else DRAIN_COLOR)
+	current.advance(delta)
+	return current
