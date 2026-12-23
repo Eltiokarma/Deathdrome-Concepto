@@ -39,7 +39,6 @@ const SWITCH_TARGET_RATIO := 0.5
 const PORTAL_LINEUP_M := 14.0
 const RAMP_ALIGN_M := 1.0
 const FLANK_DEG := 60.0
-const SHOCKWAVE_USE_M := 8.0
 const DODGE_S := 1.0
 ## Giro mayor que esto (rad): gira en el sitio.
 const PIVOT_ANGLE := 1.2
@@ -66,18 +65,6 @@ const MOUTH_GUARD_MIN_M := 6.0
 const BARRIER_PARALLEL_DOT := 0.7
 ## Persiguiendo un pickup, acercarse menos que esto no cuenta como avance (ver _chase_pickup).
 const PICKUP_PROGRESS_M := 1.0
-## Misil sin fijación: a corta distancia y de frente sale recto y acierta igual.
-const MISSILE_DUMBFIRE_M := 25.0
-const MISSILE_DUMBFIRE_RAD := 0.1
-## Margen del bot sobre el alcance del látigo y el cono de ayuda de látigo y drenador.
-const WHIP_RANGE_FRAC := 0.9
-const SECONDARY_AIM_FRAC := 0.8
-## Orden de preferencia de las secundarias de ataque (ver `_wanted_secondary`).
-const SECONDARY_ORDER: Array[StringName] = [
-	&"shockwave", &"ion_whip", &"ram", &"drainer", &"missile",
-]
-## El drenador vuela a 40 m/s: el bot no lo lanza desde el borde de su alcance.
-const DRAINER_RANGE_FRAC := 0.8
 ## Defensas: kit por debajo de la mitad; coraza/escudo desesperados, con el rival a la vista
 ## y a menos de DEFENSE_CLOSE_M.
 const DEFENSE_REPAIR_FRAC := 0.5
@@ -91,6 +78,8 @@ var rng := RandomNumberGenerator.new()
 var state: State = State.LEAVE_HUB
 var target: Runner
 var perception: BotPerception
+## Qué secundaria de ataque conviene y cuándo dispararla.
+var arsenal: BotArsenal
 var goal := Vector3.INF
 var transitions: Array[Dictionary] = []
 var _runner: Runner
@@ -131,6 +120,7 @@ var _clock: float = 0.0
 func _ready() -> void:
 	_runner = get_parent() as Runner
 	perception = BotPerception.new(_runner)
+	arsenal = BotArsenal.new(_runner, perception, _angle_to)
 	_hull_probe.size = Vector3(1.2, 0.5, 2.4)
 	EventBus.runner_teleported.connect(_on_teleported)
 
@@ -684,7 +674,7 @@ func _combat(frame: InputFrame) -> void:
 		return
 	var aimed: Runner = _runner.laser.acquire_target()
 	frame.laser = aimed != null and perception.can_see(aimed)
-	_use_secondary(frame, distance)
+	arsenal.use(frame, target, distance)
 
 
 ## En un corredor de 8 m no hay sitio para duelar: abrirse de costado estrellaba la moto
@@ -714,88 +704,6 @@ func _approach_portal(frame: InputFrame) -> void:
 	frame.steering = _steer_to(center)
 	frame.throttle = 0.6 if absf(angle) < 0.3 else 0.0
 	frame.brake = 0.0 if absf(angle) < 0.3 else 0.8
-
-
-func _use_secondary(frame: InputFrame, distance: float) -> void:
-	var inventory: InventoryComponent = _runner.inventory
-	if inventory.slots.is_empty() or _runner.secondary.cooldown_left > 0.0:
-		return
-	var selected: StringName = inventory.selected_weapon()
-	if selected != _wanted_secondary(distance):
-		frame.cycle_secondary = 1
-	elif _secondary_ready(selected, distance):
-		frame.secondary = true
-
-
-## Arma del inventario que conviene a esta distancia: la onda con el rival encima, el
-## látigo a su alcance si el rival se puede aturdir, la embestida dentro de su alcance de
-## fijación, el drenador a tiro contra quien no esté drenado y, si no, el misil. Sin nada
-## mejor, se queda con la primera arma de ataque que
-## lleve; &"" si solo lleva defensas.
-func _wanted_secondary(distance: float) -> StringName:
-	var slots: Array[StringName] = _runner.inventory.slots
-	for id: StringName in SECONDARY_ORDER:
-		if id in slots and _secondary_fits(id, distance):
-			return id
-	for id: StringName in slots:
-		if id in SecondaryWeapon.FIREABLE:
-			return id
-	return &""
-
-
-## Si el arma `id` conviene a esta distancia y contra este rival (el misil vale siempre).
-func _secondary_fits(id: StringName, distance: float) -> bool:
-	match id:
-		&"shockwave":
-			return distance < SHOCKWAVE_USE_M
-		&"ion_whip":
-			return _whip_worth(distance)
-		&"ram":
-			return distance < Balance.get_f("weapons.ram.lock_range_m")
-		&"drainer":
-			return _drainer_worth(distance)
-	return id == &"missile"
-
-
-## Condición de disparo propia de cada arma, ya seleccionada.
-func _secondary_ready(selected: StringName, distance: float) -> bool:
-	match selected:
-		&"shockwave":
-			return distance < SHOCKWAVE_USE_M
-		&"missile":
-			var locked: Runner = _runner.missile_lock.locked_target()
-			return locked == target or _dumbfire_ready(distance)
-		&"ram":
-			# Solo embiste con el blanco fijado: fallar deja lento y vendido.
-			return target != null and _runner.missile_lock.locked_target() == target
-		&"ion_whip":
-			# El rayo es corto y recto: con el rival a la vista y dentro del cono.
-			return _whip_worth(distance) and perception.can_see(target) and absf(_angle_to(
-					target.global_position)) < deg_to_rad(
-					Balance.get_f("weapons.ion_whip.aim_half_angle_deg") * SECONDARY_AIM_FRAC)
-		&"drainer":
-			# Proyectil recto y lento: con el rival a la vista y dentro del cono de ayuda.
-			return _drainer_worth(distance) and perception.can_see(target) and absf(_angle_to(
-					target.global_position)) < deg_to_rad(
-					Balance.get_f("weapons.drainer.aim_half_angle_deg") * SECONDARY_AIM_FRAC)
-	return false
-
-
-## El drenador se guarda para un rival a tiro que aún no esté drenado.
-func _drainer_worth(distance: float) -> bool:
-	return target != null and target.status.drain_left <= 0.0 and (
-			distance < Balance.get_f("weapons.drainer.range_m") * DRAINER_RANGE_FRAC)
-
-
-## El látigo solo compensa a su alcance y contra un rival al que pueda aturdir.
-func _whip_worth(distance: float) -> bool:
-	return target != null and target.status.stun_immune_left <= 0.0 and (
-			distance < Balance.get_f("weapons.ion_whip.range_m") * WHIP_RANGE_FRAC)
-
-
-func _dumbfire_ready(distance: float) -> bool:
-	return distance < MISSILE_DUMBFIRE_M and perception.can_see(target) and (
-			absf(_angle_to(target.global_position)) < MISSILE_DUMBFIRE_RAD)
 
 
 func _dodge(frame: InputFrame) -> void:

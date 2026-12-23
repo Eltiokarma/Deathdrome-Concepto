@@ -195,11 +195,11 @@ func test_bot_switches_to_shockwave_when_rival_is_close() -> void:
 	bot.inventory.add(&"missile")
 	bot.inventory.add(&"shockwave")
 	var frame := InputFrame.new()
-	brain._use_secondary(frame, BotBrain.SHOCKWAVE_USE_M - 2.0)
+	brain.arsenal.use(frame, brain.target, BotArsenal.SHOCKWAVE_USE_M - 2.0)
 	assert_eq(frame.cycle_secondary, 1, "Cambia del misil a la onda")
 	bot.inventory.cycle(1)
 	frame = InputFrame.new()
-	brain._use_secondary(frame, BotBrain.SHOCKWAVE_USE_M - 2.0)
+	brain.arsenal.use(frame, brain.target, BotArsenal.SHOCKWAVE_USE_M - 2.0)
 	assert_true(frame.secondary, "Y la dispara")
 
 
@@ -219,10 +219,10 @@ func test_bot_fires_missile_straight_at_short_range_without_lock() -> void:
 	bot.inventory.add(&"missile")
 	assert_null(bot.missile_lock.locked_target(), "Sin fijación")
 	var frame := InputFrame.new()
-	brain._use_secondary(frame, 15.0)
+	brain.arsenal.use(frame, brain.target, 15.0)
 	assert_true(frame.secondary, "De frente y cerca, lo lanza recto")
 	frame = InputFrame.new()
-	brain._use_secondary(frame, BotBrain.MISSILE_DUMBFIRE_M + 10.0)
+	brain.arsenal.use(frame, brain.target, BotArsenal.MISSILE_DUMBFIRE_M + 10.0)
 	assert_false(frame.secondary, "Lejos espera la fijación")
 
 
