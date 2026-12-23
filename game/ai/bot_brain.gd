@@ -75,9 +75,10 @@ var director: BotDirector
 ## Dificultad base (la asigna el director según `ai.difficulty_by_domain`).
 var difficulty: int = 1
 var rng := RandomNumberGenerator.new()
-## Lado al que se abre al flanquear y al pelear pegado al rival: +1 o -1. Lo reparte el
-## director por orden de bot. Antes salía de la paridad del identificador de instancia, que
-## cambia con cualquier objeto que se cree antes: una simulación dejaba de ser comparable.
+## Lado propio al flanquear y al pelear pegado al rival: +1 o -1. Lo reparte el director
+## por orden de bot (no por el identificador de instancia, que cambia con cualquier objeto
+## que se cree antes y dejaba las simulaciones sin poder compararse). Contra otro bot no se
+## usa tal cual: ver `_side_against`.
 var duel_side: float = 1.0
 var state: State = State.LEAVE_HUB
 var target: Runner
@@ -633,6 +634,15 @@ func _near(point: Vector3) -> bool:
 	return point == Vector3.INF or _flat(point - _runner.global_position).length() < ARRIVE_M * 2
 
 
+## Lado hacia el que abre contra `rival`. Contra otro bot es el producto de los dos lados,
+## que vale lo mismo para ambos: así dos bots que se apuntan uno al otro giran en el mismo
+## sentido y se separan. Con lados opuestos se irían los dos hacia el mismo lado del mundo,
+## pegados, hasta la pared. Contra el jugador cada bot abre hacia su lado, y llegan en pinza.
+func _side_against(rival: Runner) -> float:
+	var other := rival.controller as BotBrain
+	return duel_side * other.duel_side if other != null else duel_side
+
+
 func _combat(frame: InputFrame) -> void:
 	# Sin línea de visión apunta a donde lo vio por última vez, no a su posición real.
 	var seen_at: Vector3 = target.global_position if perception.can_see(target) else (
@@ -651,7 +661,7 @@ func _combat(frame: InputFrame) -> void:
 				-to_target.normalized()) > 0.7
 		if has_tactic("flank") and facing_us and distance < COMBAT_STANDOFF_M * 2.0:
 			destination = _runner.global_position + to_target.rotated(Vector3.UP,
-					deg_to_rad(FLANK_DEG) * duel_side)
+					deg_to_rad(FLANK_DEG) * _side_against(target))
 		_drive(frame, destination)
 	elif distance > CLOSE_M:
 		# A media distancia apunta sin detenerse: un blanco quieto es fácil y frenar dejaba a
@@ -670,7 +680,7 @@ func _combat(frame: InputFrame) -> void:
 	else:
 		# Pegado al rival el rayo nace dentro de su casco: se abre de costado para separarse.
 		frame.steering = _steer_to(_runner.global_position + to_target.rotated(Vector3.UP,
-				PI / 2.0 * duel_side))
+				PI / 2.0 * _side_against(target)))
 		frame.throttle = 1.0
 		_hold_if_blocked(frame)
 	if _reaction_left > 0.0:
