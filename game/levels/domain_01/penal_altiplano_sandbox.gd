@@ -136,6 +136,8 @@ var route_events: Dictionary = {}
 var route_finished: bool = false
 var director: BotDirector
 var bot_debug: BotDebugOverlay
+var flow: MatchFlow
+var results: MatchResultsScreen
 var _route: Array = []
 var _route_name: String = ""
 var _waypoint: int = 0
@@ -173,6 +175,7 @@ func _ready() -> void:
 	$SafeZone.radius = greybox.hub_radius
 	progress.register(runner)
 	_setup_match_hud()
+	_setup_match_flow()
 	for tower: FusionTower in get_tree().get_nodes_in_group("fusion_towers"):
 		if is_ancestor_of(tower):
 			tower.enabled = false
@@ -252,6 +255,7 @@ func _start_from_match_setup() -> void:
 	if not MatchSetup.consume():
 		return
 	runner.setup(MatchSetup.runner_id)
+	flow.begin_match(runner)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	add_bots(MatchSetup.bot_count)
@@ -317,6 +321,25 @@ func _setup_match_hud() -> MatchHud:
 	return hud
 
 
+## Flujo de partida (PUR-064): MatchFlow recibe las órdenes de la pausa y de las pantallas
+## de fin de ronda y de Dominio, y pide aquí cada ronda. Sin partida encargada desde el menú
+## (bancos, vistas de revisión, `--bots-sim`) no publica resúmenes ni muestra pantallas.
+func _setup_match_flow() -> void:
+	flow = MatchFlow.new()
+	flow.name = "MatchFlow"
+	flow.manager_path = ^"../RoundManager"
+	flow.progress_path = ^"../RoundManager/RoundProgress"
+	flow.score_path = ^"../RoundManager/RoundProgress/RoundScore"
+	flow.resolution_path = ^"../RoundResolution"
+	add_child(flow)
+	flow.round_requested.connect(start_round)
+	results = MatchResultsScreen.new()
+	results.name = "MatchResultsScreen"
+	add_child(results)
+	results.flow = flow
+	($PauseMenu as PauseMenu).flow = flow
+
+
 ## Medición sin jugador: siete bots juegan `rounds` rondas; el Runner del jugador queda
 ## aparcado en la zona franca sin control. Imprime SIM/SIM_SUMMARY y cierra el juego.
 func start_bot_simulation(rounds: int) -> BotSimulation:
@@ -340,7 +363,7 @@ func start_round(round_index: int) -> void:
 		clock.tick(clock.phase_left + (countdown if clock.state == RoundManager.State.INTRO
 				else 0.0) + 0.001)
 	if clock.state not in [RoundManager.State.LOADING, RoundManager.State.RESULTS]:
-		clock.finish({"reason": "sandbox_restart"})
+		clock.finish({"reason": MatchFlow.RESTART_REASON})
 	clock.begin(1, round_index)
 
 
@@ -892,7 +915,9 @@ func _reset_runner() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):
-		get_tree().paused = not get_tree().paused
+		# Las pantallas de fin de ronda y de Dominio no se pausan: ya no hay partida en curso.
+		if not results.is_open():
+			get_tree().paused = not get_tree().paused
 		return
 	if get_tree().paused:
 		return
