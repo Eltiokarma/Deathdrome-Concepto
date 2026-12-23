@@ -7,6 +7,8 @@
 **Estado de los cuatro frentes:**
 - Integrados: pausa, fin de ronda y fin de Dominio; bots y placas de antigravedad; armas del hito M4 (Embestida, Látigo iónico y Drenador).
 - En curso al escribir esto: medida de las palancas de armado (`respawn.keep_secondaries`, `inventory.weapon_pickup_respawn_s`, armas en el hub). Cuando termine hay que volver a medirla con las armas nuevas, porque el reparto de pickups cambió.
+- Lanzados después, también en curso: HUD del jugador (PUR-060: barras de integridad y barrera, reloj, cuota, vidas y ranuras de secundarias en lugar de la etiqueta de depuración) y pantalla de opciones (PUR-063: volumen, pantalla completa y la ayuda tras tres muertes, guardadas en `user://settings.json`).
+- Medición conjunta en marcha: cuatro semillas por seis rondas sobre una copia del árbol en `dbba6a1` (registros en el scratchpad de la sesión, `r4/final/base_s*.log`).
 
 **Decisión que Karma puede revertir:** embestida, drenador y látigo se recogen ya en el Dominio 1 (`unlock_domain` 3, 4 y 6 → 1), igual que se hizo con la onda, porque es el único Dominio que existe. Para devolverlas a su Dominio basta el campo en `data/balance.json`: `reserve_weapon` lo respeta y esas reservas vuelven a dar misil.
 
