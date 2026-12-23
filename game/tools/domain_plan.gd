@@ -170,6 +170,10 @@ func _draw_floor() -> void:
 		% [hub.x, hub.y, _greybox.hub_radius * PX_PER_M, HUB, stroke]
 	)
 	_text(hub + Vector2(0, 8), 22, TEXT, "HUB", "middle", true)
+	# Las armas de los puntos de aparición caben en 11 px de radio: se cuentan, no se dibujan.
+	_text(hub + Vector2(0, 28), 13, TEXT_SOFT,
+			"%d armas" % PenalAltiplanoGreybox.spawn_weapons().size(), "middle")
+	_text(hub + Vector2(0, 43), 13, TEXT_SOFT, "al aparecer", "middle")
 
 
 ## Pasarelas y plataformas (+3 m), puentes, miradores (+6 m), muros, bloques y pilares.

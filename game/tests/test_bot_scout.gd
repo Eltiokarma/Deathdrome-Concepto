@@ -147,6 +147,21 @@ func test_unavailable_wrong_kind_closed_room_and_given_up_pickups_are_not_candid
 	assert_eq(scout.candidates(bots[0], &"weapon").size(), 1, "Pasado el plazo vuelve a contar")
 
 
+## Las armas de los puntos de aparición son de quien sale del hub: desde la sala nadie
+## vuelve por ellas, ni siquiera desarmado y sin otra arma a su alcance.
+func test_hub_weapons_are_not_candidates_for_a_bot_in_the_rooms() -> void:
+	_place(bots[0], _at(0, 5, 1))
+	var pad: Pickup = get_tree().get_nodes_in_group(&"spawn_weapons")[0]
+	pad.reset()
+	assert_eq(director.area_at(pad.global_position), 0)
+	assert_true(is_finite(scout.route_length(bots[0].global_position, pad.global_position)),
+			"Tiene ruta hasta ella")
+	assert_eq(scout.candidates(bots[0], &"weapon").size(), 0)
+	assert_null(scout.pick(bots[0], &"weapon", INF), "No vuelve al hub por un arma")
+	var weapon: Pickup = _pickup(_at(0, 90, 1))
+	assert_eq(scout.pick(bots[0], &"weapon", INF), weapon, "Va por la de la sala, más lejos")
+
+
 func test_fight_point_is_the_best_reachable_fight_and_not_the_one_already_reached() -> void:
 	_place(bots[0], _at(0, 60, 1))
 	assert_eq(scout.fight_point(bots[0]), Vector3.INF, "Sin ruido no hay pelea")

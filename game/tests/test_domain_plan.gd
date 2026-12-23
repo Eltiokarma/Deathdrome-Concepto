@@ -231,6 +231,9 @@ func test_legend_explains_every_kind_of_mark() -> void:
 		assert_string_contains(_svg, ">%s</text>" % heading)
 	assert_string_contains(_svg, "Punta arriba")
 	assert_string_contains(_svg, "Punta abajo")
+	# Las armas del hub van contadas bajo su rótulo, sin marca.
+	assert_string_contains(
+		_svg, ">%d armas</text>" % PenalAltiplanoGreybox.spawn_weapons().size())
 	# La leyenda repite cada marca sin la clase que cuenta las del plano.
 	var marks: int = _svg.count('fill="%s" stroke' % PLAN.WEAPON_COLOR)
 	assert_eq(marks, _svg.count('class="pickup-attack"') + _svg.count('class="pickup-defense"')

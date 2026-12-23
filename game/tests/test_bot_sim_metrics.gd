@@ -207,7 +207,8 @@ func test_simulation_feeds_metrics_from_real_bots() -> void:
 	assert_true(simulation.summary().by_round_index.has("1"))
 	assert_almost_eq(report.weapon_available_frac, 1.0, 0.1, "Casi todas las armas en su sitio")
 	assert_eq(report.weapon_available_by_area.size(), 2, "Solo las dos salas abiertas")
-	assert_almost_eq(report.slots_frac.get("0", 0.0), 1.0, 0.35, "Empiezan sin secundarias")
+	assert_lt(report.slots_frac.get("0", 0.0), 0.35,
+			"Salen del hub con el arma de su punto de aparición")
 
 
 func _bot(bot_name: String, position: Vector3, zone: String, area: int,

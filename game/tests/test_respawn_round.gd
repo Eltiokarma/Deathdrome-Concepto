@@ -140,6 +140,9 @@ func test_keep_secondaries_decides_what_a_respawn_carries() -> void:
 	for keep: bool in [false, true]:
 		respawn_table["keep_secondaries"] = keep
 		_start_playing()
+		# Sin las armas de los puntos de aparición: aquí solo cuenta lo que se conserva.
+		for pad: Pickup in get_tree().get_nodes_in_group(&"spawn_weapons"):
+			pad.collection_enabled = false
 		for weapon: StringName in carried:
 			runner.inventory.add(weapon)
 		_move_to_room()

@@ -40,7 +40,7 @@ func route_length(from: Vector3, to: Vector3) -> float:
 	return _director.navigation.route_length(from, to)
 
 
-## Pickups del tipo pedido que el bot podría recoger: disponibles, en zona abierta y sin
+## Pickups del tipo pedido que el bot podría recoger: disponibles, en sala abierta y sin
 ## haberlos dejado por imposibles. Incluye los que persigue otro bot.
 func candidates(bot: Runner, kind: StringName) -> Array[Pickup]:
 	var result: Array[Pickup] = []
@@ -49,6 +49,10 @@ func candidates(bot: Runner, kind: StringName) -> Array[Pickup]:
 		if not _director.get_parent().is_ancestor_of(pickup) or not pickup.available:
 			continue
 		if pickup.kind != kind or not _director.is_reachable(pickup.global_position):
+			continue
+		# Las armas del hub son de quien aparece: nadie deja la sala para volver por ellas
+		# (medido: con ellas a la vista de todos, 10–12 % del tiempo en el hub sin motivo).
+		if _director.area_at(pickup.global_position) == 0:
 			continue
 		if float(banned.get(pickup.get_instance_id(), 0.0)) > _clock:
 			continue

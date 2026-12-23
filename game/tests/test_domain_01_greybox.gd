@@ -156,6 +156,36 @@ func test_spawn_drops_to_hub_floor() -> void:
 	assert_almost_eq(runner.global_position.y, 0.0, 0.1, "Sobre el suelo, no sobre el podio")
 
 
+## Un arma sobre cada punto de aparición: quien aparece cae sobre ella y sale del hub armado.
+func test_every_spawn_point_holds_a_weapon_that_arms_whoever_appears() -> void:
+	var weapons: Array[Node] = get_tree().get_nodes_in_group(&"spawn_weapons")
+	var spawns: Array[Node] = get_tree().get_nodes_in_group(&"spawn_points")
+	assert_eq(weapons.size(), spawns.size(), "Una por punto de aparición")
+	var kinds: Dictionary = {}
+	for index: int in range(spawns.size()):
+		var weapon: Pickup = weapons[index]
+		var spawn: Marker3D = spawns[index]
+		assert_eq(weapon.kind, &"weapon")
+		assert_eq(greybox.area_at(weapon.global_position), 0, "%s en el hub" % weapon.name)
+		var offset: Vector3 = weapon.global_position - spawn.global_position
+		assert_almost_eq(Vector2(offset.x, offset.z).length(), 0.0, 0.01,
+				"%s bajo %s" % [weapon.name, spawn.name])
+		kinds[weapon.weapon_id] = true
+	assert_true(kinds.has(&"missile") and kinds.has(&"shockwave"), "Hay misiles y ondas")
+	sandbox.start_round(1)
+	var runner: Runner = sandbox.runner
+	var marker: Marker3D = spawns[3]
+	runner.reset_at(marker.global_position, marker.global_rotation.y)
+	await wait_physics_frames(2)
+	var clock: RoundManager = sandbox.get_node("RoundManager")
+	clock.tick(Balance.get_f("round.intro_s") + Balance.get_f("round.countdown_s") + 0.001)
+	assert_eq(runner.inventory.slots.size(), 0, "Antes de que la ronda corra no se recoge")
+	await wait_seconds(1.2)
+	var expected: Array[StringName] = [(weapons[3] as Pickup).weapon_id]
+	assert_eq(runner.inventory.slots, expected, "Aterriza con el arma de su punto")
+	assert_false((weapons[3] as Pickup).available, "Y el punto queda vacío hasta que reaparece")
+
+
 func test_reserves_hidden_from_hub_at_gun_and_jump_height() -> void:
 	var reserves: Array[Node] = get_tree().get_nodes_in_group(&"design_reserve")
 	var expected: int = 0
@@ -361,6 +391,8 @@ func test_every_pickup_rests_on_open_floor() -> void:
 		probe.transform = Transform3D(Basis(), spot + Vector3.UP * 1.3)
 		assert_true(space.intersect_shape(probe, 1).is_empty(), "%s lejos de muros" % pickup.name)
 		for other: Pickup in pickups:
-			if other != pickup:
+			# Las armas del hub guardan la separación de los puntos de aparición (4,9 m).
+			if other != pickup and not (pickup.is_in_group(&"spawn_weapons")
+					and other.is_in_group(&"spawn_weapons")):
 				assert_gt(spot.distance_to(other.global_position), 8.0,
 						"%s separado de %s" % [pickup.name, other.name])

@@ -312,6 +312,18 @@ static func spawn_transforms() -> Array[Dictionary]:
 	return result
 
 
+## Armas del hub: una sobre cada punto de aparición, con la carga de la reserva Mn de su
+## número (cuatro misiles, dos ondas y dos defensas). Quien aparece cae sobre ella y sale del
+## hub con una secundaria: sin ellas cada vida empezaba con 16 s de viaje hasta la primera.
+static func spawn_weapons() -> Dictionary:
+	var result: Dictionary = {}
+	var spawns: Array[Dictionary] = spawn_transforms()
+	for index: int in range(spawns.size()):
+		var point: Vector3 = spawns[index].position
+		result["M%d" % (index + 1)] = Vector3(point.x, 0, point.z)
+	return result
+
+
 ## Lleva un punto X/Z de la ficha (escala 1) a la planta escalada. El podio y su anillo
 ## de spawns no cambian; el resto del hub se estira radialmente; las conexiones se alargan
 ## sin ensancharse; la sala se escala desde su centro.
@@ -769,15 +781,20 @@ func _build_reserves() -> void:
 			var source: Vector3 = RESERVES[id]
 			var flat: Vector2 = map_point(Vector2(source.x, source.z))
 			entries.append([id, Vector3(flat.x, source.y, flat.y), 1])
+	var pads: Dictionary = spawn_weapons()
+	for id: String in pads:
+		entries.append(["A0-" + id, pads[id], 0])
 	for entry: Array in entries:
 		var id: String = entry[0].get_slice("-", entry[0].get_slice_count("-") - 1)
 		if not id.begins_with("T"):
 			var pickup: Pickup = PICKUP_SCENE.instantiate()
 			pickup.name = entry[0]
 			pickup.kind = &"health_orb" if id.begins_with("H") else &"weapon"
-			pickup.weapon_id = reserve_weapon(id, entry[2])
+			# El hub (0) rota las defensas como la sala 1.
+			pickup.weapon_id = reserve_weapon(id, maxi(entry[2], 1))
 			pickup.position = entry[1]
-			pickup.add_to_group(&"design_reserve")
+			# Las del hub no son reservas de sala: ni se esconden del hub ni guardan distancias.
+			pickup.add_to_group(&"spawn_weapons" if entry[2] == 0 else &"design_reserve")
 			reserves.add_child(pickup)
 			continue
 		var tower := FusionTower.new()

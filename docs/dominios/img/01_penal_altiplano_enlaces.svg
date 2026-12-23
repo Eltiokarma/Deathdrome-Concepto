@@ -14,6 +14,8 @@
 <rect x="92.6" y="427.8" width="244.4" height="244.4" fill="#29455a" stroke="#8ab1ce" stroke-width="1.5" class="room"/>
 <circle class="hub" cx="500.0" cy="550.0" r="67.9" fill="#2f7f73" stroke="#8ab1ce" stroke-width="1.5"/>
 <text x="500.0" y="558.0" font-size="22" fill="#edf6fa" text-anchor="middle" font-weight="bold">HUB</text>
+<text x="500.0" y="578.0" font-size="13" fill="#c3d8e5" text-anchor="middle">8 armas</text>
+<text x="500.0" y="593.0" font-size="13" fill="#c3d8e5" text-anchor="middle">al aparecer</text>
 <rect x="377.8" y="142.6" width="13.6" height="217.3" fill="#3f6f92"/>
 <rect x="608.6" y="142.6" width="13.6" height="217.3" fill="#3f6f92"/>
 <rect x="391.4" y="142.6" width="217.3" height="13.6" fill="#3f6f92"/>

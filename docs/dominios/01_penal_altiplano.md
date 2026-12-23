@@ -198,6 +198,8 @@ Desde el 2026-12-22 dibuja también los **50 pickups** en su posición real, par
 
 Desde el 2026-12-23 dibuja las **18 torres de fusión**: un punto rojo anaranjado en su sitio y un aro con el radio real de la explosión (8 m), para ver de un vistazo qué pasillos y pickups quedan dentro. La leyenda gana una tercera fila con la torre y con el color de las estructuras (pasarelas y puentes a +3 m, miradores a +6 m, muros y bloques).
 
+Desde el 2026-12-23 hay además **8 armas en el hub**, una sobre cada punto de aparición (cuatro misiles, dos ondas y dos defensas; reaparecen como las demás): quien aparece cae sobre la suya y sale armado. Caben en 11 px de radio, así que el plano las cuenta bajo el rótulo del hub en vez de dibujarlas. Los bots no vuelven de las salas por ellas (`BotScout.candidates`).
+
 **Dónde están** (`PenalAltiplanoGreybox.LINK_PORTALS`, coordenadas locales u, d). El del lado u > 0 lleva a la sala siguiente y el del lado u < 0 a la anterior; los dos miran hacia el eje de la sala, de espaldas al muro lateral.
 
 | Sala | A la sala siguiente | A la sala anterior |

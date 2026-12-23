@@ -120,7 +120,8 @@ func _physics_process(delta: float) -> void:
 	_note_supply(delta, director)
 
 
-## Armas sin recoger frente a puntos de arma, por área, contando solo las zonas abiertas.
+## Armas sin recoger frente a puntos de arma, por área, contando solo las salas abiertas
+## (las del hub son de quien aparece: no dicen si hay armas donde se pelea).
 func _note_supply(delta: float, director: BotDirector) -> void:
 	if _weapon_points.is_empty():
 		for pickup: Pickup in get_tree().get_nodes_in_group("pickups"):
@@ -131,7 +132,8 @@ func _note_supply(delta: float, director: BotDirector) -> void:
 	for point: Array in _weapon_points:
 		var pickup: Pickup = point[0]
 		var area: int = point[1]
-		if not is_instance_valid(pickup) or not director.is_reachable(pickup.global_position):
+		if not is_instance_valid(pickup) or area == 0 or not director.is_reachable(
+				pickup.global_position):
 			continue
 		total[area] = int(total.get(area, 0)) + 1
 		if pickup.available:
