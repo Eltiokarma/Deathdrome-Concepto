@@ -18,9 +18,10 @@ var player: Runner
 ## El jugador puede volver a la velocidad normal para mirar; se rearma en cada ronda.
 var wanted: bool = true
 var hint := Label.new()
-## Pasos de física por segundo del proyecto, a velocidad normal.
-var _base_ticks: int = int(ProjectSettings.get_setting(
-		"physics/common/physics_ticks_per_second", 60))
+var _fast: bool = false
+## Reloj y pasos de física que había al acelerar: es a lo que se vuelve.
+var _normal_scale: float = 1.0
+var _normal_ticks: int = 60
 @onready var manager: RoundManager = get_node(manager_path)
 @onready var progress: RoundProgress = get_node(progress_path)
 @onready var resolution: RoundResolution = get_node(resolution_path)
@@ -46,7 +47,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	_set_speed(1.0)
+	_set_fast(false)
 
 
 func _process(_delta: float) -> void:
@@ -84,7 +85,7 @@ func is_waiting() -> bool:
 func refresh() -> void:
 	var waiting: bool = is_waiting()
 	var factor: float = maxf(1.0, Balance.get_f("round.spectate_time_scale"))
-	_set_speed(factor if waiting and wanted else 1.0)
+	_set_fast(waiting and wanted)
 	hint.visible = waiting
 	if not waiting:
 		return
@@ -94,12 +95,23 @@ func refresh() -> void:
 		hint.text = "LA RONDA SIGUE PARA LOS BOTS · Espacio: acelerar ×%d" % roundi(factor)
 
 
-## El motor estira cada paso de física con `time_scale`. Subiendo los pasos por segundo en
-## la misma proporción, cada paso sigue simulando lo mismo que a velocidad normal: la ronda
-## acelerada se juega igual, solo que más deprisa.
-func _set_speed(speed: float) -> void:
-	Engine.time_scale = speed
-	Engine.physics_ticks_per_second = roundi(_base_ticks * speed)
+## Solo toca el motor al cambiar de modo, y al volver deja lo que encontró: no pisa un
+## `--time-scale` de quien depura. El motor estira cada paso de física con `time_scale`;
+## subiendo los pasos por segundo en la misma proporción, cada paso sigue simulando lo
+## mismo que a velocidad normal: la ronda acelerada se juega igual, solo que más deprisa.
+func _set_fast(fast: bool) -> void:
+	if fast == _fast:
+		return
+	_fast = fast
+	if not fast:
+		Engine.time_scale = _normal_scale
+		Engine.physics_ticks_per_second = _normal_ticks
+		return
+	_normal_scale = Engine.time_scale
+	_normal_ticks = Engine.physics_ticks_per_second
+	var factor: float = maxf(1.0, Balance.get_f("round.spectate_time_scale"))
+	Engine.time_scale = _normal_scale * factor
+	Engine.physics_ticks_per_second = roundi(_normal_ticks * factor)
 
 
 func _on_intro(_domain: int, _round: int, _quota: int) -> void:

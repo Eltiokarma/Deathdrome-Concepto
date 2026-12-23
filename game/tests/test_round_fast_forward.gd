@@ -114,6 +114,22 @@ func test_without_a_menu_match_or_after_leaving_the_level_time_is_normal() -> vo
 	assert_eq(Engine.physics_ticks_per_second, TICKS)
 
 
+func test_it_leaves_the_engine_clock_alone_until_it_has_to_speed_up() -> void:
+	await _load(true)
+	_skip_to_play()
+	# Quien depura con otra escala (`--time-scale`) la conserva mientras juega y al volver.
+	Engine.time_scale = 0.5
+	await wait_process_frames(3)
+	assert_eq(Engine.time_scale, 0.5, "Sin espera no toca el reloj del motor")
+	_escape()
+	fast.refresh()
+	assert_eq(Engine.time_scale, 0.5 * factor)
+	assert_eq(Engine.physics_ticks_per_second, roundi(TICKS * factor))
+	clock.finish({"reason": "all_resolved"})
+	assert_eq(Engine.time_scale, 0.5, "Vuelve a la escala que encontró")
+	assert_eq(Engine.physics_ticks_per_second, TICKS)
+
+
 func _normal_speed() -> void:
 	Engine.time_scale = 1.0
 	Engine.physics_ticks_per_second = TICKS
