@@ -14,7 +14,7 @@ const COLORS := {
 	&"missile": Color(0.35, 0.8, 1.0), &"shockwave": Color(1.0, 0.55, 0.2),
 	&"shield": Color(0.55, 0.5, 1.0), &"repair_kit": Color(0.95, 0.95, 0.95),
 	&"decoy": Color(1.0, 0.3, 0.2), &"armor_shell": Color(1.0, 0.85, 0.2),
-	&"ram": Color(1.0, 0.3, 0.8),
+	&"ram": Color(1.0, 0.3, 0.8), &"ion_whip": Color(0.3, 0.45, 1.0),
 }
 
 @export var kind: StringName = &"weapon"

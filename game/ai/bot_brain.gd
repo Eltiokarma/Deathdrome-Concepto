@@ -69,6 +69,9 @@ const PICKUP_PROGRESS_M := 1.0
 ## Misil sin fijación: a corta distancia y de frente sale recto y acierta igual.
 const MISSILE_DUMBFIRE_M := 25.0
 const MISSILE_DUMBFIRE_RAD := 0.1
+## Margen del bot sobre el alcance y el cono del látigo iónico: no apura el borde.
+const WHIP_RANGE_FRAC := 0.9
+const WHIP_AIM_FRAC := 0.8
 ## Defensas: kit por debajo de la mitad; coraza/escudo desesperados, con el rival a la vista
 ## y a menos de DEFENSE_CLOSE_M.
 const DEFENSE_REPAIR_FRAC := 0.5
@@ -718,13 +721,16 @@ func _use_secondary(frame: InputFrame, distance: float) -> void:
 		frame.secondary = true
 
 
-## Arma del inventario que conviene a esta distancia: la onda con el rival encima, la
-## embestida dentro de su alcance de fijación y, si no, el misil. Sin nada mejor, se queda
-## con la primera arma de ataque que lleve; &"" si solo lleva defensas.
+## Arma del inventario que conviene a esta distancia: la onda con el rival encima, el
+## látigo a su alcance si el rival se puede aturdir, la embestida dentro de su alcance de
+## fijación y, si no, el misil. Sin nada mejor, se queda con la primera arma de ataque que
+## lleve; &"" si solo lleva defensas.
 func _wanted_secondary(distance: float) -> StringName:
 	var slots: Array[StringName] = _runner.inventory.slots
 	if &"shockwave" in slots and distance < SHOCKWAVE_USE_M:
 		return &"shockwave"
+	if &"ion_whip" in slots and _whip_worth(distance):
+		return &"ion_whip"
 	if &"ram" in slots and distance < Balance.get_f("weapons.ram.lock_range_m"):
 		return &"ram"
 	if &"missile" in slots:
@@ -741,11 +747,23 @@ func _secondary_ready(selected: StringName, distance: float) -> bool:
 		&"shockwave":
 			return distance < SHOCKWAVE_USE_M
 		&"missile":
-			return _runner.missile_lock.locked_target() == target or _dumbfire_ready(distance)
+			var locked: Runner = _runner.missile_lock.locked_target()
+			return locked == target or _dumbfire_ready(distance)
 		&"ram":
 			# Solo embiste con el blanco fijado: fallar deja lento y vendido.
 			return target != null and _runner.missile_lock.locked_target() == target
+		&"ion_whip":
+			# El rayo es corto y recto: con el rival a la vista y dentro del cono.
+			return _whip_worth(distance) and perception.can_see(target) and absf(_angle_to(
+					target.global_position)) < deg_to_rad(
+					Balance.get_f("weapons.ion_whip.aim_half_angle_deg") * WHIP_AIM_FRAC)
 	return false
+
+
+## El látigo solo compensa a su alcance y contra un rival al que pueda aturdir.
+func _whip_worth(distance: float) -> bool:
+	return target != null and target.status.stun_immune_left <= 0.0 and (
+			distance < Balance.get_f("weapons.ion_whip.range_m") * WHIP_RANGE_FRAC)
 
 
 func _dumbfire_ready(distance: float) -> bool:

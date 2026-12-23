@@ -47,7 +47,9 @@ func step(body: Runner, frame: InputFrame, delta: float) -> void:
 		rate *= Balance.get_f("movement.brake_mult") * frame.brake
 	elif frame.throttle <= 0.0:
 		rate *= Balance.get_f("movement.coast_mult")
-	speed = move_toward(speed, target, rate * delta)
+	# Aturdido (látigo iónico) conserva el impulso: ni acelera ni frena.
+	if not body.status.is_stunned():
+		speed = move_toward(speed, target, rate * delta)
 	if body.status.is_dashing():
 		speed = top_speed
 	elif body.status.slow_left > 0.0:

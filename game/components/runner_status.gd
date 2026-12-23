@@ -3,11 +3,17 @@ extends Node
 ## Estados temporales que dejan las secundarias. Embestida (PUR-045): impulso asistido de
 ## `weapons.ram.dash_s`; al tocar a un rival le hace daño, lo empuja según las masas y se
 ## cobra `self_damage`; si el impulso acaba sin tocar a nadie, el Runner queda lento.
+## Látigo iónico (PUR-047): aturdimiento sin dirección ni disparo que conserva el impulso,
+## seguido de un rato de inmunidad a otro aturdimiento.
 
 const WAKE_COLOR := Color(1.0, 0.3, 0.8, 0.45)
+const STUN_COLOR := Color(0.3, 0.45, 1.0)
 
 var dash_left: float = 0.0
 var slow_left: float = 0.0
+var stun_left: float = 0.0
+## Mientras no llegue a cero, otro látigo hace daño pero no aturde.
+var stun_immune_left: float = 0.0
 var _dash_target: WeakRef
 var _dash_target_life: int = -1
 var _wake: MeshInstance3D
@@ -17,8 +23,30 @@ var _wake: MeshInstance3D
 func reset() -> void:
 	dash_left = 0.0
 	slow_left = 0.0
+	stun_left = 0.0
+	stun_immune_left = 0.0
 	_dash_target = null
 	_drop_wake()
+
+
+func is_stunned() -> bool:
+	return stun_left > 0.0
+
+
+## Aturde `seconds` y deja inmune hasta `immunity` segundos después de recuperarse. Corta
+## una embestida en curso. Devuelve false si el Runner era inmune o ya estaba destruido.
+func stun(seconds: float, immunity: float) -> bool:
+	if runner.health.destroyed or stun_immune_left > 0.0 or seconds <= 0.0:
+		return false
+	stun_left = seconds
+	stun_immune_left = seconds + maxf(immunity, 0.0)
+	_end_dash()
+	var pulse := BlastPulse.new()
+	runner.get_parent().add_child(pulse)
+	pulse.global_position = runner.global_position
+	pulse.setup(2.0, 1.6, STUN_COLOR)
+	EventBus.runner_stunned.emit(runner, seconds)
+	return true
 
 
 func is_dashing() -> bool:
@@ -29,6 +57,8 @@ func tick(delta: float) -> void:
 	if not is_finite(delta) or delta < 0.0:
 		return
 	slow_left = maxf(0.0, slow_left - delta)
+	stun_left = maxf(0.0, stun_left - delta)
+	stun_immune_left = maxf(0.0, stun_immune_left - delta)
 
 
 ## Factor sobre la velocidad máxima: impulso de embestida o lentitud por haberla fallado.
@@ -62,8 +92,18 @@ func start_dash(target: Runner) -> void:
 	runner.model.add_child(_wake)
 
 
-## Órdenes que el estado deja pasar: en el impulso va a fondo y gira solo hacia su blanco.
+## Órdenes que el estado deja pasar: aturdido no gira, no salta ni dispara; en el impulso
+## va a fondo y gira solo hacia su blanco.
 func shape_input(frame: InputFrame, delta: float) -> InputFrame:
+	if is_stunned():
+		frame.steering = 0.0
+		frame.jump = false
+		frame.glide = false
+		frame.laser = false
+		frame.secondary = false
+		frame.barrier = false
+		frame.cycle_secondary = 0
+		return frame
 	if not is_dashing():
 		return frame
 	frame.throttle = 1.0

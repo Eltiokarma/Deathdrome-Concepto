@@ -124,7 +124,7 @@ Tres slots. Cada pickup llena un slot libre (se pueden repetir). Con los 3 lleno
 | **Onda de choque** | 1 (antes 2; adelantada el 2026-12-17); carga 0,5 s antes de estallar | 110 PI en el centro → 35 PI en el borde (antes 80 → 25; originalmente 50 → 15) | Detona torres en el radio | Radio 10 m, altura 1.6 m, requiere línea de visión, no te daña |
 | **Embestida** | 1 (antes 3; adelantada el 2026-12-23) | 60 PI + empuje | — | Fijación de 0.3 s a ≤ 25 m en cono de ±20°. Impulso de 1.0 s a ×2.2 de tu velocidad máxima, con dirección asistida. Si fallas, quedas lento 1.5 s. Te hace 5 PI |
 | **Drenador** | 4 | 30 PI en 5 s (6 PI/s) | Vacía tu barrera y bloquea su regeneración 5 s | Proyectil de 40 m/s, alcance 50 m |
-| **Látigo iónico** | 6 | 20 PI | Aturde 1.5 s: sin dirección ni disparo, conserva el impulso | Rayo instantáneo de 15 m. Tras un aturdimiento, el blanco es inmune al aturdimiento 3 s |
+| **Látigo iónico** | 1 (antes 6; adelantado el 2026-12-23) | 20 PI | Aturde 1.5 s: sin dirección ni disparo, conserva el impulso | Rayo instantáneo de 15 m. Tras un aturdimiento, el blanco es inmune al aturdimiento 3 s |
 
 ### Implementación de misil y onda (2026-11-22)
 
@@ -139,6 +139,7 @@ Tres slots. Cada pickup llena un slot libre (se pueden repetir). Con los 3 lleno
 ### Implementación de embestida, látigo y drenador (2026-12-23)
 
 - **Embestida.** Usa la misma fijación que el misil con sus propios `weapons.ram.lock_*`; sin fijación el impulso sale recto. Durante el impulso va a fondo, no dispara otra secundaria y, con blanco, la dirección lo busca sola al ritmo de giro del Runner. Al tocar a un rival: 60 PI, empuje de `push_mps` × (masa propia / masa del blanco) y 5 PI propios (pueden destruirte). Si el impulso se agota sin tocar a nadie, el tope de velocidad baja a `miss_slow_mult` durante `miss_slow_s`.
+- **Látigo iónico.** El rayo va al rival más centrado dentro de 15 m y de un cono de ±25° (`aim_half_angle_deg`), con línea de visión; si no hay ninguno, se pierde y la carga se gasta. Aturdido, el Runner no gira, no salta ni dispara, y ni acelera ni frena; un aturdimiento corta una embestida en curso. La inmunidad de 3 s cuenta desde que termina el aturdimiento: en ese rato el látigo hace daño pero no aturde. Si el daño no entra (zona franca, coraza, escudo de aparición), tampoco aturde.
 - Las reservas Mn con n = 3 (mód 4) reparten estas armas rotando con n y la sala; las n = 1 (mód 4) siguen dando misil.
 
 Combinaciones de referencia contra 200 PI (2026-12-17):

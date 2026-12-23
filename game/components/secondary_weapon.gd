@@ -5,7 +5,7 @@ extends Node
 ## La onda carga `weapons.shockwave.charge_s` antes de estallar: un misil que te alcance
 ## mientras carga la cancela (triángulo misil > onda > escudo > misil).
 
-const FIREABLE: Array[StringName] = [&"missile", &"shockwave", &"ram"]
+const FIREABLE: Array[StringName] = [&"missile", &"shockwave", &"ram", &"ion_whip"]
 ## Armas que fijan blanco con `MissileLock` mientras están seleccionadas.
 const LOCKING: Array[StringName] = [&"missile", &"ram"]
 
@@ -62,6 +62,8 @@ func tick(delta: float, pressed: bool) -> void:
 		projectile.setup(runner, -runner.global_basis.z, lock.locked_target())
 	elif selected == &"ram":
 		runner.status.start_dash(lock.locked_target())
+	elif selected == &"ion_whip":
+		IonWhip.fire(runner)
 	else:
 		charge_left = Balance.get_f("weapons.shockwave.charge_s")
 		_charge_life = runner.health.life_id

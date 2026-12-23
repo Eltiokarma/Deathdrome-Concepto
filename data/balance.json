@@ -175,9 +175,10 @@
       "range_m": 50
     },
     "ion_whip": {
-      "unlock_domain": 6,
+      "unlock_domain": 1,
       "damage": 20,
       "range_m": 15,
+      "aim_half_angle_deg": 25,
       "stun_s": 1.5,
       "stun_immunity_s": 3.0
     }

@@ -135,6 +135,7 @@
     "weapons.ion_whip.unlock_domain": "number",
     "weapons.ion_whip.damage": "number",
     "weapons.ion_whip.range_m": "number",
+    "weapons.ion_whip.aim_half_angle_deg": "number",
     "weapons.ion_whip.stun_s": "number",
     "weapons.ion_whip.stun_immunity_s": "number",
     "inventory": "object",
