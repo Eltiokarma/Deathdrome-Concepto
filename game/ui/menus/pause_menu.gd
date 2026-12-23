@@ -1,6 +1,7 @@
 class_name PauseMenu
 extends CanvasLayer
-## Panel de pausa: «Continuar», «Reiniciar ronda» y «Salir al menú principal». No pausa por
+## Panel de pausa: «Continuar», «Reiniciar ronda», «Opciones» y «Salir al menú principal».
+## No pausa por
 ## su cuenta: aparece mientras el árbol está en pausa (cada escena sigue alternándola con la
 ## acción `pause`), así que no cambia el estado de la partida más que para reanudarla,
 ## abandonarla o pedir a MatchFlow que repita la ronda. Sin `flow` (bancos sin rondas) o sin
@@ -15,7 +16,10 @@ var flow: MatchFlow
 var panel: Control
 var resume_button: Button
 var restart_button: Button
+var options_button: Button
 var menu_button: Button
+var options: OptionsScreen
+var _shown: bool = false
 
 
 func _ready() -> void:
@@ -45,6 +49,9 @@ func _ready() -> void:
 	restart_button = MenuStyle.button("Reiniciar ronda")
 	restart_button.pressed.connect(restart_round)
 	column.add_child(restart_button)
+	options_button = MenuStyle.button("Opciones")
+	options_button.pressed.connect(open_options)
+	column.add_child(options_button)
 	menu_button = MenuStyle.button("Salir al menú principal")
 	menu_button.pressed.connect(quit_to_menu)
 	column.add_child(menu_button)
@@ -55,6 +62,10 @@ func _ready() -> void:
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(hint)
 	panel.hide()
+	options = OptionsScreen.new(true)
+	options.name = "Options"
+	add_child(options)
+	options.closed.connect(close_options)
 	if "--pause-preview" in OS.get_cmdline_user_args():
 		get_tree().create_timer(PREVIEW_DELAY_S).timeout.connect(
 				func() -> void: get_tree().paused = true)
@@ -62,15 +73,31 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	var paused: bool = get_tree().paused
-	if paused == panel.visible:
+	if paused == _shown:
 		return
+	_shown = paused
 	panel.visible = paused
 	if paused:
 		restart_button.visible = flow != null and flow.can_restart()
 		resume_button.grab_focus()
 	else:
-		for button: Button in [resume_button, restart_button, menu_button]:
-			button.release_focus()
+		# Reanudar con las opciones abiertas (Start) las cierra también.
+		options.hide()
+		var focused: Control = get_viewport().gui_get_focus_owner()
+		if focused != null and is_ancestor_of(focused):
+			focused.release_focus()
+
+
+func open_options() -> void:
+	panel.hide()
+	options.open()
+
+
+func close_options() -> void:
+	options.hide()
+	if _shown:
+		panel.show()
+		options_button.grab_focus()
 
 
 func resume() -> void:

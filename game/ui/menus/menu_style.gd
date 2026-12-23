@@ -32,10 +32,10 @@ static func button(text: String, size: int = BUTTON_SIZE) -> Button:
 	result.add_theme_color_override("font_hover_color", ACCENT)
 	result.add_theme_color_override("font_focus_color", ACCENT)
 	result.add_theme_color_override("font_pressed_color", ACCENT)
-	result.add_theme_stylebox_override("normal", _box(PANEL, PANEL))
-	result.add_theme_stylebox_override("hover", _box(PANEL.lightened(0.08), ACCENT))
-	result.add_theme_stylebox_override("pressed", _box(PANEL.lightened(0.16), ACCENT))
-	var focus: StyleBoxFlat = _box(PANEL, ACCENT)
+	result.add_theme_stylebox_override("normal", box(PANEL, PANEL))
+	result.add_theme_stylebox_override("hover", box(PANEL.lightened(0.08), ACCENT))
+	result.add_theme_stylebox_override("pressed", box(PANEL.lightened(0.16), ACCENT))
+	var focus: StyleBoxFlat = box(PANEL, ACCENT)
 	focus.draw_center = false
 	result.add_theme_stylebox_override("focus", focus)
 	result.mouse_entered.connect(func() -> void:
@@ -44,7 +44,8 @@ static func button(text: String, size: int = BUTTON_SIZE) -> Button:
 	return result
 
 
-static func _box(fill: Color, border: Color) -> StyleBoxFlat:
+## Caja de botón o fila: borde con marca gruesa a la izquierda.
+static func box(fill: Color, border: Color) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
 	box.bg_color = fill
 	box.border_color = border

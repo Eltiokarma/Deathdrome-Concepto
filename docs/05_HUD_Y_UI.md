@@ -86,6 +86,9 @@ Todos los menús son navegables con teclado, mando y ratón. Fuente pixel monoes
 | **Fin de ronda** | Kills, tiempo restante, desglose de puntos, botón continuar |
 | **Fin de Dominio** | Contraseña del siguiente Dominio |
 | **Pausa** | Continuar · Reiniciar ronda · Opciones · Salir al menú |
+| **Opciones** | Volumen general, de efectos y de música · Pantalla completa · Ayuda tras tres muertes · Volver |
+
+**Opciones (hecho en PUR-063, `ui/menus/options_screen.gd`).** Se abre desde el menú principal y desde la pausa, y «Volver» (Esc / B) regresa a donde se abrió con el foco en «Opciones». Cada ajuste es una fila con la etiqueta a la izquierda y el valor en texto a la derecha («80 %», «Activada» / «Desactivada»); ↑ ↓ cambian de fila, ← → cambian el valor (pasos de 5 % en los volúmenes), y con ratón valen las flechas y la barra. Los cambios se aplican y se guardan al instante en `user://settings.json` (esquema versionado; autoload `UserSettings`). «Volumen de efectos» mueve los buses SFX, Avisos y UI; «Volumen de música», el bus Música; «Volumen general», Master.
 
 ## 5. Accesibilidad (desde M6)
 
@@ -94,6 +97,16 @@ Todos los menús son navegables con teclado, mando y ratón. Fuente pixel monoes
 - Opción para desactivar el parpadeo.
 - Subtítulos para los avisos de audio.
 - Remapeo total de controles.
+
+**Estado (2026-12-23).** Ninguna de estas cinco opciones está en la pantalla de opciones todavía, porque hoy ninguna se puede cumplir sin un sistema que no existe; quedan pendientes en PUR-066:
+
+- Escala del HUD: el HUD no tiene un factor de escala único que aplicar.
+- Modo daltónico: no hay patrones por Runner ni en el contorno ni en el radar.
+- Desactivar el parpadeo: el único parpadeo es el aviso de fijación (`ui/hud/center_messages.gd`); falta que lea un ajuste.
+- Subtítulos de avisos de audio: no hay sistema de subtítulos.
+- Remapeo de controles: no hay pantalla de controles ni guardado de asignaciones.
+
+De accesibilidad sí se cumple ya en los menús: foco siempre visible, estados leídos en texto y no solo por color, y contraste de texto ≥ 4,5:1 (comprobado en `tests/test_options.gd`).
 
 ## 6. Controles por defecto
 

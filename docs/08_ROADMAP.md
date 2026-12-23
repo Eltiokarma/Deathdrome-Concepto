@@ -416,7 +416,7 @@ Objetivo: siete bots que completan rondas de forma creíble.
 **Depende de:** PUR-053
 
 **Criterios de aceptación**
-- [x] Perfiles 1–5 desde `balance.json`; reglas anti-frustración de [06 §4](06_IA.md#4-reglas-anti-frustración). (Las cuatro reglas tienen prueba; la ayuda tras tres muertes se apaga con `BotDirector.mercy_assist_enabled` / `ai.mercy_assist_enabled`. Falta llevar ese interruptor a un menú de opciones, que aún no existe.)
+- [x] Perfiles 1–5 desde `balance.json`; reglas anti-frustración de [06 §4](06_IA.md#4-reglas-anti-frustración). (Las cuatro reglas tienen prueba; la ayuda tras tres muertes se apaga con `BotDirector.mercy_assist_enabled` / `ai.mercy_assist_enabled`. Desde 2026-12-23 el interruptor está en la pantalla de opciones, «Ayuda tras tres muertes»: llega al `BotDirector` de cada partida nueva y de la que esté en curso; `test_options.gd`.)
 
 ### PUR-055 · Depuración de IA
 **Etiquetas:** `ai`, `good first issue`  
@@ -472,7 +472,7 @@ Objetivo: el juego completo envuelto en su interfaz.
 **Depende de:** PUR-002
 
 **Criterios de aceptación**
-- [ ] Flujo de [01 §3.3](01_GDD.md#33-flujo-de-pantallas) navegable con teclado, mando y ratón. (Parcial: menú principal, selección de Runner, partida contra 7 bots y pausa con salida al menú en `ui/menus/`. Faltan título, opciones, selección de Dominio y bloqueo de Runners; el mando no se probó con hardware.)
+- [ ] Flujo de [01 §3.3](01_GDD.md#33-flujo-de-pantallas) navegable con teclado, mando y ratón. (Parcial: menú principal, selección de Runner, partida contra 7 bots y pausa con salida al menú en `ui/menus/`. Desde 2026-12-23 hay pantalla de opciones desde el menú principal y desde la pausa —volumen general, de efectos y de música, pantalla completa y ayuda tras tres muertes—, guardada en `user://settings.json` con esquema versionado por el autoload `UserSettings`: `ui/menus/options_screen.gd`, `option_row.gd`, `autoload/user_settings.gd`, `test_options.gd`. Faltan título, controles, selección de Dominio y bloqueo de Runners; el mando no se probó con hardware, ni el cambio a pantalla completa en una ventana real, ni el volumen de oído.)
 - [x] Vista 3D del Runner girando con barras de stats. (`ui/menus/runner_select.gd` con la silueta de `RunnerModel`.)
 
 ### PUR-064 · Pausa, fin de ronda y fin de Dominio
@@ -496,7 +496,7 @@ Objetivo: el juego completo envuelto en su interfaz.
 **Depende de:** PUR-060
 
 **Criterios de aceptación**
-- [ ] Opciones de [05 §5](05_HUD_Y_UI.md#5-accesibilidad-desde-m6); textos en `.csv` de traducción (ES base, EN segundo).
+- [ ] Opciones de [05 §5](05_HUD_Y_UI.md#5-accesibilidad-desde-m6); textos en `.csv` de traducción (ES base, EN segundo). (Sin empezar. La pantalla de opciones de PUR-063 ya existe y es donde irán; las cinco opciones de §5 siguen pendientes y 05 §5 dice qué le falta a cada una.)
 
 ---
 

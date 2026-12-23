@@ -16,7 +16,8 @@ const ROOM_GOAL_DEPTH_M := 40.0
 @export var portal_path: NodePath
 @export var player_path: NodePath
 ## PUR-054: ayuda invisible tras varias muertes seguidas del jugador sin una baja. Las
-## opciones del juego la apagan aquí; el valor inicial sale de `ai.mercy_assist_enabled`.
+## opciones del juego la apagan aquí (ajuste `mercy_assist` de UserSettings, que nace como
+## diga `ai.mercy_assist_enabled`), también a media partida.
 var mercy_assist_enabled: bool = true
 var navigation: DomainNavigation
 ## Dónde se pelea ahora: lo alimentan los hechos de combate de EventBus (ver `_on_damaged`).
@@ -39,12 +40,18 @@ var _player_deaths_without_kill: int = 0
 
 
 func _ready() -> void:
-	mercy_assist_enabled = Balance.get_b("ai.mercy_assist_enabled")
+	mercy_assist_enabled = UserSettings.flag(UserSettingsStore.MERCY_ASSIST)
+	UserSettings.changed.connect(_on_setting_changed)
 	EventBus.round_intro_started.connect(_on_intro)
 	EventBus.runner_destroyed.connect(_on_runner_destroyed)
 	EventBus.runner_damaged.connect(_on_damaged)
 	EventBus.secondary_fired.connect(_on_secondary_fired)
 	EventBus.fusion_tower_detonated.connect(_on_tower_detonated)
+
+
+func _on_setting_changed(key: StringName) -> void:
+	if key == UserSettingsStore.MERCY_ASSIST:
+		mercy_assist_enabled = UserSettings.flag(key)
 
 
 func _physics_process(delta: float) -> void:

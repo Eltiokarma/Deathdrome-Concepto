@@ -39,7 +39,7 @@ func test_menu_loads_with_options_and_initial_focus() -> void:
 	for button: Button in menu.buttons:
 		texts.append(button.text)
 	assert_eq(texts, ["Jugar · Dominio 1: Penal Altiplano", "Práctica de conducción",
-			"Práctica de armas", "Salir"])
+			"Práctica de armas", "Opciones", "Salir"])
 	assert_true(menu.play_button.has_focus(), "El foco inicial está en Jugar")
 	assert_true(menu.main.visible)
 	assert_false(menu.select.visible)

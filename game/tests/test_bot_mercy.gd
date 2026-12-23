@@ -81,7 +81,8 @@ func test_assist_does_nothing_without_a_human_player() -> void:
 
 
 func test_assist_respects_the_switch() -> void:
-	assert_eq(director.mercy_assist_enabled, Balance.get_b("ai.mercy_assist_enabled"))
+	assert_eq(director.mercy_assist_enabled,
+			UserSettings.flag(UserSettingsStore.MERCY_ASSIST))
 	director.mercy_assist_enabled = false
 	_player_dies(threshold)
 	assert_false(director.mercy_assist_active())
