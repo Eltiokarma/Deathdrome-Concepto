@@ -47,16 +47,16 @@ Las tres rondas y el resto de métricas, en [06 · Llegar armados](06_IA.md#lleg
 
 **Decisiones pendientes de Karma:**
 - **Armarse o pelear.** Los bots llegan con más armas de ataque y disparan un 10–30 % más de misiles y ondas que sin los arreglos, con las mismas bajas, pero pasan 3–6 puntos menos de su tiempo en COMBATIR: ese tiempo lo gastan yendo por armas. Si se prefiere más pelea, el alcance con un rival a la vista está en `ai.pickups.combat_topup_route_m` (25 m) y `combat_unarmed_route_m` (60 m).
-- **«Sin secundarias» sigue en 40 %** (se buscaba 30 %). Lo que queda es el viaje de cada vida: 16–18 s hasta la primera arma de una vida de unos 85 s. Tres palancas de diseño, ninguna medida: conservar secundarias al reaparecer (`respawn.keep_secondaries`), armas en el hub o reaparición de armas más corta (`inventory.weapon_pickup_respawn_s`, hoy 10 s).
+- **«Sin secundarias» sigue en 40 %** (se buscaba 30 %). Lo que queda es el viaje de cada vida: 16–17 s hasta la primera arma de una vida de unos 85 s. Tres palancas de diseño, ninguna medida: conservar secundarias al reaparecer (`respawn.keep_secondaries`), armas en el hub o reaparición de armas más corta (`inventory.weapon_pickup_respawn_s`, hoy 10 s).
 - **Pickups movidos, no el portal.** M8 y H2 de la sala 2 cambiaron de sitio; el portal 2→1 sigue donde estaba. `pickup_clear_m` es 17,5 m y el pickup más cercano a una boca queda a 17,7 m (M9).
 - Siguen abiertas del relevo anterior: `max_bots_per_room` 4 y `max_bots_per_target` 3; portales apagados durante la Purga; antigravedad 15 s activa y 20 s de enfriamiento; spawns del hub a 9,5 m del centro.
 
 **Pendiente técnico:**
 - Nadie ha jugado esto con mando ni lo ha oído con altavoces: solo pruebas, simulaciones y capturas.
 - Bots y portales: quedan 5 vueltas sin provecho en 24 rondas, todas por un cambio de pelea nada más cruzar. Perilla sin medir: `ai.heat.sticky_mult` (1,5), que toca como mucho a una de las cinco.
-- Bajas frente a `main` en la ronda 3: 16,4 → 15,2 con autor bot por ronda, a 1,7 veces el error típico (ocho rondas por celda). No es la vigilancia de bocas ni la reconsideración al salir del portal, que se midieron aparte; la ronda 1 sí volvió a su sitio al quitar la reconsideración. Queda por medir `main` con solo el cambio de sitio de M8 y H2.
+- Bajas frente a `main`: mover M8 y H2 baja por sí solo las bajas con autor bot un 11 % (10,6 · 13,5 · 16,4 → 9,4 · 12,2 · 14,5 por ronda; medido con `main` más solo ese cambio, cuatro semillas). Con los arreglos de los bots el árbol final queda un 4 % por debajo de `main` (10,5 · 13,0 · 15,2), a 1,7 veces el error típico. No son la causa ni la vigilancia de bocas ni la reconsideración al salir del portal, que se midieron aparte. No se ha buscado por qué pesa tanto el sitio de esos dos pickups, ni se ha medido la alternativa de dejarlos donde estaban y mover la boca del portal.
 - Los bots no pulsan a propósito las placas de antigravedad.
-- Choques entre Runners por bot y minuto, rondas 1 a 3: 2,7 · 2,2 · 2,2 en `main` y 2,0 · 2,1 · 3,3 ahora, con un error típico de 0,4–0,8. La subida de la ronda 1 que se anotó en el relevo anterior (3,4) salía de cuatro rondas; con ocho no se distingue un cambio.
+- Choques entre Runners por bot y minuto, rondas 1 a 3: 2,7 · 2,2 · 2,2 en `main` y 2,7 · 2,6 · 2,0 ahora, con un error típico de 0,2–0,6. La subida de la ronda 1 que se anotó en el relevo anterior (3,4) salía de cuatro rondas; con ocho no se distingue un cambio.
 
 ## 2026-12-22 · Claude: embudo en la ronda 3, bots que van a la pelea, portales de enlace y antigravedad
 
