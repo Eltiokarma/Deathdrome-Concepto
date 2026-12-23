@@ -136,7 +136,7 @@ func _demo_ram() -> void:
 		_prepare_player(RAM_SPOT, &"ram")
 		targets[0].reset_at(RAM_TARGET_SPOT)
 		_title.text = "5 · EMBESTIDA: FIJA EL BLANCO, EMBISTE Y EMPUJA"
-		_set_view(Vector3(0, 0, 0), 0.6)
+		_set_view(Vector3(0, 0, -6), 0.4)
 	if _time >= 17.0 and not preview_events.has("ram"):
 		runner.input_frame.secondary = runner.missile_lock.locked_target() != null
 
@@ -153,7 +153,7 @@ func _demo_whip() -> void:
 		targets[1].reset_at(WHIP_TARGET_SPOT)
 		_title.text = "6 · LÁTIGO IÓNICO: ATURDE %s S (NI GIRA NI ACELERA NI DISPARA)" % (
 				Balance.get_f("weapons.ion_whip.stun_s"))
-		_set_view(Vector3(-6, 0, 0), 0.45)
+		_set_view(Vector3(-6, 0, 0), 0.3)
 	if _time < 21.0:
 		return
 	runner.input_frame.secondary = not preview_events.has("ion_whip")
@@ -176,7 +176,7 @@ func _demo_drainer() -> void:
 		_title.text = "7 · DRENADOR: %s PI/S DURANTE %s S Y BARRERA VACÍA" % [
 				Balance.get_f("weapons.drainer.damage_per_s"),
 				Balance.get_f("weapons.drainer.duration_s")]
-		_set_view(Vector3(-12, 0, -1), 0.75)
+		_set_view(Vector3(-12, 0, -4), 0.55)
 	if _time >= 24.7 and not preview_events.has("drainer"):
 		runner.input_frame.secondary = true
 	if targets[2].status.drain_left > 0.0 and not preview_events.has("drain_barrier"):
