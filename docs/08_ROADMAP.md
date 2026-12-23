@@ -290,7 +290,7 @@ Pedido de Karma (2026-12-22): «botones de secciones antigravedad». Ficha en [d
 - [x] Dos secciones por sala, cada una con su placa: al pisarla, 15 s con la gravedad al 15 % dentro de la sección y 20 s de enfriamiento. (`entities/zones/antigrav_zone.gd`, `entities/zones/zone_button.gd`, `levels/domain_01/domain_antigrav.gd`; números en `antigrav`)
 - [x] Un salto desde la placa llega del suelo a los miradores de +6 m. (`test_antigrav.gd`, con el nivel real)
 - [x] Aviso en pantalla y sonido de encendido y apagado. (`EventBus.antigrav_started/ended`)
-- [ ] Los bots pisan las placas a propósito (hoy solo si les quedan de paso).
+- [x] Los bots pisan las placas a propósito: cuando la pelea a la que van cae en la sección y la placa les queda de camino. (`ai/bot_plates.gd`, números en `ai.antigrav`, `test_bot_plates.gd`; con las semillas 1 y 2, 1,3 placas a propósito por ronda donde antes ninguna. Sin demostrar que encenderla dé ventaja; no usan el supersalto para subir a los miradores.)
 - [ ] Probado por una persona con mando.
 
 ---
@@ -480,7 +480,7 @@ Objetivo: el juego completo envuelto en su interfaz.
 **Depende de:** PUR-063, PUR-035
 
 **Criterios de aceptación**
-- [ ] Resumen con desglose de puntos; contraseña al terminar un Dominio.
+- [ ] Resumen con desglose de puntos; contraseña al terminar un Dominio. (Parcial: pausa con «Reiniciar ronda», fin de ronda con resultado, bajas frente a cuota, desglose de puntos y tabla de los 8 Runners, y resumen del Dominio tras la ronda 3, en `round/match_flow.gd`, `ui/menus/match_results_screen.gd` y `ui/menus/pause_menu.gd`; `test_match_flow.gd`. Una ronda fallida se reintenta sin límite hasta que existan los créditos. Falta la contraseña, que va con PUR-065; sin probar con mando físico ni a 1920×1080.)
 
 ### PUR-065 · Guardado, contraseñas y créditos
 **Etiquetas:** `gameplay`  

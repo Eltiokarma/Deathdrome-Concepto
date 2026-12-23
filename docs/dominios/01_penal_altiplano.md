@@ -178,7 +178,7 @@ Las placas de 1-A y 2-A quedan a 29–31 m de la cara del mirador y la de 3-A, a
 - en el nivel, un Runner pisa la placa 2-A, salta y aterriza en el mirador de +6 m;
 - las ocho placas están sobre suelo libre, y ninguna caja contiene pickups, torres, rampas, rampas de salto, muros ni pilares, ni toca la franja de los portales de enlace.
 
-**Bots.** No buscan las placas a propósito (pendiente): las pisan al pasar. En 240 s de ronda 3 con siete bots pisaron una. Con las ocho secciones encendidas a la fuerza durante la misma ronda, los bots pasaron 15 s dentro, 1 s de ellos en el aire, y ninguno se quedó parado ni flotando. Una ronda de `--bots-sim=1` termina con normalidad (10 bajas, 3 de 7 bots escapan).
+**Bots.** Desde el 2026-12-23 pisan una placa a propósito cuando la pelea a la que van cae en esa sección y la placa les queda de camino (criterio y medidas en [06 · Placas de antigravedad](../06_IA.md#placas-de-antigravedad-2026-12-23)): 1,3 placas a propósito por ronda donde antes no había ninguna, además de las que pisan al pasar. No usan el supersalto para subir a los miradores: la malla de navegación no tiene enlaces de salto. Y no está demostrado que encender la sección le dé ventaja al bot que la enciende. Antes de este cambio, en 240 s de ronda 3 con siete bots pisaron una. Con las ocho secciones encendidas a la fuerza durante la misma ronda, los bots pasaron 15 s dentro, 1 s de ellos en el aire, y ninguno se quedó parado ni flotando. Una ronda de `--bots-sim=1` termina con normalidad (10 bajas, 3 de 7 bots escapan).
 
 **Con los portales de enlace:** doce rondas de `--bots-sim` con las dos cosas juntas, sin errores (tabla en [06 · Armas y peleas](../06_IA.md#armas-y-peleas-2026-12-22)).
 

@@ -1,5 +1,48 @@
 # Relevo de trabajo — Codex / Claude
 
+## 2026-12-23 · Claude (segunda tanda): pausa y fin de ronda, bots que pisan las placas y torres en el plano
+
+**Rama:** `claude/great-newton-8awe68`, sobre `main` (`35b1cf4`). Sin PR abierto: a la pregunta de si abría uno, Karma eligió «Seguir mejorando». Cuatro frentes en paralelo (subagentes, cada uno en su worktree desde `d441749`), integrados por cherry-pick según terminan.
+
+**Estado de los cuatro frentes:**
+- Integrados: pausa, fin de ronda y fin de Dominio; bots y placas de antigravedad.
+- En curso al escribir esto: armas del hito M4 (Embestida, Látigo iónico y Drenador) y medida de las palancas de armado (`respawn.keep_secondaries`, `inventory.weapon_pickup_respawn_s`, armas en el hub).
+
+**Pedido de Karma:** «Seguir mejorando», sin alcance. Los cuatro frentes los elegí yo del roadmap y de los pendientes de la entrada anterior.
+
+**Qué hay ahora:**
+- **Pausa, fin de ronda y fin de Dominio (PUR-064).** `round/match_flow.gd` (nuevo) recibe las órdenes de los menús (`restart_round`, `advance`, `quit_to_menu`) y pide cada ronda al nivel con `round_requested`; la UI no toca la ronda. `ui/menus/match_results_screen.gd` (nuevo) dibuja el fin de ronda y el resumen del Dominio. La pausa gana «Reiniciar ronda».
+  - Las pantallas solo salen en partidas lanzadas desde el menú. `--round=N`, F7/F8, las vistas de revisión y `--bots-sim` siguen como estaban.
+  - Una ronda fallida ofrece «Reintentar ronda», no la siguiente (GDD §3.2). Sin créditos todavía, los reintentos no tienen límite.
+  - Solo las rondas superadas suman al total del Dominio.
+  - `RoundManager.DOMAINS` y `RoundManager.ROUNDS_PER_DOMAIN` sustituyen al 8 y al 3 que estaban como literales.
+- **Bots y antigravedad (PUR-038).** `ai/bot_plates.gd` (nuevo) y `BotBrain._seek_plate`: un bot se desvía a una placa si la pelea a la que va cae en esa sección, la placa está lista, nadie más va a por ella y le queda de camino. Números en `ai.antigrav`. `--bots-sim` cuenta `metrics.plates_on_purpose` y `metrics.plates_passing`. Criterio completo en [06](06_IA.md#placas-de-antigravedad-2026-12-23).
+- **Plano.** `tools/domain_plan.gd` dibuja las 18 torres de fusión con un aro del radio real de la explosión (8 m), y la leyenda explica el color de pasarelas, miradores y muros.
+
+**Placas, antes y después** (lo midió el subagente en su árbol: `--bots-sim=3`, tres rondas por semilla; «antes» lleva el contador de placas pero no el desvío):
+
+| | Placas a propósito | Placas de paso | Bajas por ronda | Bots con cuota por ronda |
+|---|---|---|---|---|
+| Semillas 1 y 2, antes | 0 | 3,2 | 12,7 | 2,5 |
+| Semillas 1 y 2, después | 1,3 | 2,3 | 12,8 | 2,8 |
+| Semillas 3 y 4, antes (`n_s3`, `n_s4`) | — | — | 13,7 | 2,7 |
+| Semillas 3 y 4, después | 1,2 | 2,0 | 12,2 | 2,8 |
+
+Son seis rondas por celda. La bajada de bajas con las semillas 3 y 4 (82 → 73) puede ser ruido o no; con las semillas 1 y 2 no hay (76 → 77).
+
+**Medido y descartado (no está en el código):** dentro de una sección encendida, saltar siempre en vez de tirar la agresividad del perfil. Con las semillas 1 y 2 dio 12,0 bajas y 1,8 bots con cuota por ronda.
+
+**Verificado:** `scripts/check_project.py` sobre la rama con los dos frentes integrados → 49 scripts, 422 pruebas, 9 797 aserciones, paquete aislado arranca (la entrada anterior daba 47 y 402). `scripts/check_gdscript.py` y `scripts/validate_data.py` limpios. Una simulación del árbol integrado (semilla 1, tres rondas) da las líneas `SIM` y `LINK` idénticas a las del árbol del subagente de las placas, con 0 errores: el frente de pausa no altera la simulación. Por mutación: sin dibujar las torres falla la prueba nueva del plano; sin el desvío en `BotBrain` falla la del cerebro en `test_bot_plates`. Las de `test_match_flow` dependen de las clases nuevas.
+
+**Pendiente o sin verificar:**
+- Medir todo junto con cuatro semillas y seis rondas, cuando entren los dos frentes que faltan.
+- Contraseña al terminar el Dominio (va con PUR-065) y pantalla de opciones en la pausa.
+- Si el jugador escapa pronto, ve la vista aérea hasta que la ronda se cierra para los bots. No hay avance rápido.
+- Detrás de las pantallas nuevas se ve, atenuado, el HUD de depuración del greybox.
+- Mando físico, 1920×1080 y una partida completa jugada a mano: sin probar. Las pruebas cierran las rondas por atajo.
+- Que encender una sección dé ventaja al bot que la enciende: sin demostrar. Los números de `ai.antigrav` son la primera elección razonable, sin barrido.
+- Los bots no usan el supersalto para subir a los miradores: la malla de navegación no tiene enlaces de salto.
+
 ## 2026-12-23 · Claude: bots que no sueltan el arma, portal 2→1 despejado, vueltas por portal y un frenazo del motor
 
 **Rama:** `claude/great-newton-8awe68`, sobre `main` (`35b1cf4`, PR #17 ya fusionado). Sin PR abierto: Karma no lo ha pedido. Tres frentes en paralelo (armado de los bots, mapa, portales), cada uno en su worktree, integrados por cherry-pick. Después se midió todo junto con cuatro semillas y se quitó lo que no aportaba.
