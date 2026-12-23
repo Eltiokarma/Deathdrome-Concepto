@@ -138,6 +138,7 @@ var director: BotDirector
 var bot_debug: BotDebugOverlay
 var flow: MatchFlow
 var results: MatchResultsScreen
+var fast_forward: RoundFastForward
 var _route: Array = []
 var _route_name: String = ""
 var _waypoint: int = 0
@@ -256,6 +257,7 @@ func _start_from_match_setup() -> void:
 		return
 	runner.setup(MatchSetup.runner_id)
 	flow.begin_match(runner)
+	fast_forward.watch(runner)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	add_bots(MatchSetup.bot_count)
@@ -338,6 +340,12 @@ func _setup_match_flow() -> void:
 	add_child(results)
 	results.flow = flow
 	($PauseMenu as PauseMenu).flow = flow
+	fast_forward = RoundFastForward.new()
+	fast_forward.name = "RoundFastForward"
+	fast_forward.manager_path = flow.manager_path
+	fast_forward.progress_path = flow.progress_path
+	fast_forward.resolution_path = flow.resolution_path
+	add_child(fast_forward)
 
 
 ## Medición sin jugador: siete bots juegan `rounds` rondas; el Runner del jugador queda

@@ -18,6 +18,7 @@
   - Una ronda fallida ofrece «Reintentar ronda», no la siguiente (GDD §3.2). Sin créditos todavía, los reintentos no tienen límite.
   - Solo las rondas superadas suman al total del Dominio.
   - `RoundManager.DOMAINS` y `RoundManager.ROUNDS_PER_DOMAIN` sustituyen al 8 y al 3 que estaban como literales.
+- **Espera acelerada.** Cuando el jugador ya no puede hacer nada en la ronda (escapó, se quedó sin vidas o lo alcanzó la Purga), la ronda sigue para los bots y antes había que mirarla entera a velocidad normal. Ahora corre a ×4 (`round.spectate_time_scale`) con un aviso abajo, y Espacio alterna con la velocidad normal. `round/round_fast_forward.gd` (nuevo) sube `Engine.time_scale` y, en la misma proporción, los pasos de física por segundo: cada paso sigue simulando 1/60 s, así que la ronda acelerada se juega igual que la normal. Solo en partidas lanzadas desde el menú; vuelve a ×1 al cerrarse la ronda y al salir del nivel.
 - **Bots y antigravedad (PUR-038).** `ai/bot_plates.gd` (nuevo) y `BotBrain._seek_plate`: un bot se desvía a una placa si la pelea a la que va cae en esa sección, la placa está lista, nadie más va a por ella y le queda de camino. Números en `ai.antigrav`. `--bots-sim` cuenta `metrics.plates_on_purpose` y `metrics.plates_passing`. Criterio completo en [06](06_IA.md#placas-de-antigravedad-2026-12-23).
 - **Embestida, látigo iónico y drenador (PUR-045, 046 y 047).** Las tres se recogen, se disparan con la secundaria, puntúan y cuentan para la cuota. Reglas en [02](02_COMBATE_Y_BALANCE.md), con los números de diseño sin tocar.
   - `components/runner_status.gd` (nuevo, nodo `RunnerStatus` del Runner) lleva los estados pasajeros: impulso de embestida, lentitud por fallarla, aturdimiento con su inmunidad, drenaje y bloqueo de barrera.
@@ -57,7 +58,8 @@ El láser hace el 39 %. Las tres rondas dieron 8, 15 y 15 bajas, con 3, 3 y 2 bo
 **Verificado:** `scripts/check_project.py` sobre la rama con los tres frentes integrados → 52 scripts, 447 pruebas, 9 988 aserciones, paquete aislado arranca (la entrada anterior daba 47 y 402). `scripts/check_gdscript.py` y `scripts/validate_data.py` limpios.
 - El frente de pausa no altera la simulación: con pausa y placas integradas (semilla 1, tres rondas), las líneas `SIM` y `LINK` son idénticas a las del árbol del subagente de las placas, con 0 errores.
 - El refactor de `BotArsenal` tampoco: con el lado de duelo estable en los dos árboles, antes y después dan las líneas `SIM` y `LINK` idénticas (semilla 1, tres rondas).
-- Por mutación: sin dibujar las torres falla la prueba nueva del plano; sin el desvío en `BotBrain` falla la del cerebro en `test_bot_plates`; sin el reparto del director o sin usar el lado en el duelo falla `test_duel_side_comes_from_bot_order_and_opens_the_close_fight`; sin actualizar las marcas en `tick`, sin quitarlas en `reset` o sin girar las chispas falla `test_status_mark`. Las de `test_match_flow` dependen de las clases nuevas. Las mutaciones de `test_ram`, `test_ion_whip` y `test_drainer` las hizo el subagente de armas; no las repetí.
+- Por mutación: sin dibujar las torres falla la prueba nueva del plano; sin el desvío en `BotBrain` falla la del cerebro en `test_bot_plates`; sin el reparto del director o sin usar el lado en el duelo falla `test_duel_side_comes_from_bot_order_and_opens_the_close_fight`; sin actualizar las marcas en `tick`, sin quitarlas en `reset` o sin girar las chispas falla `test_status_mark`; `test_round_fast_forward` falla con seis roturas distintas (no acelerar, no subir los pasos de física, no volver a ×1 al salir, ignorar la Purga, no rearmarse por ronda, alternar con el jugador en juego). Las de `test_match_flow` dependen de las clases nuevas. Las mutaciones de `test_ram`, `test_ion_whip` y `test_drainer` las hizo el subagente de armas; no las repetí.
+- Espera acelerada en una partida real (no en prueba): tras escapar, el reloj de la ronda bajó 3,93 s en 60 fotogramas a 60 fps fijos, con `time_scale` 4 y 240 pasos de física; Espacio la devolvió a ×1 y 60. Miré las dos capturas: el aviso se lee abajo, centrado.
 - Miré fotogramas del video del campo de armas: la cuña de la embestida, el arco del látigo, las chispas del aturdido y el aro del drenado se ven. El aro es fino (8 cm) y de lejos queda como una línea.
 
 **Pendiente o sin verificar:**
@@ -66,7 +68,8 @@ El láser hace el 39 %. Las tres rondas dieron 8, 15 y 15 bajas, con 3, 3 y 2 bo
 - El drenador de los bots acierta poco (0,13–0,47 Runners por disparo).
 - Los bots no usan las tácticas `ram` y `whip_combo` de los perfiles 4 y 5; en el Dominio 1 solo hay perfiles 1 y 2.
 - Contraseña al terminar el Dominio (va con PUR-065) y pantalla de opciones en la pausa.
-- Si el jugador escapa pronto, ve la vista aérea hasta que la ronda se cierra para los bots. No hay avance rápido.
+- La espera acelerada no toca el sonido: a ×4 los efectos suenan a su tono pero cuatro veces más seguidos. Sin oír.
+- A ×4 la física da 240 pasos por segundo. En una máquina que no llegue, el motor se queda en lo que pueda (tope de 8 pasos por fotograma) y la ronda corre algo menos que ×4; sin medir en un equipo real.
 - Detrás de las pantallas nuevas se ve, atenuado, el HUD de depuración del greybox.
 - Mando físico, 1920×1080 y una partida completa jugada a mano: sin probar. Las pruebas cierran las rondas por atajo.
 - Que encender una sección dé ventaja al bot que la enciende: sin demostrar. Los números de `ai.antigrav` son la primera elección razonable, sin barrido.
