@@ -13,8 +13,8 @@ enum Outcome { ESCAPED, ELIMINATED, PURGED }
 enum Next { NEXT_ROUND, DOMAIN_SUMMARY, RETRY }
 
 const MENU_SCENE := "res://ui/menus/main_menu.tscn"
-## Rondas por Dominio (GDD §3.2); RoundManager no admite un índice mayor.
-const ROUNDS_PER_DOMAIN: int = 3
+## Rondas por Dominio: las que admite RoundManager.
+const ROUNDS_PER_DOMAIN: int = RoundManager.ROUNDS_PER_DOMAIN
 ## Motivo con que el nivel corta una ronda para empezar otra: no es un final de ronda.
 const RESTART_REASON := "sandbox_restart"
 

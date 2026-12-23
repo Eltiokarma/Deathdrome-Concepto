@@ -4,6 +4,10 @@ extends Node
 
 enum State { LOADING, INTRO, COUNTDOWN, PLAYING, PURGE, RESULTS }
 
+## Dominios de la campaña y rondas de cada uno (GDD §3.2).
+const DOMAINS: int = 8
+const ROUNDS_PER_DOMAIN: int = 3
+
 var state: State = State.LOADING
 var domain_id: int = 1
 var round_index: int = 1
@@ -22,9 +26,9 @@ func quota_for(domain: int, index: int) -> int:
 
 
 func begin(domain: int, index: int) -> bool:
-	if state not in [State.LOADING, State.RESULTS] or domain < 1 or domain > 8:
+	if state not in [State.LOADING, State.RESULTS] or domain < 1 or domain > DOMAINS:
 		return false
-	if index < 1 or index > 3:
+	if index < 1 or index > ROUNDS_PER_DOMAIN:
 		return false
 	domain_id = domain
 	round_index = index
