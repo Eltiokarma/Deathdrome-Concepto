@@ -43,7 +43,7 @@ const PICKUP_TEXT := {
 	&"shockwave": "ONDA DE CHOQUE RECOGIDA",
 	&"ram": "EMBESTIDA RECOGIDA",
 	&"drainer": "DRENADOR RECOGIDO",
-	&"ion_whip": "LÁTIGO DE IONES RECOGIDO",
+	&"ion_whip": "LÁTIGO IÓNICO RECOGIDO",
 	&"health_orb": "SALUD RECOGIDA",
 	&"life_credit": "CRÉDITO DE VIDA RECOGIDO",
 	&"key": "LLAVE RECOGIDA",

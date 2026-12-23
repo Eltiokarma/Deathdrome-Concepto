@@ -147,7 +147,7 @@ func test_feed_writes_kills_in_spanish() -> void:
 	EventBus.runner_destroyed.emit(chikchi, player, &"shockwave")
 	assert_eq(feed.lines()[1], "Chikchi → Kuntur · láser")
 	assert_eq(feed.lines()[2], "Puma → Chikchi · onda de choque")
-	assert_eq(KillFeed.weapon_name(&"ion_whip"), "látigo de iones")
+	assert_eq(KillFeed.weapon_name(&"ion_whip"), "látigo iónico")
 	assert_eq(KillFeed.weapon_name(&"plasma_lance"), "plasma lance", "arma sin traducir")
 
 

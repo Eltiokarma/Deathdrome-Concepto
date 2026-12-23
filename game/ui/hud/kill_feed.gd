@@ -21,7 +21,7 @@ const WEAPON_NAMES := {
 	&"barrier": "barrera",
 	&"ram": "embestida",
 	&"drainer": "drenador",
-	&"ion_whip": "látigo de iones",
+	&"ion_whip": "látigo iónico",
 	&"shield": "escudo",
 	&"repair_kit": "reparación",
 	&"decoy": "señuelo",

@@ -142,8 +142,8 @@ func test_reserves_hud_and_sound_know_the_whip() -> void:
 	assert_has(seen, &"ion_whip", "Alguna reserva da el látigo")
 	assert_has(seen, &"missile")
 	assert_has(seen, &"shockwave")
-	assert_eq(KillFeed.weapon_name(&"ion_whip"), "látigo de iones")
-	assert_eq(CenterMessages.PICKUP_TEXT[&"ion_whip"], "LÁTIGO DE IONES RECOGIDO")
+	assert_eq(KillFeed.weapon_name(&"ion_whip"), "látigo iónico")
+	assert_eq(CenterMessages.PICKUP_TEXT[&"ion_whip"], "LÁTIGO IÓNICO RECOGIDO")
 	assert_has(Pickup.COLORS, &"ion_whip")
 	assert_not_null(SfxSynth.stream(SfxSynth.ION_WHIP))
 
