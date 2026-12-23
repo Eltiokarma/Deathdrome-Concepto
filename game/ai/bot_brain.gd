@@ -387,7 +387,10 @@ func _hub_state() -> int:
 	return State.LEAVE_HUB
 
 
-## Purga, cuota, esquiva y retirada mandan sobre el resto (−1: ninguna aplica).
+## Purga, cuota, esquiva y retirada mandan sobre el resto (−1: ninguna aplica). La retirada
+## dura un orbe: camino de él sigue aunque se cure hasta `retreat_until_frac`; al recogerlo, o
+## si se lo quitan, vuelve a mandar `retreat_below_frac`. Encadenar orbes hasta
+## `retreat_until_frac` lo tenía el doble de tiempo fuera de la pelea, cruzando salas.
 func _priority_state() -> int:
 	if director.manager.state == RoundManager.State.PURGE:
 		return State.FLEE_PURGE
@@ -399,9 +402,11 @@ func _priority_state() -> int:
 	if state != State.DODGE and missile != null and _should_dodge(missile):
 		return State.DODGE
 	var integrity: float = _runner.health.current / _runner.stats.max_integrity
-	var limit: String = "retreat_until_frac" if state == State.RETREAT else "retreat_below_frac"
+	var chasing: bool = state == State.RETREAT and _valid_pickup() and (
+			_pickup.kind == &"health_orb")
+	var limit: String = "retreat_until_frac" if chasing else "retreat_below_frac"
 	var hurt: bool = integrity < Balance.get_f("ai.states." + limit) or (
-			state == State.RETREAT and integrity <= Balance.get_f("ai.states." + limit))
+			chasing and integrity <= Balance.get_f("ai.states." + limit))
 	if hurt and _seek_pickup(&"health_orb"):
 		return State.RETREAT
 	return -1
@@ -510,18 +515,28 @@ func _should_dodge(missile: Node3D) -> bool:
 
 
 ## Reserva el pickup más conveniente por ruta (BotScout.pick) y lo conserva mientras siga
-## siendo suyo: otro bot que llegue antes se lo quita. Reelige cada `ai.pickups.rethink_s`.
+## siendo suyo: otro bot que llegue antes se lo quita. Reelige cada `ai.pickups.rethink_s`,
+## o en el acto si pierde el que perseguía.
 func _seek_pickup(kind: StringName, limit: float = INF) -> bool:
 	var held: bool = _valid_pickup() and _pickup.kind == kind and director.scout.holds(
 			_runner, _pickup)
 	# Salvo en retirada (sin límite), un rival a la vista más cerca que el pickup manda.
 	var rival_m: float = _rival_margin_m() if kind == &"weapon" or is_finite(limit) else INF
-	if float(_pickup_wait.get(kind, 0.0)) > 0.0:
+	# Si ya no está (lo recogió él u otro bot) o le quitaron la reserva, elige ya: esperar el
+	# plazo lo dejaba hasta un segundo yendo a otra parte antes de volver por el siguiente.
+	var lost: bool = is_instance_valid(_pickup) and _pickup.kind == kind and not held
+	if float(_pickup_wait.get(kind, 0.0)) > 0.0 and not lost:
 		return held and _runner.global_position.distance_to(_pickup.global_position) < rival_m
 	_pickup_wait[kind] = Balance.get_f("ai.pickups.rethink_s")
 	var previous: Pickup = _pickup
 	_pickup = _pick_weapon(rival_m) if kind == &"weapon" else director.scout.pick(_runner, kind,
 			minf(limit, rival_m))
+	# No había de este tipo (un orbe para un bot tocado): sigue con el arma que perseguía.
+	# Sin esto la soltaba en cada elección de orbe y pasaba a CAZAR hasta volver a elegir arma.
+	if _pickup == null and is_instance_valid(previous) and previous.kind != kind and (
+			director.scout.restore(_runner, previous)):
+		_pickup = previous
+		return false
 	if _pickup != previous:
 		_pickup_stall = 0.0
 		_pickup_closest = INF

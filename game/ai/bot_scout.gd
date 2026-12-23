@@ -11,6 +11,8 @@ var _director: BotDirector
 var _claims: Dictionary = {}
 ## instance_id del bot -> {instance_id del pickup: segundo hasta el que lo deja por imposible}.
 var _given_up: Dictionary = {}
+## instance_id del bot -> {pickup, reach} de la última reserva que soltó (ver restore).
+var _released: Dictionary = {}
 var _clock: float = 0.0
 
 
@@ -26,6 +28,7 @@ func tick(delta: float) -> void:
 func clear() -> void:
 	_claims.clear()
 	_given_up.clear()
+	_released.clear()
 
 
 ## Metros de ruta entre dos puntos; INF si no hay camino. Un portal de enlace encendido
@@ -96,7 +99,21 @@ func holds(bot: Runner, pickup: Pickup) -> bool:
 func release(bot: Runner) -> void:
 	for key: int in _claims.keys():
 		if _claims[key].bot == bot.get_instance_id():
+			_released[bot.get_instance_id()] = {"pickup": key, "reach": _claims[key].reach}
 			_claims.erase(key)
+
+
+## Devuelve a `bot` la reserva de `pickup` que su última elección soltó, si nadie la tomó
+## entre tanto. Para cuando buscó otra cosa (un orbe de salud) y no la había: no pierde el
+## arma que perseguía.
+func restore(bot: Runner, pickup: Pickup) -> bool:
+	var last: Dictionary = _released.get(bot.get_instance_id(), {})
+	if not is_instance_valid(pickup) or not pickup.available or last.is_empty():
+		return false
+	if last.pickup != pickup.get_instance_id() or _claims.has(last.pickup):
+		return false
+	_claims[last.pickup] = {"bot": bot.get_instance_id(), "reach": last.reach}
+	return true
 
 
 ## El bot lleva demasiado persiguiendo este pickup (no lo alcanza): lo deja y no vuelve a
