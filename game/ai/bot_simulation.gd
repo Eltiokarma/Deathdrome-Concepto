@@ -63,9 +63,9 @@ func setup(sandbox: Node, total: int) -> void:
 	EventBus.pickup_collected.connect(func(runner: Runner, id: StringName) -> void:
 		if not _current.is_empty() and _is_bot(runner):
 			_metrics.add_pickup(runner.name, String(id)))
-	EventBus.antigrav_started.connect(func(_zone: Node3D, runner: Runner, _s: float) -> void:
+	EventBus.antigrav_started.connect(func(zone: Node3D, runner: Runner, _s: float) -> void:
 		if not _current.is_empty() and _is_bot(runner):
-			_metrics.add_plate(false))
+			_metrics.add_plate(_sandbox.director.plates.is_seeking(runner, zone)))
 	EventBus.defense_used.connect(func(_runner: Runner, id: StringName) -> void:
 		if not _current.is_empty():
 			_current.defenses[id] = int(_current.defenses.get(id, 0)) + 1)

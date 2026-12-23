@@ -249,6 +249,7 @@
     "states": { "retreat_below_frac": 0.30, "retreat_until_frac": 0.60, "hunt_timeout_s": 8, "dodge_jump_s": 0.4, "max_bots_per_room": 4, "max_bots_per_target": 3, "combat_grace_s": 0.75 },
     "heat": { "half_life_s": 5, "merge_radius_m": 40, "min_heat": 4, "per_damage": 1.0, "shot": 8, "kill": 20, "explosion": 15, "distance_bias_m": 40, "arrive_m": 20, "retarget_s": 1.0, "sticky_mult": 1.5 },
     "pickups": { "unarmed_route_m": 120, "topup_route_m": 60, "combat_unarmed_route_m": 60, "combat_unarmed_rival_mult": 2.0, "combat_topup_route_m": 25, "detour_extra_m": 60, "health_below_frac": 0.6, "health_route_m": 50, "rethink_s": 1.0, "give_up_s": 5, "give_up_ban_s": 20 },
+    "antigrav": { "route_m": 40, "combat_route_m": 20, "extra_m": 15, "fight_margin_m": 12, "give_up_s": 5, "retry_s": 20 },
     "difficulty": {
       "1": { "reaction_s": 0.60, "aim_error_deg": 18, "dodge_chance": 0.20, "aggression": 0.3, "tactics": ["barrier", "air_attack"] },
       "2": { "reaction_s": 0.45, "aim_error_deg": 12, "dodge_chance": 0.35, "aggression": 0.4, "tactics": ["flank", "barrier", "air_attack"] },

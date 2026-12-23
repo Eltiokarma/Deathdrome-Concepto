@@ -327,6 +327,7 @@ func _on_new_life() -> void:
 	_reacted_to = 0
 	director.set_target(_runner, null)
 	_drop_pickup()
+	director.plates.release(_runner)
 	_focus = Vector3.INF
 	_focus_left = 0.0
 	_set_state(State.LEAVE_HUB, true)
@@ -424,7 +425,28 @@ func _detour_state() -> int:
 	if not _runner.inventory.is_full() and _seek_pickup(&"weapon"):
 		return State.SEEK_WEAPONS
 	_drop_pickup()
-	return -1
+	return State.SEEK_WEAPONS if _seek_plate() else -1
+
+
+## Placa de antigravedad que le queda de camino a la pelea a la que va (criterio en
+## BotPlates): se desvía a pisarla y pone `goal` en ella. Después de salud y armas, y nunca
+## por delante de la Purga, la cuota, la esquiva o la retirada (_priority_state). Con un
+## rival a la vista, solo si la placa está más cerca que él y a `combat_route_m` de ruta.
+func _seek_plate() -> bool:
+	if not has_tactic("air_attack"):
+		return false
+	var plate: ZoneButton = director.plates.held(_runner)
+	if float(_pickup_wait.get(&"plate", 0.0)) <= 0.0:
+		_pickup_wait[&"plate"] = Balance.get_f("ai.pickups.rethink_s")
+		var chasing: bool = is_instance_valid(target) and perception.remembers(target)
+		var toward: Vector3 = perception.last_known(target) if chasing else _fight_spot()
+		var rival_m: float = _rival_margin_m()
+		var reach: String = "combat_route_m" if is_finite(rival_m) else "route_m"
+		plate = director.plates.pick(_runner, toward,
+				minf(rival_m, Balance.get_f("ai.antigrav." + reach)))
+	if plate != null:
+		goal = plate.global_position
+	return plate != null
 
 
 ## COMBATIR se mantiene un momento tras perder la vista (otro Runner que cruza tapa el rayo):

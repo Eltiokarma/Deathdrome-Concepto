@@ -23,6 +23,8 @@ var navigation: DomainNavigation
 var heat := CombatHeat.new()
 ## Elección de pickups y de pelea por longitud de ruta.
 var scout := BotScout.new(self)
+## Placas de antigravedad que a un bot le conviene pisar.
+var plates := BotPlates.new(self)
 var bots: Array[Runner] = []
 var _rooms: Dictionary = {}
 var _targets: Dictionary = {}
@@ -48,6 +50,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	heat.tick(delta)
 	scout.tick(delta)
+	plates.tick(delta)
 
 
 ## Añade `count` bots (máx. 7 en total) con Runners y dificultades variadas; hornea la navegación.
@@ -269,6 +272,7 @@ func _on_intro(_domain: int, _round: int, _quota: int) -> void:
 	_targets.clear()
 	heat.clear()
 	scout.clear()
+	plates.clear()
 
 
 ## Ruido de combate: daño entre Runners (en el sitio de la víctima), secundarias (donde se
