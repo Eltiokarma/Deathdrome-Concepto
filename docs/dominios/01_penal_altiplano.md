@@ -190,11 +190,13 @@ Vista de revisión: `--antigrav-preview` (sección 2-A: placa, supersalto y ater
 
 «Interconectar más cada área, con portales»: las salas solo se comunicaban por el hub, así que ir del fondo de una sala al fondo de la vecina eran más de 500 m y el fondo era un callejón sin salida. Ahora cada sala tiene al fondo dos **portales de enlace** (`LinkPortal`, distinto del portal de ascenso del podio) que la unen con sus dos vecinas en anillo: 1↔2, 2↔3, 3↔4 y 4↔1.
 
-![Plano de enlaces: portales en anillo, secciones antigravedad, armas y orbes de salud](img/01_penal_altiplano_enlaces.svg)
+![Plano de enlaces: portales en anillo, secciones antigravedad, armas, orbes de salud y torres de fusión](img/01_penal_altiplano_enlaces.svg)
 
-El plano se dibuja con los datos del nivel (portales, secciones antigravedad, pickups y salas que abre cada ronda): `godot --headless --path game --scene res://tools/domain_plan.tscn` lo regenera y `test_domain_plan.gd` falla si el archivo queda desfasado.
+El plano se dibuja con los datos del nivel (portales, secciones antigravedad, pickups, torres y salas que abre cada ronda): `godot --headless --path game --scene res://tools/domain_plan.tscn` lo regenera y `test_domain_plan.gd` falla si el archivo queda desfasado.
 
-Desde el 2026-12-22 dibuja también los **50 pickups** en su posición real, para juzgar sin jugar si hay armas junto a las entradas y los portales: triángulo ámbar con la punta arriba para las armas de ataque (33: misil u onda de choque), con la punta abajo para las defensas (9) y cruz verde para los orbes de salud (8). Ninguna otra marca del plano es un triángulo o una cruz. Las torres (T) son peligros del escenario, no pickups, y no se dibujan. La leyenda cuenta cada tipo con los datos del nivel.
+Desde el 2026-12-22 dibuja también los **50 pickups** en su posición real, para juzgar sin jugar si hay armas junto a las entradas y los portales: triángulo ámbar con la punta arriba para las armas de ataque (33: misil u onda de choque), con la punta abajo para las defensas (9) y cruz verde para los orbes de salud (8). Ninguna otra marca del plano es un triángulo o una cruz. La leyenda cuenta cada tipo con los datos del nivel.
+
+Desde el 2026-12-23 dibuja las **18 torres de fusión**: un punto rojo anaranjado en su sitio y un aro con el radio real de la explosión (8 m), para ver de un vistazo qué pasillos y pickups quedan dentro. La leyenda gana una tercera fila con la torre y con el color de las estructuras (pasarelas y puentes a +3 m, miradores a +6 m, muros y bloques).
 
 **Dónde están** (`PenalAltiplanoGreybox.LINK_PORTALS`, coordenadas locales u, d). El del lado u > 0 lleva a la sala siguiente y el del lado u < 0 a la anterior; los dos miran hacia el eje de la sala, de espaldas al muro lateral.
 

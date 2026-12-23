@@ -132,7 +132,8 @@ func test_every_antigrav_section_draws_its_box_and_button_inside_its_room() -> v
 
 
 ## Cada arma, defensa y orbe de salud de las reservas tiene su marca, del tipo que le toca,
-## dentro de su sala y en la posición del nivel. Las torres (T) no son pickups: sin marca.
+## dentro de su sala y en la posición del nivel. Las torres (T) no son pickups: llevan la
+## suya (prueba siguiente).
 func test_every_pickup_draws_its_mark_where_the_level_has_it() -> void:
 	var rooms: Array[Rect2] = _rects('class="room"')
 	var expected: Dictionary = {&"attack": 0, &"defense": 0, &"health": 0}
@@ -161,6 +162,35 @@ func test_every_pickup_draws_its_mark_where_the_level_has_it() -> void:
 	assert_eq(_svg.count('class="pickup-'), total, "Una marca por pickup, ni una más")
 
 
+## Cada torre de fusión de las reservas tiene su aro en la posición del nivel, dentro de su
+## sala y con el radio de la explosión a escala; su punto no pisa el rombo de un portal.
+func test_every_tower_draws_its_blast_ring_where_the_level_has_it() -> void:
+	var rooms: Array[Rect2] = _rects('class="room"')
+	var radius: float = Balance.get_f("hazards.fusion_tower.radius_m") * PLAN.PX_PER_M
+	assert_almost_eq(PLAN.tower_ring_px(), radius, 0.001)
+	var towers: int = 0
+	for gate: int in PenalAltiplanoGreybox.GATES:
+		var reserves: Dictionary = PenalAltiplanoGreybox.room_layout(gate).reserves
+		var portals: Dictionary = PenalAltiplanoGreybox.LINK_PORTALS.get(gate, {})
+		for id: String in reserves:
+			if not PLAN.is_tower(id):
+				continue
+			towers += 1
+			var spot: Vector3 = reserves[id]
+			var mark: Vector2 = _page(_greybox.room_point(spot.x, spot.z, gate))
+			assert_true(rooms[gate - 1].has_point(mark), "%d-%s dentro de su sala" % [gate, id])
+			var ring: String = '<circle cx="%.1f" cy="%.1f" r="%.1f" fill="%s"' % [
+					mark.x, mark.y, radius, PLAN.TOWER_COLOR]
+			assert_gt(_svg.find(ring), -1, "Aro de %d-%s donde está en el nivel" % [gate, id])
+			for side: String in portals:
+				var local: Vector2 = portals[side]
+				var portal: Vector2 = _page(_greybox.room_point(local.x, local.y, gate))
+				assert_gt(mark.distance_to(portal), PLAN.PORTAL_MARK + PLAN.TOWER_DOT,
+						"%d-%s no pisa el portal %s" % [gate, id, side])
+	assert_gt(towers, 0, "El nivel tiene torres")
+	assert_eq(_svg.count('class="tower"'), towers, "Un aro por torre, ni uno más")
+
+
 ## El orbe de salud usa el verde del juego, las armas un ámbar: ninguno es el color de un
 ## enlace ni el de las secciones, y la forma (triángulo, cruz) tampoco se repite.
 func test_pickup_marks_do_not_borrow_the_look_of_links_or_sections() -> void:
@@ -170,6 +200,8 @@ func test_pickup_marks_do_not_borrow_the_look_of_links_or_sections() -> void:
 	assert_does_not_have(taken, PLAN.WEAPON_COLOR)
 	assert_does_not_have(taken, PLAN.HEALTH_COLOR)
 	assert_ne(PLAN.WEAPON_COLOR, PLAN.HEALTH_COLOR)
+	# La torre tampoco: rojo anaranjado propio y la única marca que es un aro.
+	assert_does_not_have(taken + [PLAN.WEAPON_COLOR, PLAN.HEALTH_COLOR], PLAN.TOWER_COLOR)
 
 
 ## Un pickup no queda debajo del rombo de un portal ni lo pisa.
@@ -194,6 +226,7 @@ func test_pickup_marks_keep_clear_of_portal_marks() -> void:
 func test_legend_explains_every_kind_of_mark() -> void:
 	for heading: String in [
 		"Portal de enlace", "Sección antigravedad", "Arma", "Orbe de salud",
+		"Torre de fusión", "Estructuras",
 	]:
 		assert_string_contains(_svg, ">%s</text>" % heading)
 	assert_string_contains(_svg, "Punta arriba")

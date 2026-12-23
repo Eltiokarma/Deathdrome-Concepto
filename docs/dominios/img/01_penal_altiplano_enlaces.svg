@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1280" viewBox="0 0 1000 1280" font-family="DejaVu Sans, Verdana, sans-serif" role="img">
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1406" viewBox="0 0 1000 1406" font-family="DejaVu Sans, Verdana, sans-serif" role="img">
 <title>Penal Altiplano: plano de enlaces</title>
-<desc>Planta del Dominio 1 con el norte arriba: hub central, cuatro salas, los portales de enlace que las unen en anillo, las secciones antigravedad y cada arma, defensa y orbe de salud en su sitio.</desc>
-<rect width="1000" height="1280" fill="#101c28"/>
+<desc>Planta del Dominio 1 con el norte arriba: hub central, cuatro salas, los portales de enlace que las unen en anillo, las secciones antigravedad y cada arma, defensa, orbe de salud y torre de fusión en su sitio.</desc>
+<rect width="1000" height="1406" fill="#101c28"/>
 <text x="40.0" y="66.0" font-size="34" fill="#edf6fa" text-anchor="start" font-weight="bold">PENAL ALTIPLANO · plano de enlaces</text>
 <text x="40.0" y="100.0" font-size="21" fill="#c3d8e5" text-anchor="start">Norte arriba. Los portales unen las salas en anillo, sin pasar por el hub.</text>
 <rect x="495.5" y="387.1" width="9.1" height="95.1" fill="#29455a" stroke="#8ab1ce" stroke-width="1.5"/>
@@ -219,6 +219,42 @@
 <text x="785.2" y="604.0" font-size="150" fill="#edf6fa" text-anchor="middle" font-weight="bold" opacity="0.30">2</text>
 <text x="500.0" y="889.2" font-size="150" fill="#edf6fa" text-anchor="middle" font-weight="bold" opacity="0.30">3</text>
 <text x="214.8" y="604.0" font-size="150" fill="#edf6fa" text-anchor="middle" font-weight="bold" opacity="0.30">4</text>
+<circle cx="460.4" cy="324.8" r="9.1" fill="#ff6b3a" fill-opacity="0.16" stroke="#ff6b3a" stroke-width="1.5" class="tower"/>
+<circle cx="460.4" cy="324.8" r="2.6" fill="#ff6b3a" stroke="#101c28" stroke-width="1"/>
+<circle cx="555.4" cy="340.7" r="9.1" fill="#ff6b3a" fill-opacity="0.16" stroke="#ff6b3a" stroke-width="1.5" class="tower"/>
+<circle cx="555.4" cy="340.7" r="2.6" fill="#ff6b3a" stroke="#101c28" stroke-width="1"/>
+<circle cx="500.0" cy="206.0" r="9.1" fill="#ff6b3a" fill-opacity="0.16" stroke="#ff6b3a" stroke-width="1.5" class="tower"/>
+<circle cx="500.0" cy="206.0" r="2.6" fill="#ff6b3a" stroke="#101c28" stroke-width="1"/>
+<circle cx="420.8" cy="169.8" r="9.1" fill="#ff6b3a" fill-opacity="0.16" stroke="#ff6b3a" stroke-width="1.5" class="tower"/>
+<circle cx="420.8" cy="169.8" r="2.6" fill="#ff6b3a" stroke="#101c28" stroke-width="1"/>
+<circle cx="579.2" cy="203.7" r="9.1" fill="#ff6b3a" fill-opacity="0.16" stroke="#ff6b3a" stroke-width="1.5" class="tower"/>
+<circle cx="579.2" cy="203.7" r="2.6" fill="#ff6b3a" stroke="#101c28" stroke-width="1"/>
+<circle cx="539.6" cy="273.9" r="9.1" fill="#ff6b3a" fill-opacity="0.16" stroke="#ff6b3a" stroke-width="1.5" class="tower"/>
+<circle cx="539.6" cy="273.9" r="2.6" fill="#ff6b3a" stroke="#101c28" stroke-width="1"/>
+<circle cx="787.4" cy="470.8" r="9.1" fill="#ff6b3a" fill-opacity="0.16" stroke="#ff6b3a" stroke-width="1.5" class="tower"/>
+<circle cx="787.4" cy="470.8" r="2.6" fill="#ff6b3a" stroke="#101c28" stroke-width="1"/>
+<circle cx="787.4" cy="629.2" r="9.1" fill="#ff6b3a" fill-opacity="0.16" stroke="#ff6b3a" stroke-width="1.5" class="tower"/>
+<circle cx="787.4" cy="629.2" r="2.6" fill="#ff6b3a" stroke="#101c28" stroke-width="1"/>
+<circle cx="787.4" cy="550.0" r="9.1" fill="#ff6b3a" fill-opacity="0.16" stroke="#ff6b3a" stroke-width="1.5" class="tower"/>
+<circle cx="787.4" cy="550.0" r="2.6" fill="#ff6b3a" stroke="#101c28" stroke-width="1"/>
+<circle cx="868.9" cy="550.0" r="9.1" fill="#ff6b3a" fill-opacity="0.16" stroke="#ff6b3a" stroke-width="1.5" class="tower"/>
+<circle cx="868.9" cy="550.0" r="2.6" fill="#ff6b3a" stroke="#101c28" stroke-width="1"/>
+<circle cx="500.0" cy="771.8" r="9.1" fill="#ff6b3a" fill-opacity="0.16" stroke="#ff6b3a" stroke-width="1.5" class="tower"/>
+<circle cx="500.0" cy="771.8" r="2.6" fill="#ff6b3a" stroke="#101c28" stroke-width="1"/>
+<circle cx="500.0" cy="848.7" r="9.1" fill="#ff6b3a" fill-opacity="0.16" stroke="#ff6b3a" stroke-width="1.5" class="tower"/>
+<circle cx="500.0" cy="848.7" r="2.6" fill="#ff6b3a" stroke="#101c28" stroke-width="1"/>
+<circle cx="563.4" cy="934.7" r="9.1" fill="#ff6b3a" fill-opacity="0.16" stroke="#ff6b3a" stroke-width="1.5" class="tower"/>
+<circle cx="563.4" cy="934.7" r="2.6" fill="#ff6b3a" stroke="#101c28" stroke-width="1"/>
+<circle cx="436.6" cy="934.7" r="9.1" fill="#ff6b3a" fill-opacity="0.16" stroke="#ff6b3a" stroke-width="1.5" class="tower"/>
+<circle cx="436.6" cy="934.7" r="2.6" fill="#ff6b3a" stroke="#101c28" stroke-width="1"/>
+<circle cx="291.8" cy="595.3" r="9.1" fill="#ff6b3a" fill-opacity="0.16" stroke="#ff6b3a" stroke-width="1.5" class="tower"/>
+<circle cx="291.8" cy="595.3" r="2.6" fill="#ff6b3a" stroke="#101c28" stroke-width="1"/>
+<circle cx="291.8" cy="504.7" r="9.1" fill="#ff6b3a" fill-opacity="0.16" stroke="#ff6b3a" stroke-width="1.5" class="tower"/>
+<circle cx="291.8" cy="504.7" r="2.6" fill="#ff6b3a" stroke="#101c28" stroke-width="1"/>
+<circle cx="137.9" cy="595.3" r="9.1" fill="#ff6b3a" fill-opacity="0.16" stroke="#ff6b3a" stroke-width="1.5" class="tower"/>
+<circle cx="137.9" cy="595.3" r="2.6" fill="#ff6b3a" stroke="#101c28" stroke-width="1"/>
+<circle cx="137.9" cy="504.7" r="9.1" fill="#ff6b3a" fill-opacity="0.16" stroke="#ff6b3a" stroke-width="1.5" class="tower"/>
+<circle cx="137.9" cy="504.7" r="2.6" fill="#ff6b3a" stroke="#101c28" stroke-width="1"/>
 <path d="M384.6 245.3 l5.2 9.0 l-10.4 0.0 Z" fill="#ffc94d" stroke="#101c28" stroke-width="1.5" stroke-linejoin="round" class="pickup-attack"/>
 <path d="M615.4 200.0 l5.2 9.0 l-10.4 0.0 Z" fill="#ffc94d" stroke="#101c28" stroke-width="1.5" stroke-linejoin="round" class="pickup-attack"/>
 <path d="M500.0 255.4 l5.2 9.0 l-10.4 0.0 Z" fill="#ffc94d" stroke="#101c28" stroke-width="1.5" stroke-linejoin="round" class="pickup-attack"/>
@@ -334,4 +370,17 @@
 <text x="588.0" y="1216.0" font-size="19" fill="#c3d8e5" text-anchor="start">Hay 8. Repara 35 de integridad</text>
 <text x="588.0" y="1241.0" font-size="19" fill="#c3d8e5" text-anchor="start">a un Runner dañado y reaparece</text>
 <text x="588.0" y="1266.0" font-size="19" fill="#c3d8e5" text-anchor="start">a los 25 s.</text>
+<circle cx="72.0" cy="1306.0" r="9.1" fill="#ff6b3a" fill-opacity="0.16" stroke="#ff6b3a" stroke-width="1.5"/>
+<circle cx="72.0" cy="1306.0" r="2.6" fill="#ff6b3a" stroke="#101c28" stroke-width="1"/>
+<text x="116.0" y="1314.0" font-size="22" fill="#edf6fa" text-anchor="start" font-weight="bold">Torre de fusión</text>
+<text x="116.0" y="1342.0" font-size="19" fill="#c3d8e5" text-anchor="start">Hay 18. Estalla al tocarla o al</text>
+<text x="116.0" y="1367.0" font-size="19" fill="#c3d8e5" text-anchor="start">dispararle: hasta 110 de daño en</text>
+<text x="116.0" y="1392.0" font-size="19" fill="#c3d8e5" text-anchor="start">8 m (el aro). Recarga en 25 s.</text>
+<rect x="512.0" y="1298.0" width="18.0" height="16.0" fill="#3f6f92"/>
+<rect x="535.0" y="1298.0" width="18.0" height="16.0" fill="#79acd0"/>
+<rect x="558.0" y="1298.0" width="18.0" height="16.0" fill="#b9675b" opacity="0.85"/>
+<text x="588.0" y="1314.0" font-size="22" fill="#edf6fa" text-anchor="start" font-weight="bold">Estructuras</text>
+<text x="588.0" y="1342.0" font-size="19" fill="#c3d8e5" text-anchor="start">Azul: pasarelas y puentes, +3 m.</text>
+<text x="588.0" y="1367.0" font-size="19" fill="#c3d8e5" text-anchor="start">Celeste: miradores, +6 m.</text>
+<text x="588.0" y="1392.0" font-size="19" fill="#c3d8e5" text-anchor="start">Rojizo: muros, bloques y pilares.</text>
 </svg>

@@ -1,7 +1,8 @@
 extends Node
 ## Plano de enlaces del Dominio 1: hub, conexiones y salas con sus estructuras elevadas, los
 ## portales de enlace (anillo 1↔2↔3↔4↔1), las secciones antigravedad con su placa y los
-## pickups (armas, defensas y orbes de salud). Se dibuja con los datos del nivel
+## pickups (armas, defensas y orbes de salud) y las torres de fusión con el radio de su
+## explosión. Se dibuja con los datos del nivel
 ## (`PenalAltiplanoGreybox`, `DomainLinkPortals`, `DomainAntigrav` y
 ## `round.open_areas_by_round`): al mover un portal, una sección o un pickup basta regenerarlo.
 ##
@@ -9,13 +10,13 @@ extends Node
 ## Sin `--out` escribe `docs/dominios/img/01_penal_altiplano_enlaces.svg`, el que enlaza la
 ## ficha del dominio. `test_domain_plan.gd` falla si ese archivo ya no coincide con los datos.
 ##
-## Retícula: lienzo de 1000 × 1280, márgenes de 40. La planta es un cuadro de 860 px centrado
+## Retícula: lienzo de 1000 × 1406, márgenes de 40. La planta es un cuadro de 860 px centrado
 ## en (500, 550) para 760 m (los 720 m del nivel y 20 m de aire por lado), norte arriba.
 ## Debajo, una línea con la ronda que abre cada sala y la leyenda en dos columnas de 448 px
-## y dos filas: portales y antigravedad arriba, armas y orbes de salud abajo.
+## y tres filas: portales y antigravedad, armas y orbes de salud, torres y estructuras.
 
 const DEFAULT_OUT := "../docs/dominios/img/01_penal_altiplano_enlaces.svg"
-const SIZE := Vector2(1000, 1280)
+const SIZE := Vector2(1000, 1406)
 const MARGIN := 40.0
 const PLAN_CENTER := Vector2(500, 550)
 const PX_PER_M := 860.0 / 760.0
@@ -24,6 +25,8 @@ const LEGEND_Y := 1062.0
 const LEGEND_COLUMN := 472.0
 ## Línea base del título de la segunda fila de la leyenda (la primera acaba en 1140).
 const LEGEND_ROW_2_Y := 1188.0
+## Línea base del título de la tercera fila (la segunda acaba en 1266).
+const LEGEND_ROW_3_Y := 1314.0
 const FONT := "DejaVu Sans, Verdana, sans-serif"
 const BG := "#101c28"
 const FLOOR := "#29455a"
@@ -45,6 +48,11 @@ const PICKUP_MARK := 6.0
 const CROSS_HALF_WIDTH := 2.0
 const WEAPON_COLOR := "#ffc94d"
 const HEALTH_COLOR := "#5ee08a"
+## Torre de fusión: punto de radio TOWER_DOT y un aro con el radio real de la explosión. El
+## rojo anaranjado no es el ámbar de las armas ni el color de un enlace, y ninguna otra
+## marca es un aro.
+const TOWER_DOT := 2.6
+const TOWER_COLOR := "#ff6b3a"
 const ATTACK_NAMES := {&"missile": "misil", &"shockwave": "onda de choque"}
 ## Primer renglón del rótulo de cada enlace: metros desde el centro del hub, a lo ancho y
 ## a lo alto de la página. No va en la diagonal: el rótulo es más ancho que alto y la curva
@@ -113,7 +121,7 @@ func _draw() -> void:
 	_svg.append(
 		"<desc>Planta del Dominio 1 con el norte arriba: hub central, cuatro salas, los"
 		+ " portales de enlace que las unen en anillo, las secciones antigravedad y cada"
-		+ " arma, defensa y orbe de salud en su sitio.</desc>"
+		+ " arma, defensa, orbe de salud y torre de fusión en su sitio.</desc>"
 	)
 	_svg.append('<rect width="%d" height="%d" fill="%s"/>' % [SIZE.x, SIZE.y, BG])
 	_text(Vector2(MARGIN, 66), 34, TEXT, "PENAL ALTIPLANO · plano de enlaces", "start", true)
@@ -126,6 +134,9 @@ func _draw() -> void:
 		_draw_room_interior(gate)
 	for gate: int in PenalAltiplanoGreybox.GATES:
 		_draw_room_number(gate)
+	# Las torres van bajo los pickups: su aro puede cruzar una marca sin taparla.
+	for gate: int in PenalAltiplanoGreybox.GATES:
+		_draw_towers(gate)
 	# Los pickups van bajo las secciones y sus placas: donde un orbe queda a 8 m de una placa
 	# (sala 2), la placa se sigue viendo entera.
 	for gate: int in PenalAltiplanoGreybox.GATES:
@@ -136,6 +147,7 @@ func _draw() -> void:
 		_draw_link(gate)
 	_draw_legend()
 	_draw_pickup_legend()
+	_draw_hazard_legend()
 	_svg.append("</svg>")
 
 
@@ -198,7 +210,7 @@ func _draw_antigrav(gate: int) -> void:
 
 
 ## Pickups de la sala: cada arma, defensa y orbe de salud de sus reservas, en su posición.
-## Las torres (T) son peligros del escenario, no pickups: no se dibujan.
+## Las torres (T) son peligros del escenario, no pickups: las dibuja `_draw_towers`.
 func _draw_pickups(gate: int) -> void:
 	var reserves: Dictionary = PenalAltiplanoGreybox.room_layout(gate).reserves
 	for id: String in reserves:
@@ -207,6 +219,25 @@ func _draw_pickups(gate: int) -> void:
 			continue
 		var spot: Vector3 = reserves[id]
 		_pickup_mark(_page(_greybox.room_point(spot.x, spot.z, gate)), kind, true)
+
+
+## Torres de fusión de la sala (reservas T): un punto en su sitio y un aro con el radio de
+## la explosión a escala.
+func _draw_towers(gate: int) -> void:
+	var reserves: Dictionary = PenalAltiplanoGreybox.room_layout(gate).reserves
+	for id: String in reserves:
+		if is_tower(id):
+			var spot: Vector3 = reserves[id]
+			_tower_mark(_page(_greybox.room_point(spot.x, spot.z, gate)), true)
+
+
+static func is_tower(id: String) -> bool:
+	return id.begins_with("T")
+
+
+## Radio del aro de una torre en píxeles del lienzo: el de su explosión, a escala.
+static func tower_ring_px() -> float:
+	return Balance.get_f("hazards.fusion_tower.radius_m") * PX_PER_M
 
 
 ## Tipo de marca de una reserva: &"attack", &"defense" o &"health"; &"" si no es un pickup.
@@ -330,6 +361,33 @@ func _draw_pickup_legend() -> void:
 	])
 
 
+## Tercera fila de la leyenda: torres de fusión (columna 1) y estructuras (columna 2).
+func _draw_hazard_legend() -> void:
+	var towers: int = 0
+	for gate: int in PenalAltiplanoGreybox.GATES:
+		for id: String in PenalAltiplanoGreybox.room_layout(gate).reserves:
+			towers += int(is_tower(id))
+	var left := Vector2(MARGIN, LEGEND_ROW_3_Y)
+	_tower_mark(left + Vector2(32, -8))
+	_legend_text(left + Vector2(76, 0), "Torre de fusión", [
+		"Hay %d. Estalla al tocarla o al" % towers,
+		"dispararle: hasta %d de daño en" % Balance.get_i("hazards.fusion_tower.damage_center"),
+		"%d m (el aro). Recarga en %d s." % [
+				Balance.get_i("hazards.fusion_tower.radius_m"),
+				Balance.get_i("hazards.fusion_tower.recharge_s")],
+	])
+	var right := Vector2(MARGIN + LEGEND_COLUMN, LEGEND_ROW_3_Y)
+	# Tres muestras de 18 px con 5 de hueco: los mismos 64 px de símbolo que las otras filas.
+	_rect(Rect2(right.x, right.y - 16, 18, 16), LEDGE)
+	_rect(Rect2(right.x + 23, right.y - 16, 18, 16), DECK)
+	_rect(Rect2(right.x + 46, right.y - 16, 18, 16), SOLID, ' opacity="0.85"')
+	_legend_text(right + Vector2(76, 0), "Estructuras", [
+		"Azul: pasarelas y puentes, +%d m." % int(PenalAltiplanoGreybox.LARGE_LEDGE_HEIGHT),
+		"Celeste: miradores, +%d m." % int(PenalAltiplanoGreybox.LARGE_DECK_HEIGHT),
+		"Rojizo: muros, bloques y pilares.",
+	])
+
+
 func _legend_text(origin: Vector2, heading: String, lines: Array) -> void:
 	_text(origin, 22, TEXT, heading, "start", true)
 	for i: int in lines.size():
@@ -406,6 +464,21 @@ func _pickup_mark(center: Vector2, kind: StringName, on_plan: bool = false) -> v
 	_svg.append(
 		'<path d="%s Z" fill="%s" stroke="%s" stroke-width="1.5" stroke-linejoin="round"%s/>'
 		% [path, fill, BG, extra]
+	)
+
+
+## Marca de una torre centrada en `center`: aro con el radio de la explosión y punto central.
+## `on_plan` le pone al aro la clase que cuentan las pruebas.
+func _tower_mark(center: Vector2, on_plan: bool = false) -> void:
+	var extra: String = ' class="tower"' if on_plan else ""
+	_svg.append(
+		'<circle cx="%.1f" cy="%.1f" r="%.1f" fill="%s" fill-opacity="0.16" stroke="%s"'
+		% [center.x, center.y, tower_ring_px(), TOWER_COLOR, TOWER_COLOR]
+		+ ' stroke-width="1.5"%s/>' % extra
+	)
+	_svg.append(
+		'<circle cx="%.1f" cy="%.1f" r="%.1f" fill="%s" stroke="%s" stroke-width="1"/>'
+		% [center.x, center.y, TOWER_DOT, TOWER_COLOR, BG]
 	)
 
 
