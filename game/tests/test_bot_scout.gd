@@ -166,33 +166,18 @@ func test_fight_point_is_the_best_reachable_fight_and_not_the_one_already_reache
 			"Una pelea mucho mayor sí")
 
 
-func test_bot_does_not_change_rooms_for_a_fight_it_already_checked() -> void:
-	var spot: Vector3 = _at(0, 60, 1)
-	var next_room: Vector3 = _at(0, 60, 2)
-	director.heat.add(spot, 200.0)
-	_place(bots[0], _at(5, 60, 1))
-	assert_eq(scout.fight_point(bots[0]), Vector3.INF, "La que tiene encima no cuenta")
-	_place(bots[0], _at(60, 60, 1))
-	assert_lt(scout.fight_point(bots[0]).distance_to(spot), 5.0,
-			"En su sala vuelve a ella: los rivales suelen seguir cerca")
-	_place(bots[0], next_room)
-	assert_eq(scout.fight_point(bots[0]), Vector3.INF, "Desde otra sala no vuelve por ella")
-	_place(bots[1], next_room)
-	assert_lt(scout.fight_point(bots[1]).distance_to(spot), 5.0, "Otro bot que no la vio, sí")
-	director.heat.tick(2.0)
-	scout.tick(2.0)
-	assert_eq(scout.fight_point(bots[0]), Vector3.INF, "Mientras solo se enfría, tampoco")
-	director.heat.add(spot, Balance.get_f("ai.heat.shot"))
-	assert_lt(scout.fight_point(bots[0]).distance_to(spot), 5.0, "Un disparo nuevo la reaviva")
-	# La revisa otra vez, cambia de sala y la pelea se apaga: otra en el mismo sitio es nueva.
-	_place(bots[0], _at(5, 60, 1))
-	assert_eq(scout.fight_point(bots[0]), Vector3.INF)
-	_place(bots[0], next_room)
-	director.heat.tick(60.0)
-	scout.tick(60.0)
-	assert_eq(scout.fight_point(bots[0]), Vector3.INF, "Apagada no se oye")
-	director.heat.add(spot, 50.0)
-	assert_lt(scout.fight_point(bots[0]).distance_to(spot), 5.0, "Una pelea nueva sí cuenta")
+func test_jump_through_a_link_portal_drops_the_route_but_keeps_fight_and_pickup_timers() -> void:
+	var brain: BotBrain = bots[0].controller
+	brain._path = PackedVector3Array([_at(0, 60, 1), _at(0, 80, 1)])
+	brain._focus = _at(0, 60, 2)
+	brain._focus_left = 0.7
+	brain._pickup_wait[&"weapon"] = 0.5
+	EventBus.runner_teleported.emit(bots[1], 1, 2)
+	assert_eq(brain._path.size(), 2, "El salto de otro bot no le toca")
+	EventBus.runner_teleported.emit(bots[0], 1, 2)
+	assert_eq(brain._path.size(), 0, "La ruta vieja apunta a la otra sala: se recalcula")
+	assert_eq(brain._focus_left, 0.7, "La pelea se reconsidera a su plazo, no al salir de la boca")
+	assert_eq(float(brain._pickup_wait[&"weapon"]), 0.5, "Y el pickup, igual")
 
 
 func test_fight_behind_a_lit_link_portal_counts_as_near() -> void:

@@ -278,14 +278,13 @@ func _hold_if_blocked(frame: InputFrame) -> void:
 
 
 ## Salto por un portal de enlace: la ruta vieja apunta a la otra sala; se recalcula ya. La
-## pelea y el pickup elegidos se midieron desde el otro lado: se reconsideran en este
-## pensamiento, no al cumplir su plazo.
+## pelea y el pickup elegidos no se reconsideran aquí sino a su plazo (1 s como mucho):
+## recién salido de la boca, volver por ella es el camino corto a casi todo. Reconsiderar
+## en el acto daba un 40 % más de saltos y el doble de vueltas por el mismo portal.
 func _on_teleported(runner: Runner, _from_room: int, _to_room: int) -> void:
 	if runner == _runner:
 		_path = PackedVector3Array()
 		_stuck_s = 0.0
-		_focus_left = 0.0
-		_pickup_wait.clear()
 
 
 ## No pisa sin querer la boca de un portal de enlace (duelando, esquivando, desatascándose o

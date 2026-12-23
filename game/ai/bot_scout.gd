@@ -13,8 +13,6 @@ var _claims: Dictionary = {}
 var _given_up: Dictionary = {}
 ## instance_id del bot -> {pickup, reach} de la última reserva que soltó (ver restore).
 var _released: Dictionary = {}
-## instance_id del bot -> peleas que ya revisó: [{position, heat, at}] (ver fight_point).
-var _checked: Dictionary = {}
 var _clock: float = 0.0
 
 
@@ -31,7 +29,6 @@ func clear() -> void:
 	_claims.clear()
 	_given_up.clear()
 	_released.clear()
-	_checked.clear()
 
 
 ## Metros de ruta entre dos puntos; INF si no hay camino. Un portal de enlace encendido
@@ -133,17 +130,12 @@ func give_up(bot: Runner, pickup: Pickup) -> void:
 ## Punto de la pelea que más le conviene a `bot` (calor / ruta); Vector3.INF si no se oye
 ## ninguna a la que pueda llegar o todas están en salas con el cupo de bots lleno. No
 ## cuenta la que ya tiene encima (a menos de `ai.heat.arrive_m`): si está allí y no ve a
-## nadie, no hay nada que hacer en ese sitio. Tampoco cambia de sala por una que ya
-## revisó así y que desde entonces solo se ha enfriado (_is_stale): con un portal de
-## enlace al lado cruzaba, la volvía a ver «lejos» y regresaba, hasta cuatro veces
-## seguidas. Dentro de su sala sí vuelve a ella: los rivales suelen seguir cerca.
+## nadie, no hay nada que hacer en ese sitio.
 ## La pelea a la que ya iba (`current`) pesa `ai.heat.sticky_mult` veces más, para no
 ## cambiar de rumbo con cada disparo.
 func fight_point(bot: Runner, current: Vector3 = Vector3.INF) -> Vector3:
 	var arrive: float = Balance.get_f("ai.heat.arrive_m")
 	var same: float = Balance.get_f("ai.heat.merge_radius_m")
-	var id: int = bot.get_instance_id()
-	var room: int = _director.area_at(bot.global_position)
 	var options: Array[Dictionary] = []
 	var routes: Array[float] = []
 	for focus: Dictionary in _director.heat.foci():
@@ -152,9 +144,6 @@ func fight_point(bot: Runner, current: Vector3 = Vector3.INF) -> Vector3:
 			continue
 		var offset: Vector3 = point - bot.global_position
 		if Vector2(offset.x, offset.z).length() < arrive:
-			_note_checked(id, point, float(focus.heat))
-			continue
-		if _director.area_at(point) != room and _is_stale(id, point, float(focus.heat)):
 			continue
 		var target: Vector3 = _director.navigation.closest_point(point)
 		focus.position = target
@@ -164,41 +153,6 @@ func fight_point(bot: Runner, current: Vector3 = Vector3.INF) -> Vector3:
 		routes.append(route_length(bot.global_position, target))
 	var index: int = CombatHeat.choose(options, routes)
 	return options[index].position if index >= 0 else Vector3.INF
-
-
-## Apunta que el bot `id` estuvo en la pelea de `point`, con el calor que tenía, y no vio
-## a nadie. Sustituye lo que tuviera apuntado de esa misma pelea.
-func _note_checked(id: int, point: Vector3, heat: float) -> void:
-	var list: Array = _checked.get_or_add(id, [])
-	var same: float = Balance.get_f("ai.heat.merge_radius_m")
-	for index: int in range(list.size() - 1, -1, -1):
-		if _flat_distance(list[index].position, point) < same:
-			list.remove_at(index)
-	list.append({"position": point, "heat": heat, "at": _clock})
-
-
-## ¿Es `point` una pelea que el bot `id` ya revisó y que desde entonces solo se ha
-## enfriado? Vuelve a contar cuando suma al menos `ai.heat.min_heat` sobre lo que le
-## quedaría de entonces (un disparo basta). Olvida las que ya se habrían apagado: otra en
-## el mismo sitio es una pelea nueva.
-func _is_stale(id: int, point: Vector3, heat: float) -> bool:
-	var list: Array = _checked.get(id, [])
-	var same: float = Balance.get_f("ai.heat.merge_radius_m")
-	var audible: float = Balance.get_f("ai.heat.min_heat")
-	var half_life: float = maxf(0.01, Balance.get_f("ai.heat.half_life_s"))
-	var stale: bool = false
-	for index: int in range(list.size() - 1, -1, -1):
-		var age: float = _clock - float(list[index].at)
-		var left: float = float(list[index].heat) * pow(0.5, age / half_life)
-		if left < audible * 0.5:
-			list.remove_at(index)
-		elif _flat_distance(list[index].position, point) < same and heat - left < audible:
-			stale = true
-	return stale
-
-
-func _flat_distance(a: Vector3, b: Vector3) -> float:
-	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
 ## Sala abierta con más rivales vivos de `bot` (a igualdad, la de ruta más corta) entre las
