@@ -36,6 +36,7 @@ const MERCY_REASON := &"mercy_kill"
 const PICKUP_TEXT := {
 	&"missile": "MISIL RECOGIDO",
 	&"shockwave": "ONDA DE CHOQUE RECOGIDA",
+	&"ram": "EMBESTIDA RECOGIDA",
 	&"drainer": "DRENADOR RECOGIDO",
 	&"ion_whip": "LÁTIGO DE IONES RECOGIDO",
 	&"health_orb": "SALUD RECOGIDA",

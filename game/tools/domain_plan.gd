@@ -53,7 +53,10 @@ const HEALTH_COLOR := "#5ee08a"
 ## marca es un aro.
 const TOWER_DOT := 2.6
 const TOWER_COLOR := "#ff6b3a"
-const ATTACK_NAMES := {&"missile": "misil", &"shockwave": "onda de choque"}
+const ATTACK_NAMES := {
+	&"missile": "misil", &"shockwave": "onda de choque", &"ram": "embestida",
+	&"drainer": "drenador", &"ion_whip": "látigo",
+}
 ## Primer renglón del rótulo de cada enlace: metros desde el centro del hub, a lo ancho y
 ## a lo alto de la página. No va en la diagonal: el rótulo es más ancho que alto y la curva
 ## 3↔4 pasa más cerca del hub que las demás (test_domain_plan.gd mide la holgura).
@@ -346,11 +349,20 @@ func _draw_pickup_legend() -> void:
 	var left := Vector2(MARGIN, LEGEND_ROW_2_Y)
 	_pickup_mark(left + Vector2(16, -8), &"attack")
 	_pickup_mark(left + Vector2(48, -8), &"defense")
-	_legend_text(left + Vector2(76, 0), "Arma", [
+	var lines: Array = [
 		"Punta arriba: %d de ataque," % counts[&"attack"],
 		"%s." % " u ".join(PackedStringArray(attacks)),
 		"Punta abajo: %d defensas." % counts[&"defense"],
-	])
+	]
+	if attacks.size() > 2:
+		# Con más de dos armas la lista no cabe en un renglón: se parte y la onda va abreviada.
+		var last: String = attacks.pop_back()
+		lines = [
+			"Punta arriba: %d de ataque:" % counts[&"attack"],
+			", ".join(PackedStringArray(attacks)).replace(" de choque", ""),
+			"o %s. Punta abajo: %d defensas." % [last, counts[&"defense"]],
+		]
+	_legend_text(left + Vector2(76, 0), "Arma", lines)
 	var right := Vector2(MARGIN + LEGEND_COLUMN, LEGEND_ROW_2_Y)
 	_pickup_mark(right + Vector2(32, -8), &"health")
 	_legend_text(right + Vector2(76, 0), "Orbe de salud", [

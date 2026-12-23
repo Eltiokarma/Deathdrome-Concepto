@@ -1,9 +1,12 @@
 class_name MissileLock
 extends Node
-## PUR-041: adquisicion continua por cono, distancia y linea de vision.
+## PUR-041: adquisicion continua por cono, distancia y linea de vision. Sirve al misil y a
+## la embestida: cada arma trae su alcance, su cono y su tiempo en `weapons.<arma>.lock_*`.
 ## El aviso nace al adquirir el blanco; cambiar de vida o de blanco reinicia el tiempo.
 
 var target: Runner
+## Arma que está fijando; cambiar de arma empieza de cero.
+var weapon_id: StringName = &"missile"
 var progress: float = 0.0
 var _elapsed: float = 0.0
 var _target_life: int = -1
@@ -11,9 +14,12 @@ var _owner_life: int = -1
 @onready var runner: Runner = get_parent() as Runner
 
 
-func tick(delta: float, enabled: bool) -> void:
+func tick(delta: float, enabled: bool, weapon: StringName = &"missile") -> void:
 	if get_tree().paused or not is_finite(delta) or delta < 0.0:
 		return
+	if weapon != weapon_id and enabled:
+		reset()
+		weapon_id = weapon
 	if not enabled or runner.health.destroyed or runner.health.in_safe_zone or (
 			not runner.is_in_group("runners")):
 		reset()
@@ -27,10 +33,11 @@ func tick(delta: float, enabled: bool) -> void:
 		target = candidate
 		if target != null:
 			_target_life = target.health.life_id
-			EventBus.lock_started.emit(runner, target, &"missile")
+			EventBus.lock_started.emit(runner, target, weapon_id)
 	if target == null:
 		return
-	var duration: float = runner.stats.missile_lock_time_s
+	var duration: float = (runner.stats.missile_lock_time_s if weapon_id == &"missile"
+			else Balance.get_f("weapons.%s.lock_time_s" % weapon_id))
 	_elapsed = minf(duration, _elapsed + delta)
 	progress = clampf(_elapsed / maxf(duration, 0.000001), 0.0, 1.0)
 
@@ -83,9 +90,10 @@ func _can_target(candidate: Runner) -> bool:
 	var origin: Vector3 = _origin()
 	var endpoint: Vector3 = _aim_point(candidate)
 	var offset: Vector3 = endpoint - origin
-	if offset.length() > Balance.get_f("weapons.missile.lock_range_m"):
+	if offset.length() > Balance.get_f("weapons.%s.lock_range_m" % weapon_id):
 		return false
-	var limit: float = deg_to_rad(Balance.get_f("weapons.missile.lock_half_angle_deg"))
+	var limit: float = deg_to_rad(Balance.get_f(
+			"weapons.%s.lock_half_angle_deg" % weapon_id))
 	if (-runner.global_basis.z).angle_to(offset) > limit:
 		return false
 	var query := PhysicsRayQueryParameters3D.create(origin, endpoint, 35, [runner.get_rid()])

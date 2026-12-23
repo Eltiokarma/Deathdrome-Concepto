@@ -22,6 +22,10 @@ const WEAPON_NAMES := {
 	&"ram": "embestida",
 	&"drainer": "drenador",
 	&"ion_whip": "látigo de iones",
+	&"shield": "escudo",
+	&"repair_kit": "reparación",
+	&"decoy": "señuelo",
+	&"armor_shell": "blindaje",
 	&"tower": "torre de fusión",
 	&"purge": "Purga",
 }

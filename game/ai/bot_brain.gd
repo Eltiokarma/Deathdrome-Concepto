@@ -712,18 +712,40 @@ func _use_secondary(frame: InputFrame, distance: float) -> void:
 	if inventory.slots.is_empty() or _runner.secondary.cooldown_left > 0.0:
 		return
 	var selected: StringName = inventory.selected_weapon()
-	if selected == &"shockwave" and distance < SHOCKWAVE_USE_M:
+	if selected != _wanted_secondary(distance):
+		frame.cycle_secondary = 1
+	elif _secondary_ready(selected, distance):
 		frame.secondary = true
-	elif selected == &"missile" and distance < SHOCKWAVE_USE_M and &"shockwave" in inventory.slots:
-		# Con el rival encima, la onda pega seguro; el misil puede esperar.
-		frame.cycle_secondary = 1
-	elif selected == &"missile" and (_runner.missile_lock.locked_target() == target
-			or _dumbfire_ready(distance)):
-		frame.secondary = true
-	elif selected == &"shockwave" and &"missile" in inventory.slots:
-		frame.cycle_secondary = 1
-	elif selected not in [&"missile", &"shockwave"]:
-		frame.cycle_secondary = 1
+
+
+## Arma del inventario que conviene a esta distancia: la onda con el rival encima, la
+## embestida dentro de su alcance de fijación y, si no, el misil. Sin nada mejor, se queda
+## con la primera arma de ataque que lleve; &"" si solo lleva defensas.
+func _wanted_secondary(distance: float) -> StringName:
+	var slots: Array[StringName] = _runner.inventory.slots
+	if &"shockwave" in slots and distance < SHOCKWAVE_USE_M:
+		return &"shockwave"
+	if &"ram" in slots and distance < Balance.get_f("weapons.ram.lock_range_m"):
+		return &"ram"
+	if &"missile" in slots:
+		return &"missile"
+	for id: StringName in slots:
+		if id in SecondaryWeapon.FIREABLE:
+			return id
+	return &""
+
+
+## Condición de disparo propia de cada arma, ya seleccionada.
+func _secondary_ready(selected: StringName, distance: float) -> bool:
+	match selected:
+		&"shockwave":
+			return distance < SHOCKWAVE_USE_M
+		&"missile":
+			return _runner.missile_lock.locked_target() == target or _dumbfire_ready(distance)
+		&"ram":
+			# Solo embiste con el blanco fijado: fallar deja lento y vendido.
+			return target != null and _runner.missile_lock.locked_target() == target
+	return false
 
 
 func _dumbfire_ready(distance: float) -> bool:

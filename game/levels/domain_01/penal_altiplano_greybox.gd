@@ -86,6 +86,8 @@ const LARGE_PILLAR_ROWS := [34, 48, 62, 76]
 const LARGE_PILLAR_STEP := 14.0
 const LARGE_PILLAR_HALF := 2.0
 const LARGE_PILLAR_SPAN := 77.0
+## Secundarias que se reparten con el misil en las reservas impares (ver `reserve_weapon`).
+const EXTRA_WEAPONS: Array[StringName] = [&"ram", &"drainer", &"ion_whip"]
 const LARGE_RESERVES := {
 	"T1": Vector3(-35, 0, 55), "T2": Vector3(49, 0, 41), "T3": Vector3(0, 0, 160),
 	"T4": Vector3(-70, 0, 192), "T5": Vector3(70, 0, 162), "T6": Vector3(35, 0, 100),
@@ -724,11 +726,20 @@ func _build_spawns() -> void:
 		index += 1
 
 
-## Carga de un pickup de reserva Mn: n impar da misil; n = 2 (mód 4), onda de choque si ya
-## está desbloqueada en el Dominio 1; n = 0 (mód 4), una defensa que rota con n y la sala:
-## las salas 1 y 2 (abiertas en la ronda 1) ya reúnen las cuatro.
+## Carga de un pickup de reserva Mn: n = 1 (mód 4) da misil; n = 3 (mód 4), una de las
+## armas de `EXTRA_WEAPONS` ya desbloqueadas en el Dominio 1, que rota con n y la sala
+## (misil si no hay ninguna); n = 2 (mód 4), onda de choque si ya está desbloqueada;
+## n = 0 (mód 4), una defensa que rota con n y la sala: las salas 1 y 2 (abiertas en la
+## ronda 1) ya reúnen las cuatro defensas y todas las armas.
 static func reserve_weapon(id: String, room: int = 1) -> StringName:
 	var number: int = id.substr(1).to_int() if id.begins_with("M") else 1
+	if number % 4 == 3:
+		var extras: Array[StringName] = []
+		for extra: StringName in EXTRA_WEAPONS:
+			if Balance.get_i("weapons.%s.unlock_domain" % extra) <= 1:
+				extras.append(extra)
+		return &"missile" if extras.is_empty() else extras[
+				(number / 4 + room - 1) % extras.size()]
 	if number % 2 == 1:
 		return &"missile"
 	if number % 4 == 0:

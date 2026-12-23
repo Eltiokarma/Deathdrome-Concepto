@@ -122,7 +122,7 @@ Tres slots. Cada pickup llena un slot libre (se pueden repetir). Con los 3 lleno
 |---|---|---|---|---|
 | **Misil rastreador** | 1 | 100 PI directo (antes 70; originalmente 40) | Sin daño radial | Fijación base de 0.6 s, modificada por la estadística de armas del Runner, en cono de ±20° hasta 175 m. Sin fijación sale recto. Velocidad 60 m/s, giro máximo 90°/s, vida 6 s. El HUD del Dominio 1 muestra el progreso y avisa al blanco desde que empieza la fijación. La eficacia de giros y saltos para esquivarlo requiere playtest |
 | **Onda de choque** | 1 (antes 2; adelantada el 2026-12-17); carga 0,5 s antes de estallar | 110 PI en el centro → 35 PI en el borde (antes 80 → 25; originalmente 50 → 15) | Detona torres en el radio | Radio 10 m, altura 1.6 m, requiere línea de visión, no te daña |
-| **Embestida** | 3 | 60 PI + empuje | — | Fijación de 0.3 s a ≤ 25 m. Impulso de 1.0 s a ×2.2 de tu velocidad máxima, con dirección asistida. Si fallas, quedas lento 1.5 s. Te hace 5 PI |
+| **Embestida** | 1 (antes 3; adelantada el 2026-12-23) | 60 PI + empuje | — | Fijación de 0.3 s a ≤ 25 m en cono de ±20°. Impulso de 1.0 s a ×2.2 de tu velocidad máxima, con dirección asistida. Si fallas, quedas lento 1.5 s. Te hace 5 PI |
 | **Drenador** | 4 | 30 PI en 5 s (6 PI/s) | Vacía tu barrera y bloquea su regeneración 5 s | Proyectil de 40 m/s, alcance 50 m |
 | **Látigo iónico** | 6 | 20 PI | Aturde 1.5 s: sin dirección ni disparo, conserva el impulso | Rayo instantáneo de 15 m. Tras un aturdimiento, el blanco es inmune al aturdimiento 3 s |
 
@@ -135,6 +135,11 @@ Tres slots. Cada pickup llena un slot libre (se pueden repetir). Con los 3 lleno
 - Las explosiones usan un cilindro analítico: distancia horizontal al centro del vehículo, solapamiento vertical de su colisionador y comprobación de visión. Suelo, plataformas y barreras pueden bloquearlas. Onda: 110 → 35 PI lineales, sin autodaño; torre: 110 → 40 PI, incluido el detonador. Ambas tienen 1.6 m de altura. Saltar evita el daño cuando el colisionador queda entero por encima.
 - Disparar rompe escudo de aparición y camuflaje. El indicador `cloaked` ya es respetado por las armas, pero el ítem y sus efectos visuales siguen pendientes de PUR-048.
 - En el Dominio 1 están disponibles misil y torres. La onda se prueba en `weapons_sandbox.tscn`; su desbloqueo de campaña sigue en Dominio 2. Embestida, drenador y látigo siguen siendo diseño pendiente.
+
+### Implementación de embestida, látigo y drenador (2026-12-23)
+
+- **Embestida.** Usa la misma fijación que el misil con sus propios `weapons.ram.lock_*`; sin fijación el impulso sale recto. Durante el impulso va a fondo, no dispara otra secundaria y, con blanco, la dirección lo busca sola al ritmo de giro del Runner. Al tocar a un rival: 60 PI, empuje de `push_mps` × (masa propia / masa del blanco) y 5 PI propios (pueden destruirte). Si el impulso se agota sin tocar a nadie, el tope de velocidad baja a `miss_slow_mult` durante `miss_slow_s`.
+- Las reservas Mn con n = 3 (mód 4) reparten estas armas rotando con n y la sala; las n = 1 (mód 4) siguen dando misil.
 
 Combinaciones de referencia contra 200 PI (2026-12-17):
 - Misil + misil.

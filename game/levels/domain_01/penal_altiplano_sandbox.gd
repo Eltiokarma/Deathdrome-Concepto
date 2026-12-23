@@ -582,13 +582,14 @@ func _process(_delta: float) -> void:
 		text += "   |   PORTAL ABIERTO" if portal.eligible(runner) else ""
 	var slots: Array[String] = []
 	for index: int in range(runner.inventory.capacity()):
-		var name: String = (str(runner.inventory.slots[index]).to_upper()
+		var name: String = (KillFeed.weapon_name(runner.inventory.slots[index]).to_upper()
 				if index < runner.inventory.slots.size() else "—")
 		var chosen: bool = index == runner.inventory.selected and index < runner.inventory.slots.size()
 		slots.append("[%s]" % name if chosen else " %s " % name)
 	text += "\nSECUNDARIAS %s   ·   Q/E: cambiar · K/clic derecho: disparar" % " ".join(slots)
 	if runner.missile_lock.target != null:
-		text += "\nMISIL · " + ("FIJADO" if runner.missile_lock.progress >= 1.0
+		text += "\n%s · " % KillFeed.weapon_name(runner.missile_lock.weapon_id).to_upper() + (
+				"FIJADO" if runner.missile_lock.progress >= 1.0
 				else "FIJANDO %d %%" % roundi(runner.missile_lock.progress * 100.0))
 	if runner.health.destroyed and clock.state == RoundManager.State.PURGE:
 		text += "   |   PURGADO"

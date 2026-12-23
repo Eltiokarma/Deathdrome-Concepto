@@ -107,7 +107,7 @@ func _physics_process(delta: float) -> void:
 func _process(_delta: float) -> void:
 	if runner == null:
 		return
-	var selected: String = str(runner.inventory.selected_weapon()).to_upper()
+	var selected: String = KillFeed.weapon_name(runner.inventory.selected_weapon()).to_upper()
 	var text: String = "INTEGRIDAD %.0f · CARGAS %d · %s" % [runner.health.current,
 			runner.inventory.slots.size(), selected]
 	if runner.missile_lock.target != null:

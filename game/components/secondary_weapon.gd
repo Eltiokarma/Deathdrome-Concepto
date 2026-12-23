@@ -5,7 +5,9 @@ extends Node
 ## La onda carga `weapons.shockwave.charge_s` antes de estallar: un misil que te alcance
 ## mientras carga la cancela (triángulo misil > onda > escudo > misil).
 
-const FIREABLE: Array[StringName] = [&"missile", &"shockwave"]
+const FIREABLE: Array[StringName] = [&"missile", &"shockwave", &"ram"]
+## Armas que fijan blanco con `MissileLock` mientras están seleccionadas.
+const LOCKING: Array[StringName] = [&"missile", &"ram"]
 
 var cooldown_left: float = 0.0
 ## Tiempo que falta para que estalle la onda que se está cargando (0: ninguna).
@@ -37,8 +39,10 @@ func tick(delta: float, pressed: bool) -> void:
 	var permitted: bool = runner.is_physics_processing() and not runner.health.destroyed and (
 			not runner.health.in_safe_zone and runner.is_in_group("runners"))
 	var selected: StringName = runner.inventory.selected_weapon()
-	lock.tick(delta, permitted and selected == &"missile")
-	if not pressed or not permitted or cooldown_left > 0.0 or is_charging():
+	lock.tick(delta, permitted and selected in LOCKING and not runner.status.is_dashing(),
+			selected)
+	if not pressed or not permitted or cooldown_left > 0.0 or is_charging() or (
+			runner.status.is_dashing()):
 		return
 	if selected not in FIREABLE and not DefenseKit.is_defense(selected):
 		return
@@ -56,6 +60,8 @@ func tick(delta: float, pressed: bool) -> void:
 		runner.get_parent().add_child(projectile)
 		projectile.global_position = runner.laser.global_position
 		projectile.setup(runner, -runner.global_basis.z, lock.locked_target())
+	elif selected == &"ram":
+		runner.status.start_dash(lock.locked_target())
 	else:
 		charge_left = Balance.get_f("weapons.shockwave.charge_s")
 		_charge_life = runner.health.life_id

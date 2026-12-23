@@ -38,7 +38,9 @@ func step(body: Runner, frame: InputFrame, delta: float) -> void:
 	var speed: float = body.velocity.dot(forward)
 	var lateral: float = body.velocity.dot(right)
 	var acceleration: float = body.stats.max_speed_mps / body.stats.accel_time_s
-	var target: float = frame.throttle * body.stats.max_speed_mps
+	# Embestida: el impulso sube el tope de velocidad y fallarla lo baja un rato.
+	var top_speed: float = body.stats.max_speed_mps * body.status.speed_scale()
+	var target: float = frame.throttle * top_speed
 	var rate: float = acceleration * control
 	if frame.brake > 0.0:
 		target = 0.0
@@ -46,6 +48,10 @@ func step(body: Runner, frame: InputFrame, delta: float) -> void:
 	elif frame.throttle <= 0.0:
 		rate *= Balance.get_f("movement.coast_mult")
 	speed = move_toward(speed, target, rate * delta)
+	if body.status.is_dashing():
+		speed = top_speed
+	elif body.status.slow_left > 0.0:
+		speed = minf(speed, top_speed)
 	lateral *= exp(-body.stats.lateral_grip * Balance.get_f("movement.grip_damping") * control * delta)
 	var planar: Vector3 = forward * speed + right * lateral
 	body.velocity.x = planar.x

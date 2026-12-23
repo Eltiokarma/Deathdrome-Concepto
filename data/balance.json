@@ -153,14 +153,17 @@
       "charge_s": 0.5
     },
     "ram": {
-      "unlock_domain": 3,
+      "unlock_domain": 1,
       "damage": 60,
       "self_damage": 5,
       "lock_time_s": 0.3,
       "lock_range_m": 25,
+      "lock_half_angle_deg": 20,
       "dash_s": 1.0,
       "dash_speed_mult": 2.2,
-      "miss_slow_s": 1.5
+      "push_mps": 14,
+      "miss_slow_s": 1.5,
+      "miss_slow_mult": 0.5
     },
     "drainer": {
       "unlock_domain": 4,

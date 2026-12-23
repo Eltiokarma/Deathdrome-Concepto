@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 [ext_resource type="Script" path="res://entities/runner/runner.gd" id="1"]
 [ext_resource type="Script" path="res://entities/runner/runner_motor.gd" id="2"]
 [ext_resource type="Script" path="res://controllers/player_input.gd" id="3"]
@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://components/inventory_component.gd" id="8"]
 [ext_resource type="Script" path="res://components/missile_lock.gd" id="9"]
 [ext_resource type="Script" path="res://components/secondary_weapon.gd" id="10"]
+[ext_resource type="Script" path="res://components/runner_status.gd" id="11"]
 [sub_resource type="BoxShape3D" id="Hull"]
 size = Vector3(1, 0.7, 2.2)
 [sub_resource type="SphereShape3D" id="CameraProbe"]
@@ -69,6 +70,9 @@ script = ExtResource("8")
 
 [node name="MissileLock" type="Node" parent="."]
 script = ExtResource("9")
+
+[node name="RunnerStatus" type="Node" parent="."]
+script = ExtResource("11")
 
 [node name="SecondaryWeapon" type="Node" parent="."]
 script = ExtResource("10")

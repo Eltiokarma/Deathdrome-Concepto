@@ -1,0 +1,150 @@
+class_name RunnerStatus
+extends Node
+## Estados temporales que dejan las secundarias. Embestida (PUR-045): impulso asistido de
+## `weapons.ram.dash_s`; al tocar a un rival le hace daño, lo empuja según las masas y se
+## cobra `self_damage`; si el impulso acaba sin tocar a nadie, el Runner queda lento.
+
+const WAKE_COLOR := Color(1.0, 0.3, 0.8, 0.45)
+
+var dash_left: float = 0.0
+var slow_left: float = 0.0
+var _dash_target: WeakRef
+var _dash_target_life: int = -1
+var _wake: MeshInstance3D
+@onready var runner: Runner = get_parent() as Runner
+
+
+func reset() -> void:
+	dash_left = 0.0
+	slow_left = 0.0
+	_dash_target = null
+	_drop_wake()
+
+
+func is_dashing() -> bool:
+	return dash_left > 0.0
+
+
+func tick(delta: float) -> void:
+	if not is_finite(delta) or delta < 0.0:
+		return
+	slow_left = maxf(0.0, slow_left - delta)
+
+
+## Factor sobre la velocidad máxima: impulso de embestida o lentitud por haberla fallado.
+func speed_scale() -> float:
+	if is_dashing():
+		return Balance.get_f("weapons.ram.dash_speed_mult")
+	return Balance.get_f("weapons.ram.miss_slow_mult") if slow_left > 0.0 else 1.0
+
+
+## Arranca el impulso. Con blanco fijado, la dirección lo busca sola mientras siga vivo.
+func start_dash(target: Runner) -> void:
+	dash_left = Balance.get_f("weapons.ram.dash_s")
+	slow_left = 0.0
+	_dash_target = weakref(target) if is_instance_valid(target) else null
+	_dash_target_life = target.health.life_id if is_instance_valid(target) else -1
+	_drop_wake()
+	if dash_left <= 0.0:
+		return
+	_wake = MeshInstance3D.new()
+	var prism := PrismMesh.new()
+	prism.size = Vector3(1.6, 2.4, 0.5)
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.albedo_color = WAKE_COLOR
+	prism.material = material
+	_wake.mesh = prism
+	# Cuña tumbada con la punta hacia delante: se ve venir la embestida.
+	_wake.rotation.x = -PI / 2.0
+	_wake.position = Vector3(0, 0.5, -1.6)
+	runner.model.add_child(_wake)
+
+
+## Órdenes que el estado deja pasar: en el impulso va a fondo y gira solo hacia su blanco.
+func shape_input(frame: InputFrame, delta: float) -> InputFrame:
+	if not is_dashing():
+		return frame
+	frame.throttle = 1.0
+	frame.brake = 0.0
+	var target: Runner = _dash_victim()
+	if target == null or delta <= 0.0:
+		return frame
+	var offset: Vector3 = (target.global_position - runner.global_position).slide(Vector3.UP)
+	var forward: Vector3 = (-runner.global_basis.z).slide(Vector3.UP)
+	if offset.is_zero_approx() or forward.is_zero_approx():
+		return frame
+	var angle: float = forward.signed_angle_to(offset, Vector3.UP)
+	var reach: float = deg_to_rad(runner.stats.turn_rate_deg_s) * delta
+	frame.steering = clampf(-angle / maxf(reach, 0.000001), -1.0, 1.0)
+	return frame
+
+
+## Tras moverse: el impulso termina al chocar con un rival (golpe) o al agotarse (fallo).
+func after_move(delta: float) -> void:
+	if not is_dashing() or not is_finite(delta) or delta < 0.0:
+		return
+	for index: int in range(runner.get_slide_collision_count()):
+		var victim := runner.get_slide_collision(index).get_collider() as Runner
+		if victim != null and victim != runner and not victim.health.destroyed:
+			_ram(victim)
+			return
+	dash_left = maxf(0.0, dash_left - delta)
+	if dash_left <= 0.0:
+		_end_dash()
+		slow_left = Balance.get_f("weapons.ram.miss_slow_s")
+
+
+func _ram(victim: Runner) -> void:
+	var heading: Vector3 = (-runner.global_basis.z).slide(Vector3.UP).normalized()
+	_end_dash()
+	var top: float = runner.stats.max_speed_mps
+	var planar := Vector2(runner.velocity.x, runner.velocity.z).limit_length(top)
+	runner.velocity = Vector3(planar.x, runner.velocity.y, planar.y)
+	if victim.health.in_safe_zone or runner.health.in_safe_zone:
+		return
+	var hit := DamageInfo.new()
+	hit.type = Enums.DamageType.RAM
+	hit.amount = Balance.get_f("weapons.ram.damage")
+	hit.source = runner
+	hit.weapon_id = &"ram"
+	hit.direction = heading
+	hit.position = victim.global_position
+	victim.health.apply(hit)
+	# El empuje crece con la masa de quien embiste y mengua con la del embestido.
+	victim.velocity += heading * Balance.get_f("weapons.ram.push_mps") * (
+			runner.stats.mass / maxf(victim.stats.mass, 0.001))
+	var pulse := BlastPulse.new()
+	runner.get_parent().add_child(pulse)
+	pulse.global_position = victim.global_position
+	pulse.setup(2.5, 1.2, Color(WAKE_COLOR, 1.0))
+	var recoil := DamageInfo.new()
+	recoil.type = Enums.DamageType.RAM
+	recoil.amount = Balance.get_f("weapons.ram.self_damage")
+	recoil.source = runner
+	recoil.weapon_id = &"ram"
+	recoil.direction = -heading
+	recoil.position = runner.global_position
+	runner.health.apply(recoil)
+
+
+func _end_dash() -> void:
+	dash_left = 0.0
+	_dash_target = null
+	_drop_wake()
+
+
+func _dash_victim() -> Runner:
+	var target: Runner = _dash_target.get_ref() as Runner if _dash_target != null else null
+	if not is_instance_valid(target) or target.is_queued_for_deletion():
+		return null
+	if target.health.destroyed or target.health.life_id != _dash_target_life:
+		return null
+	return target
+
+
+func _drop_wake() -> void:
+	if is_instance_valid(_wake):
+		_wake.queue_free()
+	_wake = null
