@@ -77,6 +77,7 @@ func spawn_bots(count: int, seed_value: int = 0) -> Array[Runner]:
 		brain.director = self
 		brain.difficulty = int(mix[index % mix.size()])
 		brain.rng.seed = seed_value * 101 + index
+		brain.duel_side = 1.0 if index % 2 == 0 else -1.0
 		bot.add_child(brain)
 		bot.controller = brain
 		var marker: Node3D = spawns[(index + 1) % spawns.size()]

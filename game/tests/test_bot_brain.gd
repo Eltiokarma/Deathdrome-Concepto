@@ -301,6 +301,36 @@ func test_bot_in_hub_does_not_fight_from_the_safe_zone() -> void:
 	assert_null(brain.target)
 
 
+func test_duel_side_comes_from_bot_order_and_opens_the_close_fight() -> void:
+	var bots: Array[Runner] = sandbox.add_bots(4)
+	var sides: Array[float] = []
+	for bot: Runner in bots:
+		sides.append((bot.controller as BotBrain).duel_side)
+	# Por orden de bot, no por el identificador de instancia: así una simulación con la misma
+	# semilla se repite aunque el motor cree más objetos antes.
+	assert_eq(sides, [1.0, -1.0, 1.0, -1.0] as Array[float])
+	var bot: Runner = bots[0]
+	var brain: BotBrain = bot.controller
+	_start_playing()
+	bot.set_physics_process(false)
+	var rival: Runner = sandbox.spawn_targets([Vector2(0, 31)])[0]
+	var point: Vector2 = sandbox.greybox.room_point(0, 25)
+	bot.reset_at(Vector3(point.x, 0.1, point.y), 0.0)
+	await wait_physics_frames(2)
+	brain.perception.update(0.1, brain.director.rivals_of(bot))
+	brain.target = rival
+	assert_lt(bot.global_position.distance_to(rival.global_position), BotBrain.CLOSE_M)
+	# Pegado al rival se abre de costado: cada lado gira el volante al contrario.
+	var steering: Array[float] = []
+	for side: float in [1.0, -1.0]:
+		brain.duel_side = side
+		var frame := InputFrame.new()
+		brain._combat(frame)
+		steering.append(frame.steering)
+	assert_gt(absf(steering[0]), 0.5)
+	assert_almost_eq(steering[0], -steering[1], 0.001)
+
+
 func _start_playing() -> void:
 	sandbox.start_round(1)
 	clock.tick(Balance.get_f("round.intro_s") + Balance.get_f("round.countdown_s"))

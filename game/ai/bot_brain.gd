@@ -75,6 +75,10 @@ var director: BotDirector
 ## Dificultad base (la asigna el director según `ai.difficulty_by_domain`).
 var difficulty: int = 1
 var rng := RandomNumberGenerator.new()
+## Lado al que se abre al flanquear y al pelear pegado al rival: +1 o -1. Lo reparte el
+## director por orden de bot. Antes salía de la paridad del identificador de instancia, que
+## cambia con cualquier objeto que se cree antes: una simulación dejaba de ser comparable.
+var duel_side: float = 1.0
 var state: State = State.LEAVE_HUB
 var target: Runner
 var perception: BotPerception
@@ -637,7 +641,6 @@ func _combat(frame: InputFrame) -> void:
 		seen_at = target.global_position
 	var to_target: Vector3 = _flat(seen_at - _runner.global_position)
 	var distance: float = to_target.length()
-	var side: float = 1.0 if (_runner.get_instance_id() % 2) == 0 else -1.0
 	var aim: Vector3 = _runner.global_position + to_target.rotated(Vector3.UP, _aim_offset)
 	if director.is_corridor(_runner.global_position):
 		_pass_through_corridor(frame)
@@ -648,7 +651,7 @@ func _combat(frame: InputFrame) -> void:
 				-to_target.normalized()) > 0.7
 		if has_tactic("flank") and facing_us and distance < COMBAT_STANDOFF_M * 2.0:
 			destination = _runner.global_position + to_target.rotated(Vector3.UP,
-					deg_to_rad(FLANK_DEG) * side)
+					deg_to_rad(FLANK_DEG) * duel_side)
 		_drive(frame, destination)
 	elif distance > CLOSE_M:
 		# A media distancia apunta sin detenerse: un blanco quieto es fácil y frenar dejaba a
@@ -667,7 +670,7 @@ func _combat(frame: InputFrame) -> void:
 	else:
 		# Pegado al rival el rayo nace dentro de su casco: se abre de costado para separarse.
 		frame.steering = _steer_to(_runner.global_position + to_target.rotated(Vector3.UP,
-				PI / 2.0 * side))
+				PI / 2.0 * duel_side))
 		frame.throttle = 1.0
 		_hold_if_blocked(frame)
 	if _reaction_left > 0.0:
