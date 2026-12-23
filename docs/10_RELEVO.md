@@ -1,5 +1,59 @@
 # Relevo de trabajo — Codex / Claude
 
+## 2026-12-23 · Claude: bots que no sueltan el arma, portal 2→1 despejado y vueltas por portal medidas
+
+**Rama:** `claude/great-newton-8awe68`, sobre `main` (`35b1cf4`, PR #17 ya fusionado). Sin PR abierto: Karma no lo ha pedido. Tres frentes en paralelo (armado de los bots, mapa, portales), cada uno en su worktree, integrados por cherry-pick. Después se midió todo junto con cuatro semillas y se quitó lo que no aportaba.
+
+**Pedido de Karma:** «Seguir mejorando», con este alcance: bots que lleguen armados a la pelea, el portal 2→1 de la sala 2 y los rebotes por portal.
+
+**Qué hay ahora:**
+- **Bots y armas (PUR-056).** Tres arreglos en `BotBrain._seek_pickup`, `BotBrain._priority_state` y `BotScout.restore`:
+  - Un bot tocado sin orbe a su alcance soltaba el arma que perseguía cada vez que volvía a buscar orbe. Cortaba la búsqueda antes de 1 s 6,5 veces por bot y minuto; ahora 1,8.
+  - Si el pickup que perseguía ya no está, elige el siguiente en el acto en vez de esperar `rethink_s`.
+  - La retirada dura un orbe. Con lo anterior encadenaban orbes por todo el mapa (RETIRADA 16 % del tiempo en la ronda 2 frente a 11 %).
+- **Métricas nuevas de `--bots-sim`** (`ai/bot_sim_metrics.gd`): tiempo sin arma de ataque, con qué empieza cada pelea, primera arma de cada vida, puntos de arma disponibles y aciertos por secundaria. Están en la tabla de §6 de [06](06_IA.md).
+- **Portal 2→1 de la sala 2 (PUR-037).** M8 y H2 estaban a 7 m y 13 m de la boca; pasan a 26 m y 19 m. Regla nueva con prueba: ningún pickup ni placa a menos de `link_portals.pickup_clear_m` (17,5 m) de una boca.
+- **Vigilancia de bocas.** `BotBrain._avoid_mouths` y `DomainNavigation.mouth_ahead`: un bot que duela, esquiva o se desatasca ya no pisa una boca en la que su ruta no acaba.
+- **Plano.** `docs/dominios/img/01_penal_altiplano_enlaces.svg` dibuja ahora armas, defensas y orbes de salud. Las torres siguen sin dibujarse.
+
+**Medido y descartado (no está en el código):**
+- Memoria de salto: vetar 12 s o encarecer 120 m el enlace recién usado. El veto quita también las vueltas con propósito (cruzar a curarse y volver); el recargo no cambia nada.
+- Tratar como desarmado al bot que solo lleva defensas y contarle las defensas 40 m más lejos. Sobre los tres arreglos no mejora ninguna medida.
+- Llenar los huecos antes de pelear: baja «sin secundarias» a 31,5 % en la ronda 3 y cuesta bajas y cuota.
+- Un misil y una onda en la entrada de cada sala: se las llevan los que ya están dentro.
+
+**Verificado:** `scripts/check_project.py` → 47 scripts, 400 pruebas, 9 318 aserciones, paquete aislado arranca; `scripts/check_gdscript.py` y `scripts/validate_data.py` limpios. `main` daba 45 scripts y 382 pruebas. El código confirmado da la misma partida que la variante medida (semilla 1, tres rondas: líneas `SIM` y `LINK` idénticas).
+
+**Bots, antes y después** (`--bots-sim=6 --bots-sim-quit --bots-seed=S --link-portals-log`, semillas 1 a 4, ocho rondas por celda; «`main`» es lo fusionado en el PR #17, «sin arreglos» es esta rama con el mapa y la vigilancia pero sin los tres arreglos):
+
+| Ronda 3 | `main` | Sin arreglos | Final |
+|---|---|---|---|
+| Bajas por bot | 2,34 | 2,16 | 2,21 |
+| Bots con cuota (de 7) | 2,00 | 1,50 | 1,62 |
+| Sin arma de ataque | — | 62,4 % | 54,8 % |
+| Armas de ataque al empezar la pelea | — | 0,86 | 1,06 |
+| Armas recogidas por bot | 13,0 | 13,6 | 16,8 |
+| Misiles y ondas disparados por bot | 9,2 | 9,0 | 11,3 |
+| Sin secundarias | 47,1 % | 41,2 % | 40,1 % |
+| En COMBATIR | 31,1 % | 30,3 % | 26,6 % |
+| Con rival a la vista | 31,0 % | 30,0 % | 26,4 % |
+
+Las tres rondas y el resto de métricas, en [06 · Llegar armados](06_IA.md#llegar-armados-2026-12-22-y-23). Rondas 1 y 2, de `main` a final: bajas por bot 1,52 → 1,43 y 1,93 → 1,82; bots con cuota 4,12 → 4,38 y 2,88 → 2,50. El error típico de cada media es de 0,05–0,14 bajas por bot y 0,2–0,3 bots con cuota: las bajas quedan una décima por debajo de `main` en las tres rondas, dentro de ese margen pero siempre hacia el mismo lado.
+
+**Portales** (mismas 24 rondas): 172 saltos y 14 vueltas por el mismo enlace en menos de 10 s (`main`: 130 y 17). Con una sonda temporal sobre esas mismas partidas, 6 de las 14 son un bot que cruza a curarse y vuelve a la pelea, y 8 son un bot sin blanco cuyo foco de pelea cambia de lado nada más cruzar; tres de esas ocho, un solo bot que cruzó cuatro veces en 7 s. Saltos no pedidos por la ruta: 2 de 80 con la vigilancia de bocas (antes, 14 de 68).
+
+**Decisiones pendientes de Karma:**
+- **Armarse o pelear.** Los bots llegan con más armas de ataque y disparan un 14–34 % más de misiles y ondas, con las mismas bajas, pero pasan 4–6 puntos menos de su tiempo en COMBATIR: ese tiempo lo gastan yendo por armas. Si se prefiere más pelea, el alcance con un rival a la vista está en `ai.pickups.combat_topup_route_m` (25 m) y `combat_unarmed_route_m` (60 m).
+- **«Sin secundarias» sigue en 40 %** (se buscaba 30 %). Lo que queda es el viaje de cada vida: 16–18 s hasta la primera arma de una vida de unos 85 s. Tres palancas de diseño, ninguna medida: conservar secundarias al reaparecer (`respawn.keep_secondaries`), armas en el hub o reaparición de armas más corta (`inventory.weapon_pickup_respawn_s`, hoy 10 s).
+- **Pickups movidos, no el portal.** M8 y H2 de la sala 2 cambiaron de sitio; el portal 2→1 sigue donde estaba. `pickup_clear_m` es 17,5 m y el pickup más cercano a una boca queda a 17,7 m (M9).
+- Siguen abiertas del relevo anterior: `max_bots_per_room` 4 y `max_bots_per_target` 3; portales apagados durante la Purga; antigravedad 15 s activa y 20 s de enfriamiento; spawns del hub a 9,5 m del centro.
+
+**Pendiente técnico:**
+- Nadie ha jugado esto con mando ni lo ha oído con altavoces: solo pruebas, simulaciones y capturas.
+- Bots y portales: quedan 8 vueltas vacías en 24 rondas (dos horas de partida de siete bots). Causa: un foco de pelea que el bot ya revisó (llegó y no vio a nadie) vuelve a atraerlo en cuanto se aleja 20 m (`ai.heat.arrive_m`), y al cruzar un portal reconsidera el foco en el acto.
+- Los bots no pulsan a propósito las placas de antigravedad.
+- Choques entre Runners por bot y minuto, rondas 1 a 3: 2,7 · 2,2 · 2,2 en `main` y 2,0 · 2,1 · 3,3 ahora, con un error típico de 0,4–0,8. La subida de la ronda 1 que se anotó en el relevo anterior (3,4) salía de cuatro rondas; con ocho no se distingue un cambio.
+
 ## 2026-12-22 · Claude: embudo en la ronda 3, bots que van a la pelea, portales de enlace y antigravedad
 
 **Rama:** `claude/great-newton-8awe68`, sobre `main` (`16b1e4a`, PR #16 ya fusionado). Sin PR abierto: Karma no lo ha pedido. Tres frentes en paralelo (IA, portales, antigravedad), cada uno en su worktree, integrados por cherry-pick; después, arreglos de integración.

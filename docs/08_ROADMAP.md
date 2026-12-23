@@ -273,7 +273,9 @@ Pedido de Karma (2026-12-22): «interconectar más cada área, con portales». F
 - [x] Solo cruzan Runners vivos, con corte de cámara, sonido, marca en el radar y salida sin choques. (`Runner.teleport_to`, `RunnerCamera.snap`; tres puestos de salida)
 - [x] Los bots lo usan: enlace de navegación por pareja y rutas que cuentan el salto por su coste. (`DomainNavigation.route_length`: del fondo de la sala 1 al de la 2, 658 m por el hub y 114 m por el portal)
 - [x] Los bots no saltan sin querer: la malla de navegación deja fuera las bocas y solo entra la ruta que toma el enlace. (`DomainNavigation._block_link_mouths`; antes 1 de cada 3 saltos era una vuelta por el mismo enlace en menos de 10 s; ahora 12 de 68 en doce rondas)
-- [ ] Un bot que acaba de saltar no vuelve enseguida por un cambio de decisión (hoy elige arma y pelea de nuevo cada segundo, con las dos salas igual de cerca).
+- [x] Ningún pickup ni placa a menos de `link_portals.pickup_clear_m` (17,5 m) de una boca: M8 y H2 de la sala 2 estaban a 7 m y 13 m del portal 2→1 y se movieron. (`tests/test_link_portal_clearance.gd`; el plano dibuja ahora armas, defensas y orbes)
+- [x] Los bots no pisan una boca sin querer duelando, esquivando o desatascándose. (`BotBrain._avoid_mouths`, `DomainNavigation.mouth_ahead`; con sonda, semillas 1 y 2: 2 saltos no pedidos por la ruta de 80, antes 14 de 68)
+- [ ] Vueltas por el mismo enlace en menos de 10 s: 17 de 130 saltos en `main`, 14 de 172 ahora (24 rondas). Con sonda, 6 de las 14 son cruzar a curarse y volver; las otras 8, un bot sin blanco cuyo foco de pelea cambia de lado al cruzar. Vetar o encarecer la vuelta se midió y se descartó (quita también las vueltas con propósito). Detalle en [06 · Vueltas por el mismo portal](06_IA.md#6-estado-de-implementación-dominio-1).
 - [x] Plano generado con los datos del nivel. (`tools/domain_plan.tscn` → `docs/dominios/img/01_penal_altiplano_enlaces.svg`; `test_domain_plan.gd` falla si queda desfasado)
 - [ ] Probado por una persona con mando: si se lee adónde lleva cada portal, si el corte de cámara marea y si sirve demasiado bien para huir.
 
@@ -432,8 +434,9 @@ Decisión de Karma (2026-12-22): la ronda 3 se queda como embudo (cuota 4, 3 vid
 - [x] Los pickups se eligen por longitud de ruta (con los portales de enlace contados por lo que cuesta cruzarlos) y se disputan: cada uno es del bot que llega antes. (`ai/bot_scout.gd`, bloque `ai.pickups`)
 - [x] Los bots sin blanco acuden al foco de pelea con más calor por metro de ruta; sin ruido, a la sala con más rivales. (`ai/combat_heat.gd`, bloque `ai.heat`)
 - [x] Medido antes y después con semillas fijas (`--bots-seed`). Ronda 3, con portales y antigravedad: 1,32 → 2,46 bajas por bot, 0,25 → 2,00 bots con cuota, 21,9 → 30,9 % del tiempo con un rival a la vista y 19,3 → 2,9 % solo en la sala.
-- [ ] Los bots no van más armados: recogen lo mismo (12,6 armas por bot en la ronda 3) y pasan más tiempo sin secundarias (23,5 → 48,7 %). Si se quiere que lleguen armados a la pelea hace falta tocar el mapa o el reaparecer de los pickups, no la IA.
-- [ ] En la ronda 1 los choques entre Runners suben de 2,2 a 3,4 por bot y minuto.
+- [x] Los bots no sueltan el arma que persiguen y la retirada dura un orbe (2026-12-23; `BotBrain._seek_pickup`, `_priority_state`, `BotScout.restore`). Cuatro semillas, ronda 3: sin arma de ataque 62,4 → 54,8 % del tiempo, 0,86 → 1,06 armas de ataque al empezar la pelea, 9,0 → 11,3 misiles y ondas disparados por bot; bajas por bot sin cambio (2,16 → 2,21). Cuesta 4–6 puntos de tiempo en COMBATIR. Tablas en [06 · Llegar armados](06_IA.md#llegar-armados-2026-12-22-y-23).
+- [ ] El tiempo sin ninguna secundaria no baja (ronda 3: 41 → 40 %; se buscaba 30 %). Lo que queda es el viaje de cada vida (16–18 s hasta la primera arma) y lo decide el diseño, no la IA: conservar secundarias al reaparecer (`respawn.keep_secondaries`), armas en el hub o reaparición de armas más corta (`inventory.weapon_pickup_respawn_s`). Ninguna se ha medido. Llenar los huecos antes de pelear sí lo baja (31,5 %) y cuesta bajas y cuota.
+- [ ] En la ronda 1 los choques entre Runners subían de 2,2 a 3,4 por bot y minuto (cuatro rondas). Con ocho rondas por celda (2026-12-23): 2,7 ± 0,6 en `main` y 2,0 ± 0,5 con los arreglos; en la ronda 3, 2,2 ± 0,2 y 3,3 ± 0,8. No se distingue un cambio; falta medirlo con más rondas.
 - [ ] Jugado por una persona: si los bots que acuden en grupo se sienten injustos.
 
 ---
