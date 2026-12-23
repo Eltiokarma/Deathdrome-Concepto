@@ -116,6 +116,14 @@ func test_slow_ledge_descent_does_not_fall_through_floor() -> void:
 	assert_lt(runner.position.y, 0.05)
 
 
+func test_ground_normal_falls_back_to_up_when_the_floor_gives_none() -> void:
+	var ramp := Vector3(0.316228, 0.948683, 0.0)
+	assert_eq(RunnerMotor.ground_normal(true, ramp), ramp, "En el suelo, la normal del suelo")
+	assert_eq(RunnerMotor.ground_normal(false, ramp), Vector3.UP, "En el aire, la vertical")
+	assert_eq(RunnerMotor.ground_normal(true, Vector3.ZERO), Vector3.UP,
+			"Godot puede dar suelo sin normal un fotograma: slide() fallaba")
+
+
 func test_wall_blocks_runner_at_high_speed() -> void:
 	runner.reset_at(Vector3(-20, 0.05, -22))
 	var frame := InputFrame.new()

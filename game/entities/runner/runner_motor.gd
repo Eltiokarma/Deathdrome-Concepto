@@ -32,7 +32,7 @@ func step(body: Runner, frame: InputFrame, delta: float) -> void:
 		control = Balance.get_f("movement.glide.air_control")
 	var turn: float = deg_to_rad(body.stats.turn_rate_deg_s) * frame.steering * control
 	body.rotate_y(-turn * delta)
-	var normal: Vector3 = body.get_floor_normal() if grounded else Vector3.UP
+	var normal: Vector3 = ground_normal(grounded, body.get_floor_normal())
 	var forward: Vector3 = (-body.global_basis.z).slide(normal).normalized()
 	var right: Vector3 = forward.cross(normal).normalized()
 	var speed: float = body.velocity.dot(forward)
@@ -82,6 +82,17 @@ func step(body: Runner, frame: InputFrame, delta: float) -> void:
 		body.velocity.z *= retained
 	_wall_contact = touching_wall
 	_update_ground_pose(body, delta)
+
+
+## Normal del suelo para orientar la marcha; en el aire, la vertical. Godot puede dar
+## `is_on_floor()` con la normal a cero durante un fotograma (visto en el borde de una
+## rampa a 24 m/s): entonces vale también la vertical. Con la normal a cero `slide()` da
+## error y devuelve cero (comprobado en el binario de editor), y el Runner se quedaba
+## sin velocidad horizontal ese fotograma.
+static func ground_normal(grounded: bool, floor_normal: Vector3) -> Vector3:
+	if not grounded or floor_normal.is_zero_approx():
+		return Vector3.UP
+	return floor_normal
 
 
 func _update_ground_pose(body: Runner, delta: float) -> void:
