@@ -147,6 +147,17 @@ func test_weapon_supply_and_hits_per_secondary() -> void:
 			"Solo las secundarias que dispararon los bots")
 
 
+func test_plate_presses_are_counted_apart_on_purpose_and_in_passing() -> void:
+	var metrics := BotSimMetrics.new()
+	assert_eq(metrics.report().plates_on_purpose, 0)
+	assert_eq(metrics.report().plates_passing, 0)
+	metrics.add_plate(true)
+	metrics.add_plate(false)
+	metrics.add_plate(false)
+	assert_eq(metrics.report().plates_on_purpose, 1)
+	assert_eq(metrics.report().plates_passing, 2)
+
+
 func test_hub_time_inside_the_exit_window_is_not_idle() -> void:
 	var metrics := BotSimMetrics.new()
 	metrics.add_sample(1.0, 1.0, [_bot("A", Vector3.ZERO, "hub", 0, {"life_s": 2.0})])

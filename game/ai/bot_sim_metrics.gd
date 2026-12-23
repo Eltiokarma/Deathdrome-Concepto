@@ -65,6 +65,8 @@ var _supply_avail: Dictionary = {}
 var _supply_total: Dictionary = {}
 var _fired: Dictionary = {}
 var _hits: Dictionary = {}
+## Placas de antigravedad pisadas por bots: "on_purpose" (iba a por ella) o "passing".
+var _plates: Dictionary = {}
 
 
 ## Una muestra de `delta` segundos. Cada entrada describe a un bot vivo y en la arena:
@@ -140,6 +142,11 @@ func add_secondary_hit(id: String) -> void:
 	_add(_hits, id, 1.0)
 
 
+## Placa de antigravedad que un bot enciende: a propósito (se desvió a pisarla) o de paso.
+func add_plate(on_purpose: bool) -> void:
+	_add(_plates, "on_purpose" if on_purpose else "passing", 1.0)
+
+
 ## Resumen de la ronda. Las fracciones son sobre el tiempo de bot vivo en la arena.
 func report() -> Dictionary:
 	var bots: int = maxi(1, _names.size())
@@ -200,6 +207,8 @@ func report() -> Dictionary:
 		"fights": _fight_count,
 		"fights_joined": _join_s.size(),
 		"fight_join_s": snappedf(_mean(_join_s), 0.1),
+		"plates_on_purpose": int(_plates.get("on_purpose", 0.0)),
+		"plates_passing": int(_plates.get("passing", 0.0)),
 	}
 
 
