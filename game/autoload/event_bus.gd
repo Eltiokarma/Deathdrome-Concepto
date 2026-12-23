@@ -34,6 +34,8 @@ signal shield_broken(runner: Runner)
 signal shockwave_canceled(runner: Runner)
 ## Látigo iónico: `runner` queda aturdido `seconds` (sin dirección ni disparo).
 signal runner_stunned(runner: Runner, seconds: float)
+## Drenador: `victim` queda drenado (daño por segundo y barrera vacía y bloqueada).
+signal runner_drained(victim: Runner, source: Runner)
 signal area_changed(runner: Runner, area_id: int)
 signal fusion_tower_detonated(tower: Node3D, trigger: Runner)
 ## Secciones antigravedad: `trigger` pulsó el botón; la sección dura `seconds`.

@@ -47,14 +47,18 @@ func setup(sandbox: Node, total: int) -> void:
 			_current.escaped += 1)
 	EventBus.runner_destroyed.connect(_on_destroyed)
 	# De dónde sale el daño (PI por arma) y cuántas secundarias se disparan.
-	EventBus.runner_damaged.connect(func(_victim: Runner, info: DamageInfo, _left: float) -> void:
+	EventBus.runner_damaged.connect(func(victim: Runner, info: DamageInfo, _left: float) -> void:
 		if not _current.is_empty():
 			var key: String = String(info.weapon_id)
 			_current.damage[key] = snappedf(float(_current.damage.get(key, 0.0)) + info.amount, 1.0)
 			if info.weapon_id == &"laser" and _is_bot(info.source):
 				_metrics.add_laser_hit()
-			elif _is_bot(info.source):
+			# El autodaño de la embestida y las dosis del drenador no son impactos nuevos.
+			elif _is_bot(info.source) and info.source != victim and key != "drainer":
 				_metrics.add_secondary_hit(key))
+	EventBus.runner_drained.connect(func(_victim: Runner, source: Runner) -> void:
+		if not _current.is_empty() and _is_bot(source):
+			_metrics.add_secondary_hit("drainer"))
 	EventBus.secondary_fired.connect(func(runner: Runner, id: StringName) -> void:
 		if not _current.is_empty():
 			_current.fired[id] = int(_current.fired.get(id, 0)) + 1

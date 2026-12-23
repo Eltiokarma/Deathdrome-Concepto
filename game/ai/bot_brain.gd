@@ -69,9 +69,15 @@ const PICKUP_PROGRESS_M := 1.0
 ## Misil sin fijación: a corta distancia y de frente sale recto y acierta igual.
 const MISSILE_DUMBFIRE_M := 25.0
 const MISSILE_DUMBFIRE_RAD := 0.1
-## Margen del bot sobre el alcance y el cono del látigo iónico: no apura el borde.
+## Margen del bot sobre el alcance del látigo y el cono de ayuda de látigo y drenador.
 const WHIP_RANGE_FRAC := 0.9
-const WHIP_AIM_FRAC := 0.8
+const SECONDARY_AIM_FRAC := 0.8
+## Orden de preferencia de las secundarias de ataque (ver `_wanted_secondary`).
+const SECONDARY_ORDER: Array[StringName] = [
+	&"shockwave", &"ion_whip", &"ram", &"drainer", &"missile",
+]
+## El drenador vuela a 40 m/s: el bot no lo lanza desde el borde de su alcance.
+const DRAINER_RANGE_FRAC := 0.8
 ## Defensas: kit por debajo de la mitad; coraza/escudo desesperados, con el rival a la vista
 ## y a menos de DEFENSE_CLOSE_M.
 const DEFENSE_REPAIR_FRAC := 0.5
@@ -723,22 +729,32 @@ func _use_secondary(frame: InputFrame, distance: float) -> void:
 
 ## Arma del inventario que conviene a esta distancia: la onda con el rival encima, el
 ## látigo a su alcance si el rival se puede aturdir, la embestida dentro de su alcance de
-## fijación y, si no, el misil. Sin nada mejor, se queda con la primera arma de ataque que
+## fijación, el drenador a tiro contra quien no esté drenado y, si no, el misil. Sin nada
+## mejor, se queda con la primera arma de ataque que
 ## lleve; &"" si solo lleva defensas.
 func _wanted_secondary(distance: float) -> StringName:
 	var slots: Array[StringName] = _runner.inventory.slots
-	if &"shockwave" in slots and distance < SHOCKWAVE_USE_M:
-		return &"shockwave"
-	if &"ion_whip" in slots and _whip_worth(distance):
-		return &"ion_whip"
-	if &"ram" in slots and distance < Balance.get_f("weapons.ram.lock_range_m"):
-		return &"ram"
-	if &"missile" in slots:
-		return &"missile"
+	for id: StringName in SECONDARY_ORDER:
+		if id in slots and _secondary_fits(id, distance):
+			return id
 	for id: StringName in slots:
 		if id in SecondaryWeapon.FIREABLE:
 			return id
 	return &""
+
+
+## Si el arma `id` conviene a esta distancia y contra este rival (el misil vale siempre).
+func _secondary_fits(id: StringName, distance: float) -> bool:
+	match id:
+		&"shockwave":
+			return distance < SHOCKWAVE_USE_M
+		&"ion_whip":
+			return _whip_worth(distance)
+		&"ram":
+			return distance < Balance.get_f("weapons.ram.lock_range_m")
+		&"drainer":
+			return _drainer_worth(distance)
+	return id == &"missile"
 
 
 ## Condición de disparo propia de cada arma, ya seleccionada.
@@ -756,8 +772,19 @@ func _secondary_ready(selected: StringName, distance: float) -> bool:
 			# El rayo es corto y recto: con el rival a la vista y dentro del cono.
 			return _whip_worth(distance) and perception.can_see(target) and absf(_angle_to(
 					target.global_position)) < deg_to_rad(
-					Balance.get_f("weapons.ion_whip.aim_half_angle_deg") * WHIP_AIM_FRAC)
+					Balance.get_f("weapons.ion_whip.aim_half_angle_deg") * SECONDARY_AIM_FRAC)
+		&"drainer":
+			# Proyectil recto y lento: con el rival a la vista y dentro del cono de ayuda.
+			return _drainer_worth(distance) and perception.can_see(target) and absf(_angle_to(
+					target.global_position)) < deg_to_rad(
+					Balance.get_f("weapons.drainer.aim_half_angle_deg") * SECONDARY_AIM_FRAC)
 	return false
+
+
+## El drenador se guarda para un rival a tiro que aún no esté drenado.
+func _drainer_worth(distance: float) -> bool:
+	return target != null and target.status.drain_left <= 0.0 and (
+			distance < Balance.get_f("weapons.drainer.range_m") * DRAINER_RANGE_FRAC)
 
 
 ## El látigo solo compensa a su alcance y contra un rival al que pueda aturdir.

@@ -4,16 +4,23 @@ extends Node
 ## `weapons.ram.dash_s`; al tocar a un rival le hace daño, lo empuja según las masas y se
 ## cobra `self_damage`; si el impulso acaba sin tocar a nadie, el Runner queda lento.
 ## Látigo iónico (PUR-047): aturdimiento sin dirección ni disparo que conserva el impulso,
-## seguido de un rato de inmunidad a otro aturdimiento.
+## seguido de un rato de inmunidad a otro aturdimiento. Drenador (PUR-046): daño por
+## segundo en dosis de `weapons.drainer.tick_s`, barrera vacía y sin regenerar un rato.
 
 const WAKE_COLOR := Color(1.0, 0.3, 0.8, 0.45)
 const STUN_COLOR := Color(0.3, 0.45, 1.0)
+const DRAIN_COLOR := Color(0.6, 1.0, 0.2)
 
 var dash_left: float = 0.0
 var slow_left: float = 0.0
 var stun_left: float = 0.0
 ## Mientras no llegue a cero, otro látigo hace daño pero no aturde.
 var stun_immune_left: float = 0.0
+var drain_left: float = 0.0
+## Mientras no llegue a cero, la barrera no regenera energía.
+var barrier_block_left: float = 0.0
+var _drain_pending: float = 0.0
+var _drain_source: WeakRef
 var _dash_target: WeakRef
 var _dash_target_life: int = -1
 var _wake: MeshInstance3D
@@ -25,6 +32,10 @@ func reset() -> void:
 	slow_left = 0.0
 	stun_left = 0.0
 	stun_immune_left = 0.0
+	drain_left = 0.0
+	barrier_block_left = 0.0
+	_drain_pending = 0.0
+	_drain_source = null
 	_dash_target = null
 	_drop_wake()
 
@@ -49,6 +60,26 @@ func stun(seconds: float, immunity: float) -> bool:
 	return true
 
 
+## Deja el drenaje encima: daño por segundo atribuido a `source`, barrera vacía y bloqueada.
+## Otro impacto reinicia la duración, sin acumular. False si no hace efecto.
+func drain(source: Runner) -> bool:
+	if runner.health.destroyed or runner.health.in_safe_zone:
+		return false
+	if is_instance_valid(source) and (source == runner or source.health.in_safe_zone):
+		return false
+	drain_left = Balance.get_f("weapons.drainer.duration_s")
+	_drain_source = weakref(source) if is_instance_valid(source) else null
+	if Balance.get_b("weapons.drainer.drains_barrier"):
+		runner.barrier.energy = 0.0
+		barrier_block_left = Balance.get_f("weapons.drainer.barrier_block_s")
+	var pulse := BlastPulse.new()
+	runner.get_parent().add_child(pulse)
+	pulse.global_position = runner.global_position
+	pulse.setup(2.0, 1.6, DRAIN_COLOR)
+	EventBus.runner_drained.emit(runner, source)
+	return true
+
+
 func is_dashing() -> bool:
 	return dash_left > 0.0
 
@@ -59,6 +90,8 @@ func tick(delta: float) -> void:
 	slow_left = maxf(0.0, slow_left - delta)
 	stun_left = maxf(0.0, stun_left - delta)
 	stun_immune_left = maxf(0.0, stun_immune_left - delta)
+	barrier_block_left = maxf(0.0, barrier_block_left - delta)
+	_tick_drain(delta)
 
 
 ## Factor sobre la velocidad máxima: impulso de embestida o lentitud por haberla fallado.
@@ -167,6 +200,25 @@ func _ram(victim: Runner) -> void:
 	recoil.direction = -heading
 	recoil.position = runner.global_position
 	runner.health.apply(recoil)
+
+
+func _tick_drain(delta: float) -> void:
+	if drain_left <= 0.0:
+		return
+	var step: float = minf(delta, drain_left)
+	drain_left -= step
+	_drain_pending += step
+	if _drain_pending < Balance.get_f("weapons.drainer.tick_s") and drain_left > 0.0:
+		return
+	var source: Runner = _drain_source.get_ref() as Runner if _drain_source != null else null
+	var dose := DamageInfo.new()
+	dose.type = Enums.DamageType.DRAIN
+	dose.amount = Balance.get_f("weapons.drainer.damage_per_s") * _drain_pending
+	dose.source = source if is_instance_valid(source) else null
+	dose.weapon_id = &"drainer"
+	dose.position = runner.global_position
+	_drain_pending = 0.0
+	runner.health.apply(dose)
 
 
 func _end_dash() -> void:

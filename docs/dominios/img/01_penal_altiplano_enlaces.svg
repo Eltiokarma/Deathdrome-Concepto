@@ -363,8 +363,8 @@
 <path d="M88.0 1186.0 l5.2 -9.0 l-10.4 0.0 Z" fill="#ffc94d" stroke="#101c28" stroke-width="1.5" stroke-linejoin="round"/>
 <text x="116.0" y="1188.0" font-size="22" fill="#edf6fa" text-anchor="start" font-weight="bold">Arma</text>
 <text x="116.0" y="1216.0" font-size="19" fill="#c3d8e5" text-anchor="start">Punta arriba: 33 de ataque:</text>
-<text x="116.0" y="1241.0" font-size="19" fill="#c3d8e5" text-anchor="start">misil, onda, embestida</text>
-<text x="116.0" y="1266.0" font-size="19" fill="#c3d8e5" text-anchor="start">o látigo. Punta abajo: 9 defensas.</text>
+<text x="116.0" y="1241.0" font-size="19" fill="#c3d8e5" text-anchor="start">misil, onda, látigo, embestida</text>
+<text x="116.0" y="1266.0" font-size="19" fill="#c3d8e5" text-anchor="start">o drenador. Punta abajo: 9 defensas.</text>
 <path d="M542.0 1174.0 l4.0 0.0 l0.0 4.0 l4.0 0.0 l0.0 4.0 l-4.0 0.0 l0.0 4.0 l-4.0 0.0 l0.0 -4.0 l-4.0 0.0 l0.0 -4.0 l4.0 0.0 Z" fill="#5ee08a" stroke="#101c28" stroke-width="1.5" stroke-linejoin="round"/>
 <text x="588.0" y="1188.0" font-size="22" fill="#edf6fa" text-anchor="start" font-weight="bold">Orbe de salud</text>
 <text x="588.0" y="1216.0" font-size="19" fill="#c3d8e5" text-anchor="start">Hay 8. Repara 35 de integridad</text>

@@ -503,6 +503,8 @@ func _on_secondary_fired(runner: Runner, weapon_id: StringName) -> void:
 		play_at(SfxSynth.RAM_DASH, point)
 	elif weapon_id == &"ion_whip":
 		play_at(SfxSynth.ION_WHIP, point)
+	elif weapon_id == &"drainer":
+		play_at(SfxSynth.DRAINER, point)
 	elif weapon_id == &"shockwave":
 		var charge_s: float = Balance.get_f("weapons.shockwave.charge_s")
 		if charge_s <= 0.0:

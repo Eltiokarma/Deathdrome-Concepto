@@ -166,13 +166,15 @@
       "miss_slow_mult": 0.5
     },
     "drainer": {
-      "unlock_domain": 4,
+      "unlock_domain": 1,
       "damage_per_s": 6,
       "duration_s": 5,
+      "tick_s": 0.5,
       "drains_barrier": true,
       "barrier_block_s": 5,
       "speed_mps": 40,
-      "range_m": 50
+      "range_m": 50,
+      "aim_half_angle_deg": 10
     },
     "ion_whip": {
       "unlock_domain": 1,
