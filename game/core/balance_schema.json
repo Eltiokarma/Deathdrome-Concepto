@@ -332,7 +332,9 @@
     "camera.cockpit.distance_m": "number",
     "camera.cockpit.pitch_deg": "number",
     "hud": "object",
-    "hud.radar_range_m": "number"
+    "hud.radar_range_m": "number",
+    "hud.integrity_ok_fraction": "number",
+    "hud.integrity_critical_fraction": "number"
   },
   "runners": {
     "formulas": "object",

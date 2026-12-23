@@ -451,14 +451,14 @@ Objetivo: el juego completo envuelto en su interfaz.
 **Depende de:** PUR-025, PUR-040
 
 **Criterios de aceptación**
-- [ ] Todos los elementos de [05 §3](05_HUD_Y_UI.md#3-elementos), teñidos con el color del Runner. (Parcial: marcador de partida, registro de bajas, mensajes centrales y radar en `ui/hud/`; la barra superior sigue siendo la etiqueta de texto del banco.)
+- [ ] Todos los elementos de [05 §3](05_HUD_Y_UI.md#3-elementos), teñidos con el color del Runner. (Parcial: marcador de partida, registro de bajas, mensajes centrales y radar en `ui/hud/`. Desde 2026-12-23 las partidas del menú llevan el HUD del jugador, `ui/hud/player_hud.gd`: reloj con sus colores y fase de Purga, bajas / cuota con aviso de portal abierto, vidas, puntos y área arriba al centro; ranuras de secundarias, integridad y barrera abajo a la izquierda, todo con el color del Runner; `test_player_hud.gd` y `test_player_hud_match.gd`. En esas partidas se ocultan el título, las ayudas de teclas y la etiqueta de depuración del banco, que sigue igual sin menú. Faltan llaves, créditos, rampa de la primaria, etiqueta ALERTA, íconos de arma y el escalado entero: lista en [05 §3](05_HUD_Y_UI.md#estado-de-la-implementación-pur-060-2026-12-23).)
 
 ### PUR-061 · Kill feed y mensajes
 **Etiquetas:** `ui`, `good first issue`  
 **Depende de:** PUR-060
 
 **Criterios de aceptación**
-- [ ] Mensajes de [05 §3](05_HUD_Y_UI.md#mensajes-centrales) con sus colores y duraciones. (Parcial: `ui/hud/center_messages.gd` muestra los que ya tienen señal en `EventBus` y `ui/hud/kill_feed.gd` lleva el registro de bajas. Pendiente de Karma: posición del registro y textos «BAJAS» / «REMATE» frente a los literales de 05.)
+- [ ] Mensajes de [05 §3](05_HUD_Y_UI.md#mensajes-centrales) con sus colores y duraciones. (Parcial: `ui/hud/center_messages.gd` muestra los que ya tienen señal en `EventBus` y `ui/hud/kill_feed.gd` lleva el registro de bajas. En las partidas del menú, sin el título del banco, marcador y registro suben al margen superior (`MatchHud.start_player_hud`). Pendiente de Karma: posición del registro y textos «BAJAS» / «REMATE» frente a los literales de 05.)
 
 ### PUR-062 · Radar
 **Etiquetas:** `ui`  

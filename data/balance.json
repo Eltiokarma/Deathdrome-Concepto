@@ -270,7 +270,9 @@
     }
   },
   "hud": {
-    "radar_range_m": 150
+    "radar_range_m": 150,
+    "integrity_ok_fraction": 0.6,
+    "integrity_critical_fraction": 0.3
   }
 }
 

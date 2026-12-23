@@ -258,6 +258,8 @@ func _start_from_match_setup() -> void:
 	runner.setup(MatchSetup.runner_id)
 	flow.begin_match(runner)
 	fast_forward.watch(runner)
+	var bench_ui: Array[CanvasItem] = [$UI/Title, $UI/Help, status]
+	($MatchHud as MatchHud).start_player_hud(clock, progress, score, $RoundRespawner, bench_ui)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	add_bots(MatchSetup.bot_count)

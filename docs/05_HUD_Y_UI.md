@@ -73,6 +73,30 @@
 | `PURGA` | Rojo | 3 s al empezar |
 | `MERCY KILL +500` | Dorado | 1.5 s |
 
+### Estado de la implementación (PUR-060, 2026-12-23)
+
+El HUD del jugador vive en `game/ui/hud/` (`player_hud.gd` y sus tres paneles) y solo aparece en las partidas lanzadas desde el menú; el banco de pruebas conserva su etiqueta de depuración. Se oculta cuando la cámara activa no es la del jugador, igual que el radar. Lo que hoy se aparta de las tablas de arriba:
+
+| Zona | Qué hay | Diferencia con este documento |
+|---|---|---|
+| **Arriba al centro** (`hud_round_panel.gd`) | Rótulo `RONDA N · ÁREA N`, reloj `M:SS.d`, y debajo bajas / cuota, vidas y puntos; última línea de estado | Un panel centrado en vez de una barra de lado a lado. El estado dice `FALTAN N BAJAS` y `PORTAL ABIERTO · VUELVE AL ÁREA 0` (no `KILLS` ni `AVANZA`); las bajas de la ronda van junto a la cuota (`1 / 2`), sin el `N K` aparte; el área va en el rótulo de arriba y no en la barra inferior. Al reloj rojo parpadeante lo acompaña el rótulo `PURGA INMINENTE`; con el jugador destruido el estado dice `DESTRUIDO · REAPARECES EN N s`, `SIN VIDAS · FUERA DE LA RONDA` o `PURGADO` |
+| **Arriba a la derecha** | Marcador de los 8 Runners y, debajo, el registro de bajas | El registro no va en el centro alto |
+| **Abajo a la izquierda** (`hud_weapon_slots.gd` sobre `hud_vitals_panel.gd`) | Tres ranuras con el nombre del arma; integridad y barrera como barras con su cifra | Ranuras rectangulares con el nombre en español en vez de círculos con ícono (aún no hay íconos); la fijación propia (`FIJANDO NN %` / `FIJADO`) se lee en ese panel. La integridad se da en PI (`104 / 230`) y no en `NN %`; los umbrales de color son los de la tabla (`hud.integrity_ok_fraction`, `hud.integrity_critical_fraction`) y llevan palabra: `BAJA`, `CRÍTICA`. La barrera añade `BLOQUEADA` (drenador) y `AGOTADA` |
+| **Abajo a la derecha** | Radar | — |
+
+Los colores del reloj salen de `round.clock_yellow_at_s` y `round.warning_at_s`. Paneles, barra de barrera y ranura seleccionada llevan el color del Runner del jugador.
+
+**Pendiente** (el juego aún no tiene el dato o no se ha hecho):
+
+- Llaves y créditos (rombos): no existen en el juego.
+- Primaria: ícono del láser y rampa (la rampa no se expone fuera de `LaserWeapon`).
+- Etiqueta `ALERTA` (misil fijado sobre ti, integridad < 25 %, Purga a < 15 m). Hoy avisan por separado `TE TIENEN FIJADO` y la palabra `CRÍTICA`.
+- Animación de conteo del puntaje, sacudida al recibir daño y flecha hacia el portal.
+- Íconos de arma en las ranuras.
+- Escalado entero desde 640×360 con filtro *nearest* (principio 4): el HUD se dibuja a 1280×720 y se estira con la ventana.
+- El panel de la ronda mide 146 px de alto a 720 (20 %), más que el 12 % del principio 3, aunque solo ocupa 360 px de ancho.
+- Opción para desactivar el parpadeo y escala del HUD (§5, PUR-066).
+
 ## 4. Menús
 
 Todos los menús son navegables con teclado, mando y ratón. Fuente pixel monoespaciada de licencia libre (por ejemplo, de la familia OFL).
