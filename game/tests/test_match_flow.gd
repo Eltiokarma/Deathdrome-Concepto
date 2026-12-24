@@ -19,6 +19,7 @@ var pause: PauseMenu
 
 func before_each() -> void:
 	MatchSetup.clear()
+	GameState.reset()
 
 
 func after_each() -> void:

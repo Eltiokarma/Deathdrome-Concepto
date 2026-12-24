@@ -19,9 +19,9 @@ Objetivo: proyecto que abre, carga datos y pasa CI.
 Crear `game/project.godot` con renderer `gl_compatibility`, la estructura de [07 §2](07_ARQUITECTURA.md#2-estructura-del-repositorio) con `.gitkeep` donde haga falta, y las capas de colisión con nombre de [07 §7](07_ARQUITECTURA.md#7-capas-de-colisión).
 
 **Criterios de aceptación**
-- [ ] El proyecto abre sin errores en la versión de Godot fijada en el README.
-- [ ] Las 9 capas de física tienen nombre.
-- [ ] `.gitignore` excluye `.godot/` y exportaciones.
+- [x] El proyecto abre sin errores en la versión de Godot fijada en el README. (Godot 4.6.3; `scripts/check_project.py` y el CI lo importan desde cero.)
+- [x] Las 9 capas de física tienen nombre. (`game/project.godot`, `[layer_names]`.)
+- [x] `.gitignore` excluye `.godot/` y exportaciones. (también `/build/` y `/game/exports/`.)
 
 ### PUR-002 · Autoload Balance
 **Etiquetas:** `infra`  
@@ -30,10 +30,10 @@ Crear `game/project.godot` con renderer `gl_compatibility`, la estructura de [07
 Autoload que lee `data/balance.json` y `data/runners.json`, valida que existan todas las claves requeridas y expone getters tipados y los valores derivados de los Runners.
 
 **Criterios de aceptación**
-- [ ] `Balance.get_f("weapons.laser.damage_per_shot")` devuelve 1.5.
-- [ ] `Balance.runner("amaru").max_integrity` devuelve 100.
-- [ ] Una clave faltante produce un error claro al arrancar, con la ruta de la clave.
-- [ ] Tests GUT para las fórmulas de stats de los 8 Runners contra la tabla de [03](03_RUNNERS.md).
+- [x] `Balance.get_f("weapons.laser.damage_per_shot")` devuelve 1.5. (hoy devuelve 1.0: el láser bajó de 1.5, ver [02 §3](02_COMBATE_Y_BALANCE.md#3-arma-primaria-láser); `test_balance.gd`.)
+- [x] `Balance.runner("amaru").max_integrity` devuelve 100. (hoy devuelve 200: la integridad se duplicó el 2026-12-17; `test_balance.gd`.)
+- [x] Una clave faltante produce un error claro al arrancar, con la ruta de la clave. (`test_missing_key_reports_full_path`.)
+- [x] Tests GUT para las fórmulas de stats de los 8 Runners contra la tabla de [03](03_RUNNERS.md). (`test_all_eight_runners_match_documented_values`; las tablas de 03 estaban con los números viejos y se corrigieron el 2026-12-24.)
 
 ### PUR-003 · EventBus y enums
 **Etiquetas:** `infra`, `good first issue`  
@@ -42,8 +42,8 @@ Autoload que lee `data/balance.json` y `data/runners.json`, valida que existan t
 Implementar `event_bus.gd` con las señales de [07 §3](07_ARQUITECTURA.md#señales-de-eventbus) y `enums.gd` con `DamageType`, `AreaId` y estados de ronda.
 
 **Criterios de aceptación**
-- [ ] Todas las señales declaradas con tipos.
-- [ ] Ningún script fuera de `autoload/` declara señales globales.
+- [x] Todas las señales declaradas con tipos. (`autoload/event_bus.gd`.)
+- [x] Ningún script fuera de `autoload/` declara señales globales. (fuera de `autoload/` solo hay señales propias de cada nodo, escuchadas por quien lo crea.)
 
 ### PUR-004 · Integración continua
 **Etiquetas:** `infra`  
@@ -52,9 +52,9 @@ Implementar `event_bus.gd` con las señales de [07 §3](07_ARQUITECTURA.md#seña
 Workflow de GitHub Actions que valide los JSON (`scripts/validate_data.py`), corra `gdlint` y los tests GUT en modo headless.
 
 **Criterios de aceptación**
-- [ ] El workflow corre en cada PR y en `main`.
-- [ ] Un JSON inválido o una suma de stats ≠ 12 rompe el build.
-- [ ] Badge de estado en el README.
+- [x] El workflow corre en cada PR y en `main`. (`.github/workflows/ci.yml`.)
+- [x] Un JSON inválido o una suma de stats ≠ 12 rompe el build. (comprobado a mano el 2026-12-24 con un JSON roto y con un Runner que suma 13: `validate_data.py` sale con 1.)
+- [x] Badge de estado en el README.
 
 ### PUR-005 · Escena de prueba greybox
 **Etiquetas:** `level`, `good first issue`  
@@ -63,7 +63,7 @@ Workflow de GitHub Actions que valide los JSON (`scripts/validate_data.py`), cor
 `game/levels/_test/test_arena.tscn`: piso de 60×60 m, rampas de 15° y 25°, plataforma de 3 m, pasillo de 7 m, muro bajo, techo a 5 m en una zona.
 
 **Criterios de aceptación**
-- [ ] Métricas según [04 §1](04_DOMINIOS_Y_NIVELES.md#1-métricas-no-negociables-sin-issue).
+- [x] Métricas según [04 §1](04_DOMINIOS_Y_NIVELES.md#1-métricas-no-negociables-sin-issue). (piso, rampas, pasillo, muro, plataforma y techo medidos en `test_arena.gd`.)
 - [ ] Luz y entorno simples; corre a > 120 fps en GPU integrada.
 
 ---
@@ -80,7 +80,7 @@ Clase `InputFrame` y nodo `PlayerInput` que la llena desde teclado y mando con e
 
 **Criterios de aceptación**
 - [ ] Teclado y mando funcionan a la vez sin conflicto.
-- [ ] Acciones registradas en el `InputMap` del proyecto con los nombres del doc.
+- [x] Acciones registradas en el `InputMap` del proyecto con los nombres del doc. (`test_all_documented_actions_are_mapped`.)
 
 ### PUR-011 · RunnerMotor arcade
 **Etiquetas:** `gameplay`  
@@ -89,9 +89,9 @@ Clase `InputFrame` y nodo `PlayerInput` que la llena desde teclado y mando con e
 Movimiento con `CharacterBody3D`: suspensión de 4 rayos, alineación a la normal del piso, aceleración, frenado, giro y agarre lateral, choque con pared (−60 % de velocidad).
 
 **Criterios de aceptación**
-- [ ] Sube rampas de 25° sin perder el contacto.
-- [ ] No atraviesa paredes ni pisos al bajar despacio por una cornisa (prueba del fallo F5).
-- [ ] Todos los valores salen de `Balance`.
+- [x] Sube rampas de 25° sin perder el contacto. (`test_ramp_25_climbs_and_keeps_contact`.)
+- [x] No atraviesa paredes ni pisos al bajar despacio por una cornisa (prueba del fallo F5). (`test_slow_ledge_descent_does_not_fall_through_floor` y `test_wall_blocks_runner_at_high_speed`.)
+- [x] Todos los valores salen de `Balance`. (`runner_motor.gd`; el choque con pared, en `test_wall_hit_costs_sixty_percent_once_per_contact`.)
 - [ ] Video corto en el PR.
 
 ### PUR-012 · Stats de Runner aplicados
@@ -102,14 +102,14 @@ Movimiento con `CharacterBody3D`: suspensión de 4 rayos, alineación a la norma
 
 **Criterios de aceptación**
 - [ ] Cambiar de Kuntur a Lloqlla se nota claramente en velocidad y giro.
-- [ ] Panel de debug (F3) muestra los valores derivados.
+- [x] Panel de debug (F3) muestra los valores derivados. (en la práctica de conducción, `levels/_test/driving_sandbox.gd`.)
 
 ### PUR-013 · Salto
 **Etiquetas:** `gameplay`, `good first issue`  
 **Depende de:** PUR-011
 
 **Criterios de aceptación**
-- [ ] Apogeo de 2.5 m ± 0.1, recarga de 1.2 s, control aéreo del 20 %.
+- [x] Apogeo de 2.5 m ± 0.1, recarga de 1.2 s, control aéreo del 20 %. (`test_driving.gd`: apogeo, recarga y control aéreo.)
 
 ### PUR-014 · Cámara de persecución
 **Etiquetas:** `gameplay`  
@@ -118,9 +118,9 @@ Movimiento con `CharacterBody3D`: suspensión de 4 rayos, alineación a la norma
 Tres modos (cercana, lejana, cabina) con `SpringArm3D`, retraso suave de giro y mirar atrás.
 
 **Criterios de aceptación**
-- [ ] Modo cercano: offset (0, 1.4, 3.6) m, inclinación −7°, FOV vertical 60°.
-- [ ] Nunca atraviesa paredes.
-- [ ] La cámara no contiene lógica de juego.
+- [x] Modo cercano: offset (0, 1.4, 3.6) m, inclinación −7°, FOV vertical 60°. (`test_camera_modes_and_close_offset`; la inclinación, en `camera.near`.)
+- [x] Nunca atraviesa paredes. (`test_driving.gd`: pared alta, techo bajo y obstáculo detrás.)
+- [x] La cámara no contiene lógica de juego. (`runner_camera.gd` solo lee posición, giro y botones de cámara.)
 
 ### PUR-015 · Render retro
 **Etiquetas:** `art`, `good first issue`  
@@ -145,29 +145,29 @@ Objetivo: dos Runners se pueden destruir con láser y barrera.
 Implementar el orden de aplicación de daño de [02 §2.1](02_COMBATE_Y_BALANCE.md#21-orden-de-aplicación), la atribución de kills (último atacante en 5 s) y las señales de daño y destrucción.
 
 **Criterios de aceptación**
-- [ ] Tests GUT para cada paso del orden (zona franca, escudo de aparición, coraza, dirección, stat).
-- [ ] Tests de atribución: torre, entorno, suicidio.
-- [ ] `PURGE` mata incluso con coraza; nada daña dentro del Área 0 salvo `PURGE`.
+- [x] Tests GUT para cada paso del orden (zona franca, escudo de aparición, coraza, dirección, stat). (`test_combat.gd`.)
+- [x] Tests de atribución: torre, entorno, suicidio. (`test_combat.gd` y `test_round_progress.gd`.)
+- [x] `PURGE` mata incluso con coraza; nada daña dentro del Área 0 salvo `PURGE`. (`test_protections_and_lethal_exceptions`.)
 
 ### PUR-021 · Láser con auto-apuntado y rampa
 **Etiquetas:** `combat`  
 **Depende de:** PUR-020, PUR-012
 
 **Criterios de aceptación**
-- [ ] Cono de ±15°, alcance 150 m, 8 disparos/s, 1.5 PI base.
-- [ ] Rampa ×1.0 → ×2.0 en 2 s; se reinicia a los 0.4 s sin impacto.
-- [ ] Multiplicadores direccionales ×0.7 / ×1.0 / ×1.2.
-- [ ] Test de la curva continua de [02 §3](02_COMBATE_Y_BALANCE.md#ttk-solo-láser-impacto-continuo) con error < 2 %; el TTK observado a 8 Hz admite un intervalo de tiro más un paso de física (ver discretización en 02).
+- [x] Cono de ±15°, alcance 150 m, 8 disparos/s, 1.5 PI base. (hoy 1.0 PI base; `weapons.laser` y `test_combat.gd`.)
+- [x] Rampa ×1.0 → ×2.0 en 2 s; se reinicia a los 0.4 s sin impacto. (`test_ramp_resets_after_gap_and_target_switch`.)
+- [x] Multiplicadores direccionales ×0.7 / ×1.0 / ×1.2. (`test_direction_and_attacker_stats`.)
+- [x] Test de la curva continua de [02 §3](02_COMBATE_Y_BALANCE.md#ttk-solo-láser-impacto-continuo) con error < 2 %; el TTK observado a 8 Hz admite un intervalo de tiro más un paso de física (ver discretización en 02). (`test_continuous_curve_matches_table_for_all_integrities_and_directions` y el TTK real a 8 Hz.)
 
 ### PUR-022 · Barrera
 **Etiquetas:** `combat`  
 **Depende de:** PUR-020, PUR-011
 
 **Criterios de aceptación**
-- [ ] Energía, consumo y regeneración según `balance.json`.
-- [ ] Segmentos de 1.2 m de alto que duran 3.5 s, en pool (sin instanciar en caliente).
-- [ ] Letal para rivales, inofensiva para el dueño; se puede saltar.
-- [ ] No se activa dentro del Área 0.
+- [x] Energía, consumo y regeneración según `balance.json`. (`test_barrier.gd`.)
+- [x] Segmentos de 1.2 m de alto que duran 3.5 s, en pool (sin instanciar en caliente). (reserva de 96 segmentos creada al inicio.)
+- [x] Letal para rivales, inofensiva para el dueño; se puede saltar. (desde el 2026-12-17 **ya no es letal**: daña según la velocidad del golpe, con tope; ver [02 §4](02_COMBATE_Y_BALANCE.md#4-arma-primaria-barrera). Lo demás, en `test_barrier.gd`.)
+- [x] No se activa dentro del Área 0. (`test_safe_zone_blocks_emission_without_breaking_shield`.)
 
 ### PUR-023 · Muerte, pira y piloto
 **Etiquetas:** `combat`, `art`  
@@ -193,7 +193,7 @@ Implementar el orden de aplicación de daño de [02 §2.1](02_COMBATE_Y_BALANCE.
 Integridad, barrera, marcador de fijación del láser. Solo escucha señales.
 
 **Criterios de aceptación**
-- [ ] Ningún script del HUD modifica estado de juego.
+- [x] Ningún script del HUD modifica estado de juego. (revisado `ui/hud/` el 2026-12-24: solo lee y escucha.)
 
 ---
 
@@ -208,8 +208,8 @@ Objetivo: una ronda completa de principio a fin en la arena de prueba.
 Estados `LOADING → INTRO → COUNTDOWN → PLAYING → PURGE → RESULTS`, reloj de 5:00, cuota por fórmula.
 
 **Criterios de aceptación**
-- [ ] Test de la fórmula de cuota contra la tabla de [02 §10](02_COMBATE_Y_BALANCE.md#10-ronda).
-- [ ] Mensaje de intro con cuota.
+- [x] Test de la fórmula de cuota contra la tabla de [02 §10](02_COMBATE_Y_BALANCE.md#10-ronda). (`test_quota_matches_all_24_reference_values`.)
+- [x] Mensaje de intro con cuota. (`test_match_hud.gd`: «RONDA 1 — 2 BAJAS PARA ESCAPAR».)
 
 ### PUR-031 · Zona franca (Área 0)
 **Etiquetas:** `gameplay`, `design-decision`  
@@ -218,8 +218,8 @@ Estados `LOADING → INTRO → COUNTDOWN → PLAYING → PURGE → RESULTS`, rel
 Implementa D-01. Soporta `hub_safe_mode`: `always` (por defecto), `round_start` y `off`.
 
 **Criterios de aceptación**
-- [ ] En modo `always`, ningún arma dispara dentro y nadie recibe daño dentro (salvo la Purga).
-- [ ] Los segmentos de barrera que entran se disipan.
+- [x] En modo `always`, ningún arma dispara dentro y nadie recibe daño dentro (salvo la Purga). (`test_safe_zone.gd`, `test_missile.gd` y `test_barrier.gd`.)
+- [x] Los segmentos de barrera que entran se disipan. (`test_safe_zone_dissipates_crossing_segment_with_both_endpoints_outside`.)
 
 ### PUR-032 · AreaTracker
 **Etiquetas:** `gameplay`, `good first issue`  
@@ -235,8 +235,8 @@ Implementa D-01. Soporta `hub_safe_mode`: `always` (por defecto), `round_start` 
 Implementa D-07: se abre solo para quien cumplió la cuota, iluminado en su color. Secuencia de ascenso por túnel vertical de 3 s.
 
 **Criterios de aceptación**
-- [ ] Para quien no cumplió, el portal es sólido.
-- [ ] Al entrar: cámara de ascenso, fundido, `runner_escaped` con el tiempo restante.
+- [x] Para quien no cumplió, el portal es sólido. (`test_closed_gate_physically_blocks_unqualified_runner`.)
+- [x] Al entrar: cámara de ascenso, fundido, `runner_escaped` con el tiempo restante. (`entities/portal/round_portal.gd`; el tiempo, en `test_portal.gd`.)
 
 ### PUR-034 · La Purga
 **Etiquetas:** `gameplay`  
@@ -245,15 +245,15 @@ Implementa D-07: se abre solo para quien cumplió la cuota, iluminado en su colo
 **Criterios de aceptación**
 - [x] Avance de 10 m/s desde los perímetros; cierre del Área 0 en 10 s. (`round/domain_purge_field.gd` en el Dominio 1)
 - [x] Mata sin reaparición; cubre el 100 % del volumen jugable (prueba de cobertura del Dominio 1; salas cerradas letales desde el inicio). Falta verificarlo en los dominios 2–8 cuando existan.
-- [ ] Aviso a 0:30 (sirena, reloj rojo).
+- [x] Aviso a 0:30 (sirena, reloj rojo). (`test_warning_and_new_round_reset` y `test_player_hud.gd`.)
 
 ### PUR-035 · Puntaje y atribución
 **Etiquetas:** `gameplay`  
 **Depende de:** PUR-020, PUR-030
 
 **Criterios de aceptación**
-- [ ] Todos los eventos de [02 §12](02_COMBATE_Y_BALANCE.md#12-puntaje) suman o restan lo indicado.
-- [ ] Solo las kills atribuidas cuentan para la cuota.
+- [x] Todos los eventos de [02 §12](02_COMBATE_Y_BALANCE.md#12-puntaje) suman o restan lo indicado. (`test_score.gd`.)
+- [x] Solo las kills atribuidas cuentan para la cuota. (`test_round_progress.gd`.)
 
 ### PUR-036 · Compuertas por ronda
 **Etiquetas:** `level`, `good first issue`  
@@ -370,7 +370,7 @@ Las secundarias ya pasan por `InputFrame`, inventario, daño, puntaje y cuota. L
 Orbe de salud, coraza, camuflaje, llaves y crédito de vida.
 
 **Criterios de aceptación**
-- [ ] Valores y reapariciones de [02 §6](02_COMBATE_Y_BALANCE.md#6-ítems-uso-inmediato-no-ocupan-slot).
+- [ ] Valores y reapariciones de [02 §6](02_COMBATE_Y_BALANCE.md#6-ítems-uso-inmediato-no-ocupan-slot). (Parcial: el orbe de salud está hecho y probado, y la coraza pasó a ser una defensa. Faltan crédito de vida, llaves y camuflaje.)
 
 ---
 
@@ -409,7 +409,7 @@ Objetivo: siete bots que completan rondas de forma creíble.
 **Depende de:** PUR-052, PUR-044
 
 **Criterios de aceptación**
-- [ ] Las 6 tácticas de [06 §2](06_IA.md#tácticas-dentro-de-combatir), cada una activable por dificultad.
+- [ ] Las 6 tácticas de [06 §2](06_IA.md#tácticas-dentro-de-combatir), cada una activable por dificultad. (Parcial: faltan `ram` y `whip_combo`, de los perfiles 4 y 5, que el Dominio 1 no usa.)
 
 ### PUR-054 · Perfiles de dificultad
 **Etiquetas:** `ai`, `balance`  
@@ -451,7 +451,7 @@ Objetivo: el juego completo envuelto en su interfaz.
 **Depende de:** PUR-025, PUR-040
 
 **Criterios de aceptación**
-- [ ] Todos los elementos de [05 §3](05_HUD_Y_UI.md#3-elementos), teñidos con el color del Runner. (Parcial: marcador de partida, registro de bajas, mensajes centrales y radar en `ui/hud/`. Desde 2026-12-23 las partidas del menú llevan el HUD del jugador, `ui/hud/player_hud.gd`: reloj con sus colores y fase de Purga, bajas / cuota con aviso de portal abierto, vidas, puntos y área arriba al centro; ranuras de secundarias, integridad y barrera abajo a la izquierda, todo con el color del Runner; `test_player_hud.gd` y `test_player_hud_match.gd`. En esas partidas se ocultan el título, las ayudas de teclas y la etiqueta de depuración del banco, que sigue igual sin menú. Faltan llaves, créditos, rampa de la primaria, etiqueta ALERTA, íconos de arma y el escalado entero: lista en [05 §3](05_HUD_Y_UI.md#estado-de-la-implementación-pur-060-2026-12-23).)
+- [ ] Todos los elementos de [05 §3](05_HUD_Y_UI.md#3-elementos), teñidos con el color del Runner. (Parcial: marcador de partida, registro de bajas, mensajes centrales y radar en `ui/hud/`. Desde 2026-12-23 las partidas del menú llevan el HUD del jugador, `ui/hud/player_hud.gd`: reloj con sus colores y fase de Purga, bajas / cuota con aviso de portal abierto, vidas, puntos y área arriba al centro; ranuras de secundarias, integridad y barrera abajo a la izquierda, todo con el color del Runner; `test_player_hud.gd` y `test_player_hud_match.gd`. En esas partidas se ocultan el título, las ayudas de teclas y la etiqueta de depuración del banco, que sigue igual sin menú. Los créditos se ven en el menú y en el fin de ronda, no en el HUD. Faltan llaves, rampa de la primaria, etiqueta ALERTA, íconos de arma y el escalado entero: lista en [05 §3](05_HUD_Y_UI.md#estado-de-la-implementación-pur-060-2026-12-23).)
 
 ### PUR-061 · Kill feed y mensajes
 **Etiquetas:** `ui`, `good first issue`  
@@ -472,7 +472,7 @@ Objetivo: el juego completo envuelto en su interfaz.
 **Depende de:** PUR-002
 
 **Criterios de aceptación**
-- [ ] Flujo de [01 §3.3](01_GDD.md#33-flujo-de-pantallas) navegable con teclado, mando y ratón. (Parcial: menú principal, selección de Runner, partida contra 7 bots y pausa con salida al menú en `ui/menus/`. Desde 2026-12-23 hay pantalla de opciones desde el menú principal y desde la pausa —volumen general, de efectos y de música, pantalla completa y ayuda tras tres muertes—, guardada en `user://settings.json` con esquema versionado por el autoload `UserSettings`: `ui/menus/options_screen.gd`, `option_row.gd`, `autoload/user_settings.gd`, `test_options.gd`. Faltan título, controles, selección de Dominio y bloqueo de Runners; el mando no se probó con hardware, ni el cambio a pantalla completa en una ventana real, ni el volumen de oído.)
+- [ ] Flujo de [01 §3.3](01_GDD.md#33-flujo-de-pantallas) navegable con teclado, mando y ratón. (Parcial: menú principal, selección de Runner, partida contra 7 bots y pausa con salida al menú en `ui/menus/`. Desde 2026-12-23 hay pantalla de opciones desde el menú principal y desde la pausa —volumen general, de efectos y de música, pantalla completa y ayuda tras tres muertes—, guardada en `user://settings.json` con esquema versionado por el autoload `UserSettings`: `ui/menus/options_screen.gd`, `option_row.gd`, `autoload/user_settings.gd`, `test_options.gd`. Desde 2026-12-24 hay pantalla de controles con remapeo (`controls_screen.gd`) y casillas de contraseña (`password_screen.gd`). Faltan título, guía, récords, selección de Dominio y bloqueo de Runners; el mando no se probó con hardware, ni el cambio a pantalla completa en una ventana real, ni el volumen de oído.)
 - [x] Vista 3D del Runner girando con barras de stats. (`ui/menus/runner_select.gd` con la silueta de `RunnerModel`.)
 
 ### PUR-064 · Pausa, fin de ronda y fin de Dominio
@@ -480,23 +480,23 @@ Objetivo: el juego completo envuelto en su interfaz.
 **Depende de:** PUR-063, PUR-035
 
 **Criterios de aceptación**
-- [ ] Resumen con desglose de puntos; contraseña al terminar un Dominio. (Parcial: pausa con «Reiniciar ronda», fin de ronda con resultado, bajas frente a cuota, desglose de puntos y tabla de los 8 Runners, y resumen del Dominio tras la ronda 3, en `round/match_flow.gd`, `ui/menus/match_results_screen.gd` y `ui/menus/pause_menu.gd`; `test_match_flow.gd`. Una ronda fallida se reintenta sin límite hasta que existan los créditos. Desde 2026-12-23, con el jugador ya fuera de la ronda (escapó, sin vidas o purgado) el juego corre a `round.spectate_time_scale` = ×4 hasta que la ronda se cierra, y Espacio alterna con la velocidad normal: `round/round_fast_forward.gd`, `test_round_fast_forward.gd`. Desde 2026-12-24 el resumen del Dominio da la contraseña del siguiente: `round/domain_password.gd`, `test_domain_password.gd`. Todavía no hay dónde ingresarla, que va con PUR-065; sin probar con mando físico ni a 1920×1080.)
+- [x] Resumen con desglose de puntos; contraseña al terminar un Dominio. (Pausa, fin de ronda y resumen del Dominio en `round/match_flow.gd`, `ui/menus/match_results_screen.gd` y `ui/menus/pause_menu.gd`; contraseña en `round/domain_password.gd`; `test_match_flow.gd`, `test_domain_password.gd`. Con el jugador fuera de la ronda, el juego corre a ×4 (`round/round_fast_forward.gd`) y desde 2026-12-24 la cámara sigue de cerca a un bot, `round/match_spectator.gd`, para que se vea y se oiga la pelea.)
 
 ### PUR-065 · Guardado, contraseñas y créditos
 **Etiquetas:** `gameplay`  
 **Depende de:** PUR-064
 
 **Criterios de aceptación**
-- [ ] `user://save.json` con esquema versionado.
-- [ ] Contraseña válida restaura Dominio y créditos; inválida muestra error. (Parcial, 2026-12-24: `DomainPassword.decode` valida y devuelve Dominio y créditos. Falta la casilla en el menú y un Dominio 2 al que ir; la clave lleva los créditos iniciales mientras fallar una ronda no los gaste.)
-- [ ] Fallar ronda cuesta 1 crédito; 0 créditos = Game Over.
+- [x] `user://save.json` con esquema versionado. (`autoload/game_state.gd`; se escribe aparte y se renombra, y un archivo ilegible se guarda como `.bak`; `test_game_state.gd`.)
+- [ ] Contraseña válida restaura Dominio y créditos; inválida muestra error. (Parcial, 2026-12-24: las casillas están en el menú, `ui/menus/password_screen.gd`; la inválida avisa y la del Dominio 1 restaura sus créditos. La del Dominio 2 se reconoce, pero ese Dominio no existe.)
+- [x] Fallar ronda cuesta 1 crédito; 0 créditos = Game Over. (reiniciar o salir con la ronda ya perdida también cobra; el Game Over vuelve a la ronda 1 del Dominio con 3 créditos; `test_match_flow.gd`.)
 
 ### PUR-066 · Accesibilidad y traducción
 **Etiquetas:** `ui`  
 **Depende de:** PUR-060
 
 **Criterios de aceptación**
-- [ ] Opciones de [05 §5](05_HUD_Y_UI.md#5-accesibilidad-desde-m6); textos en `.csv` de traducción (ES base, EN segundo). (Sin empezar. La pantalla de opciones de PUR-063 ya existe y es donde irán; las cinco opciones de §5 siguen pendientes y 05 §5 dice qué le falta a cada una.)
+- [ ] Opciones de [05 §5](05_HUD_Y_UI.md#5-accesibilidad-desde-m6); textos en `.csv` de traducción (ES base, EN segundo). (Casi: están las cinco opciones y `game/locale/purga.csv`, con `test_accessibility.gd`, `test_control_bindings.gd` y `test_translation.gd`. No se marca porque el modo daltónico usa la inicial de cada Runner en vez de un patrón, y eso lo decide Karma. Falta también que alguien revise el inglés; los bancos de práctica siguen solo en español.)
 
 ---
 
@@ -509,7 +509,7 @@ Objetivo: **una demo pública** de un Dominio completo con arte, audio y bots.
 **Depende de:** —
 
 **Criterios de aceptación**
-- [ ] `docs/dominios/01_penal_altiplano.md` con la plantilla de [04 §3](04_DOMINIOS_Y_NIVELES.md#ficha-de-dominio-plantilla) y plano.
+- [x] `docs/dominios/01_penal_altiplano.md` con la plantilla de [04 §3](04_DOMINIOS_Y_NIVELES.md#ficha-de-dominio-plantilla) y plano. (todas las secciones de la plantilla; planos en `docs/dominios/img/`.)
 
 ### PUR-071 · Blockout y navegación del Dominio 1
 **Etiquetas:** `level`  
@@ -538,7 +538,7 @@ Objetivo: **una demo pública** de un Dominio completo con arte, audio y bots.
 **Depende de:** PUR-072, PUR-054
 
 **Criterios de aceptación**
-- [ ] `bench_domain01.tscn`: ≥ 60 fps medios y ≥ 45 mínimos en GPU integrada objetivo con 8 Runners.
+- [ ] `bench_domain01.tscn`: ≥ 60 fps medios y ≥ 45 mínimos en GPU integrada objetivo con 8 Runners. (La escena existe desde 2026-12-24: `game/tools/bench_domain01.tscn`, `test_bench_report.gd`. **Falta correrla en una GPU integrada**: sin GPU no emite veredicto. En 20 s de la ronda 3 llegó a 527 llamadas de dibujo y 77 998 triángulos, frente a 300 y 80 000 de [07 §8](07_ARQUITECTURA.md#8-rendimiento-presupuesto-en-gpu-integrada-60-fps).)
 
 ### PUR-075 · Playtest y primer pase de balance
 **Etiquetas:** `balance`  

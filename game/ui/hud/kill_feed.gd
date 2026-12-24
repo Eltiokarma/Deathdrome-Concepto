@@ -87,7 +87,9 @@ func line_alpha(index: int) -> float:
 
 
 static func weapon_name(weapon_id: StringName) -> String:
-	return WEAPON_NAMES.get(weapon_id, str(weapon_id).replace("_", " "))
+	if WEAPON_NAMES.has(weapon_id):
+		return TranslationServer.translate(WEAPON_NAMES[weapon_id])
+	return str(weapon_id).replace("_", " ")
 
 
 func _push(parts: Array) -> void:
@@ -122,13 +124,13 @@ func _on_destroyed(victim: Runner, killer: Runner, weapon_id: StringName) -> voi
 			return
 		_seen_lives[id] = victim.health.life_id
 	if killer == victim:
-		_push([_name_part(victim), [" " + SELF_TEXT, PLAIN_COLOR]])
+		_push([_name_part(victim), [" " + tr(SELF_TEXT), PLAIN_COLOR]])
 	elif is_instance_valid(killer):
 		_push([_name_part(killer), [" %s " % ARROW, PLAIN_COLOR], _name_part(victim),
 				[" · " + weapon_name(weapon_id), PLAIN_COLOR]])
 	else:
 		_push([_name_part(victim),
-				[" " + UNATTRIBUTED.get(weapon_id, UNATTRIBUTED_DEFAULT), PLAIN_COLOR]])
+				[" " + tr(UNATTRIBUTED.get(weapon_id, UNATTRIBUTED_DEFAULT)), PLAIN_COLOR]])
 
 
 func _on_mercy(killer: Runner, victim_owner: Runner) -> void:
@@ -139,18 +141,18 @@ func _on_mercy(killer: Runner, victim_owner: Runner) -> void:
 		if _seen_mercy.get(id, -1) == victim_owner.health.life_id:
 			return
 		_seen_mercy[id] = victim_owner.health.life_id
-	_push([_name_part(killer), [" %s " % MERCY_TEXT, PLAIN_COLOR],
+	_push([_name_part(killer), [" %s " % tr(MERCY_TEXT), PLAIN_COLOR],
 			_name_part(victim_owner)])
 
 
 func _on_escaped(runner: Runner, _time_left: float) -> void:
 	if is_instance_valid(runner):
-		_push([_name_part(runner), [" " + ESCAPED_TEXT, ESCAPE_COLOR]])
+		_push([_name_part(runner), [" " + tr(ESCAPED_TEXT), ESCAPE_COLOR]])
 
 
 func _on_eliminated(runner: Runner) -> void:
 	if is_instance_valid(runner):
-		_push([_name_part(runner), [" " + ELIMINATED_TEXT, OUT_COLOR]])
+		_push([_name_part(runner), [" " + tr(ELIMINATED_TEXT), OUT_COLOR]])
 
 
 func _on_intro(_domain: int, _round: int, _quota: int) -> void:

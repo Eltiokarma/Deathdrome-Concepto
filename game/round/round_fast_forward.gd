@@ -17,6 +17,8 @@ const BOTTOM_MARGIN_PX := 72.0
 var player: Runner
 ## El jugador puede volver a la velocidad normal para mirar; se rearma en cada ronda.
 var wanted: bool = true
+## Runner al que sigue la cámara de la espera; lo pone MatchSpectator. Solo es para el aviso.
+var watched: Runner
 var hint := Label.new()
 var _fast: bool = false
 ## Reloj y pasos de física que había al acelerar: es a lo que se vuelve.
@@ -33,7 +35,6 @@ func _ready() -> void:
 	add_child(layer)
 	hint.name = "Hint"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.add_theme_font_size_override("font_size", FONT_PX)
 	hint.add_theme_color_override("font_outline_color", Color.BLACK)
 	hint.add_theme_constant_override("outline_size", OUTLINE_PX)
 	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
@@ -87,12 +88,17 @@ func refresh() -> void:
 	var factor: float = maxf(1.0, Balance.get_f("round.spectate_time_scale"))
 	_set_fast(waiting and wanted)
 	hint.visible = waiting
+	hint.add_theme_font_size_override("font_size", roundi(FONT_PX * UserSettings.hud_scale()))
 	if not waiting:
 		return
+	var key: String = ControlBindings.label(&"jump")
 	if wanted:
-		hint.text = "RONDA ACELERADA ×%d · Espacio: velocidad normal" % roundi(factor)
+		hint.text = tr("RONDA ACELERADA ×%d · %s: velocidad normal") % [roundi(factor), key]
 	else:
-		hint.text = "LA RONDA SIGUE PARA LOS BOTS · Espacio: acelerar ×%d" % roundi(factor)
+		hint.text = tr("LA RONDA SIGUE PARA LOS BOTS · %s: acelerar ×%d") % [
+				key, roundi(factor)]
+	if is_instance_valid(watched) and watched.stats != null:
+		hint.text = tr("MIRAS A %s · %s") % [watched.stats.display_name.to_upper(), hint.text]
 
 
 ## Solo toca el motor al cambiar de modo, y al volver deja lo que encontró: no pisa un

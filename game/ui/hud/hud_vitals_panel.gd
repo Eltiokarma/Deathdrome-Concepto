@@ -71,13 +71,13 @@ func integrity_max_text() -> String:
 func integrity_note() -> String:
 	match integrity_state():
 		Integrity.DESTROYED:
-			return DESTROYED_TEXT
+			return tr(DESTROYED_TEXT)
 		Integrity.CRITICAL:
-			return CRITICAL_TEXT
+			return tr(CRITICAL_TEXT)
 		Integrity.LOW:
-			return LOW_TEXT
+			return tr(LOW_TEXT)
 	if player.health.spawn_shield_s > 0.0:
-		return SHIELD_TEXT % player.health.spawn_shield_s
+		return tr(SHIELD_TEXT) % player.health.spawn_shield_s
 	return ""
 
 
@@ -111,8 +111,8 @@ func barrier_blocked() -> bool:
 
 func barrier_note() -> String:
 	if barrier_blocked():
-		return BLOCKED_TEXT
-	return EMPTY_TEXT if floori(player.barrier.energy) <= 0 else ""
+		return tr(BLOCKED_TEXT)
+	return tr(EMPTY_TEXT) if floori(player.barrier.energy) <= 0 else ""
 
 
 func _draw() -> void:
@@ -122,10 +122,10 @@ func _draw() -> void:
 	HudDraw.panel(self, Rect2(0.0, 0.0, WIDTH_PX, HEIGHT_PX), tint)
 	var state_color: Color = integrity_color()
 	var urgent: bool = integrity_state() == Integrity.CRITICAL
-	_draw_row(TOP_PX, INTEGRITY_LABEL, integrity_note(), state_color, integrity_text(),
+	_draw_row(TOP_PX, tr(INTEGRITY_LABEL), integrity_note(), state_color, integrity_text(),
 			integrity_max_text(), integrity_fraction(), state_color, urgent)
 	var blocked: bool = barrier_blocked()
-	_draw_row(TOP_PX + ROW_PX, BARRIER_LABEL, barrier_note(), HudDraw.BAD_COLOR,
+	_draw_row(TOP_PX + ROW_PX, tr(BARRIER_LABEL), barrier_note(), HudDraw.BAD_COLOR,
 			barrier_text(), barrier_max_text(), barrier_fraction(), tint, blocked)
 
 

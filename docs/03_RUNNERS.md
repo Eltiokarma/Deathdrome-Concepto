@@ -12,7 +12,7 @@ Corrige el fallo F3 del original (velocidad y armas no se notaban): cada punto c
 |---|---|---|---|---|---|
 | **Velocidad** (S) | Velocidad máxima | `16 + 2.5·S` m/s | 18.5 | 23.5 | 28.5 |
 |  | Aceleración (0 → máx.) | `2.6 − 0.2·S` s | 2.4 | 2.0 | 1.6 |
-| **Blindaje** (B) | Integridad máxima | `55 + 15·B` PI | 70 | 100 | 130 |
+| **Blindaje** (B) | Integridad máxima | `110 + 30·B` PI | 140 | 200 | 260 |
 |  | Masa (empuje recibido) | `0.8 + 0.1·B` | 0.9 | 1.1 | 1.3 |
 | **Manejo** (M) | Giro | `70 + 20·M` °/s | 90 | 130 | 170 |
 |  | Agarre lateral | `0.70 + 0.06·M` | 0.76 | 0.88 | 1.00 |
@@ -41,14 +41,14 @@ Comprobación: todas las filas suman 12.
 
 | Runner | Vel. máx. | Integridad | Giro | Láser | Barrera | TTK láser recibido (costado) |
 |---|---|---|---|---|---|---|
-| Puma | 26.0 m/s | 85 | 150°/s | ×0.95 | 100 | 4.04 s |
-| Kuntur | 28.5 | 85 | 130 | ×0.95 | 100 | 4.04 s |
-| Chikchi | 21.0 | 115 | 110 | ×1.05 | 120 | 5.29 s |
-| Lloqlla | 21.0 | 130 | 110 | ×1.00 | 110 | 5.92 s |
-| Illapa | 23.5 | 85 | 130 | ×1.05 | 120 | 4.04 s |
-| Wik'uña | 23.5 | 100 | 170 | ×0.90 | 90 | 4.67 s |
-| Supay | 26.0 | 100 | 110 | ×1.00 | 110 | 4.67 s |
-| Amaru | 23.5 | 100 | 130 | ×1.00 | 110 | 4.67 s |
+| Puma | 26.0 m/s | 170 | 150°/s | ×0.95 | 100 | 11.12 s |
+| Kuntur | 28.5 | 170 | 130 | ×0.95 | 100 | 11.12 s |
+| Chikchi | 21.0 | 230 | 110 | ×1.05 | 120 | 14.88 s |
+| Lloqlla | 21.0 | 260 | 110 | ×1.00 | 110 | 16.75 s |
+| Illapa | 23.5 | 170 | 130 | ×1.05 | 120 | 11.12 s |
+| Wik'uña | 23.5 | 200 | 170 | ×0.90 | 90 | 13.00 s |
+| Supay | 26.0 | 200 | 110 | ×1.00 | 110 | 13.00 s |
+| Amaru | 23.5 | 200 | 130 | ×1.00 | 110 | 13.00 s |
 
 TTK medido con un atacante de armas 3 (×1.00).
 

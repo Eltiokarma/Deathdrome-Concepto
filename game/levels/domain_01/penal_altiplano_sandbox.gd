@@ -139,6 +139,7 @@ var bot_debug: BotDebugOverlay
 var flow: MatchFlow
 var results: MatchResultsScreen
 var fast_forward: RoundFastForward
+var spectator: MatchSpectator
 var _route: Array = []
 var _route_name: String = ""
 var _waypoint: int = 0
@@ -348,6 +349,12 @@ func _setup_match_flow() -> void:
 	fast_forward.progress_path = flow.progress_path
 	fast_forward.resolution_path = flow.resolution_path
 	add_child(fast_forward)
+	spectator = MatchSpectator.new()
+	spectator.name = "MatchSpectator"
+	spectator.fast_forward = fast_forward
+	spectator.bots_source = func() -> Array[Runner]: return director.bots
+	spectator.started.connect(greybox.set_ceilings_visible.bind(false))
+	add_child(spectator)
 
 
 ## Medición sin jugador: siete bots juegan `rounds` rondas; el Runner del jugador queda

@@ -15,21 +15,32 @@ var player: Runner:
 		player = value
 		board.player = value
 		messages.player = value
+		letters.player = value
 var board := MatchBoard.new()
 var feed := KillFeed.new()
 var messages := CenterMessages.new()
+var subtitles := SoundSubtitles.new()
+var letters := RunnerLetters.new()
 ## HUD del jugador; null en el banco de pruebas, que conserva su etiqueta de depuración.
 var player_hud: PlayerHud
+var _board_top: float = TOP_PX
 
 
 func _ready() -> void:
 	board.name = "MatchBoard"
 	feed.name = "KillFeed"
 	messages.name = "CenterMessages"
+	subtitles.name = "SoundSubtitles"
+	letters.name = "RunnerLetters"
+	add_child(letters)
 	add_child(messages)
 	add_child(board)
 	add_child(feed)
+	add_child(subtitles)
 	_pin_board(TOP_PX)
+	UserSettings.changed.connect(func(key: StringName) -> void:
+		if key == UserSettingsStore.HUD_SCALE:
+			_pin_board(_board_top))
 
 
 ## Partida del menú: crea el HUD del jugador y oculta `bench_ui` (título, ayudas de teclas y
@@ -51,6 +62,7 @@ func start_player_hud(
 
 
 func _pin_board(top: float) -> void:
+	_board_top = top
 	_pin_top_right(board, top, MatchBoard.WIDTH_PX)
 	_pin_top_right(feed, top + MatchBoard.full_height() + GAP_PX, KillFeed.WIDTH_PX)
 
@@ -61,3 +73,4 @@ func _pin_top_right(control: Control, top: float, width: float) -> void:
 	control.offset_right = -MARGIN_PX
 	control.offset_top = top
 	control.offset_bottom = top + control.custom_minimum_size.y
+	HudDraw.scale_from_anchor(control)

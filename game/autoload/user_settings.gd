@@ -16,6 +16,21 @@ const SFX_VOLUME: StringName = &"sfx_volume"
 const MUSIC_VOLUME: StringName = &"music_volume"
 const FULLSCREEN: StringName = &"fullscreen"
 const MERCY_ASSIST: StringName = &"mercy_assist"
+## Accesibilidad (docs/05 §5).
+const HUD_SCALE: StringName = &"hud_scale"
+const BLINK: StringName = &"blink"
+const RUNNER_LETTERS: StringName = &"runner_letters"
+const SUBTITLES: StringName = &"subtitles"
+const CONTROLS: StringName = &"controls"
+## Idiomas con textos: el español es la base (sus frases son las claves de la tabla
+## `locale/purga.csv`) y nace elegido; el inglés, el segundo.
+const LANGUAGE: StringName = &"language"
+const LANGUAGES := {"es": "Español", "en": "English"}
+## Se carga aquí y no desde los ajustes del proyecto: en un clon limpio el editor los lee
+## antes de haber importado la tabla, y daría error.
+const TRANSLATION_PATH := "res://locale/purga.en.translation"
+const HUD_SCALE_MIN: int = 75
+const HUD_SCALE_MAX: int = 150
 const VOLUME_MAX: int = 100
 const SILENT_DB := -80.0
 ## Qué buses mueve cada volumen: «efectos» es todo lo que no es música (docs/09 §5).
@@ -40,6 +55,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	AudioDirector.ensure_buses()
+	TranslationServer.add_translation(load(TRANSLATION_PATH))
 	load_from_disk()
 	apply()
 
@@ -52,6 +68,12 @@ static func defaults() -> Dictionary:
 		MUSIC_VOLUME: VOLUME_MAX,
 		FULLSCREEN: false,
 		MERCY_ASSIST: Balance.get_b("ai.mercy_assist_enabled"),
+		HUD_SCALE: 100,
+		BLINK: true,
+		RUNNER_LETTERS: false,
+		SUBTITLES: false,
+		CONTROLS: {},
+		LANGUAGE: "es",
 	}
 
 
@@ -76,6 +98,11 @@ static func window_mode_for(fullscreen: bool,
 
 func get_value(key: StringName) -> Variant:
 	return _values[key]
+
+
+## Factor por el que se dibuja el HUD (0,75–1,5).
+func hud_scale() -> float:
+	return _values[HUD_SCALE] / 100.0
 
 
 func volume(key: StringName) -> int:
@@ -156,15 +183,25 @@ func _apply_key(key: StringName) -> void:
 				AudioServer.set_bus_mute(index, percent <= 0)
 	elif key == FULLSCREEN:
 		window_mode_applier.call(flag(FULLSCREEN))
-	# MERCY_ASSIST no toca el motor: BotDirector lo lee al nacer y escucha `changed`.
+	elif key == LANGUAGE:
+		TranslationServer.set_locale(_values[LANGUAGE])
+	elif key == CONTROLS:
+		ControlBindings.apply(_values[CONTROLS])
+	# Los demás no tocan el motor: cada quien lee el suyo y escucha `changed`.
 
 
 ## Valor válido para `key` o null si `value` no sirve.
 func _sanitize(key: StringName, value: Variant) -> Variant:
-	if VOLUME_BUSES.has(key):
+	if VOLUME_BUSES.has(key) or key == HUD_SCALE:
 		if not (value is float or value is int) or is_nan(float(value)):
 			return null
+		if key == HUD_SCALE:
+			return clampi(roundi(float(value)), HUD_SCALE_MIN, HUD_SCALE_MAX)
 		return clampi(roundi(float(value)), 0, VOLUME_MAX)
+	if key == LANGUAGE:
+		return value if value is String and LANGUAGES.has(value) else null
+	if key == CONTROLS:
+		return ControlBindings.sanitize(value)
 	return value if value is bool else null
 
 

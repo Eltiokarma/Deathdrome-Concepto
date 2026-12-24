@@ -38,8 +38,8 @@ func test_menu_loads_with_options_and_initial_focus() -> void:
 	var texts: Array[String] = []
 	for button: Button in menu.buttons:
 		texts.append(button.text)
-	assert_eq(texts, ["Jugar · Dominio 1: Penal Altiplano", "Práctica de conducción",
-			"Práctica de armas", "Opciones", "Salir"])
+	assert_eq(texts, ["Jugar · Dominio 1: Penal Altiplano", "Contraseña",
+			"Práctica de conducción", "Práctica de armas", "Opciones", "Salir"])
 	assert_true(menu.play_button.has_focus(), "El foco inicial está en Jugar")
 	assert_true(menu.main.visible)
 	assert_false(menu.select.visible)
@@ -145,3 +145,8 @@ func test_match_setup_is_consumed_once() -> void:
 	assert_false(MatchSetup.consume())
 	assert_eq(MatchSetup.runner_id, &"wikuna", "Recuerda el último Runner")
 	assert_eq(MatchSetup.bot_count, 3)
+
+
+func test_options_never_reach_the_key_hint() -> void:
+	var hint: Label = menu.main.get_child(menu.main.get_child_count() - 1)
+	assert_lt(menu.quit_button.get_global_rect().end.y, hint.get_global_rect().position.y)

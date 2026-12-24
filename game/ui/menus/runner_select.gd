@@ -88,15 +88,15 @@ func _refresh() -> void:
 	var card: Dictionary = Balance.runner_card(current_id())
 	name_label.text = stats.display_name.to_upper()
 	name_label.add_theme_color_override("font_color", stats.color)
-	meaning_label.text = "«%s»" % card.meaning if card.meaning != "" else ""
+	meaning_label.text = "«%s»" % tr(card.meaning) if card.meaning != "" else ""
 	for stat: String in _pips:
 		for point: int in range(_pips[stat].size()):
 			_pips[stat][point].color = stats.color if point < int(card[stat]) else PIP_OFF
-	detail_label.text = (
-		"Vel. máx. %.1f m/s   ·   Aceleración %.1f s\n"
-		+ "Integridad %.0f PI   ·   Giro %.0f°/s\n"
-		+ "Láser ×%.2f   ·   Barrera %.0f"
-	) % [stats.max_speed_mps, stats.accel_time_s, stats.max_integrity, stats.turn_rate_deg_s,
+	detail_label.text = "\n".join([
+		tr("Vel. máx. %.1f m/s   ·   Aceleración %.1f s"),
+		tr("Integridad %.0f PI   ·   Giro %.0f°/s"),
+		tr("Láser ×%.2f   ·   Barrera %.0f"),
+	]) % [stats.max_speed_mps, stats.accel_time_s, stats.max_integrity, stats.turn_rate_deg_s,
 		stats.laser_mult, stats.barrier_energy]
 	counter_label.text = "%d / %d" % [index + 1, ids.size()]
 	_show_model(current_id())

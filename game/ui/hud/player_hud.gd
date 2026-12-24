@@ -26,15 +26,15 @@ func _ready() -> void:
 	add_child(round_panel)
 	add_child(slots)
 	add_child(vitals)
-	round_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_place(round_panel, -HudRoundPanel.WIDTH_PX * 0.5, MARGIN_PX,
-			Vector2(HudRoundPanel.WIDTH_PX, HudRoundPanel.HEIGHT_PX))
 	vitals.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	_place(vitals, MARGIN_PX, -MARGIN_PX - HudVitalsPanel.HEIGHT_PX,
 			Vector2(HudVitalsPanel.WIDTH_PX, HudVitalsPanel.HEIGHT_PX))
 	slots.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	_place(slots, MARGIN_PX, vitals.offset_top - GROUP_GAP_PX - HudWeaponSlots.HEIGHT_PX,
 			Vector2(HudWeaponSlots.WIDTH_PX, HudWeaponSlots.HEIGHT_PX))
+	UserSettings.changed.connect(_on_setting_changed)
+	resized.connect(_layout)
+	_layout()
 	refresh()
 
 
@@ -80,6 +80,25 @@ func refresh() -> void:
 	round_panel.visible = should_show_round()
 	vitals.visible = should_show() and not player.health.destroyed
 	slots.visible = vitals.visible
+
+
+func _on_setting_changed(key: StringName) -> void:
+	if key == UserSettingsStore.HUD_SCALE:
+		_layout()
+
+
+## El panel de la ronda va arriba al centro; con el HUD tan grande que chocaría con el
+## marcador (arriba a la derecha), pasa a la esquina izquierda.
+func _layout() -> void:
+	var reach: float = (HudRoundPanel.WIDTH_PX * 0.5 + GROUP_GAP_PX + MatchBoard.WIDTH_PX
+			+ MARGIN_PX) * UserSettings.hud_scale()
+	var corner: bool = reach > size.x * 0.5
+	round_panel.set_anchors_preset(
+			Control.PRESET_TOP_LEFT if corner else Control.PRESET_CENTER_TOP)
+	_place(round_panel, MARGIN_PX if corner else -HudRoundPanel.WIDTH_PX * 0.5, MARGIN_PX,
+			Vector2(HudRoundPanel.WIDTH_PX, HudRoundPanel.HEIGHT_PX))
+	for group: Control in [round_panel, vitals, slots]:
+		HudDraw.scale_from_anchor(group)
 
 
 func _in_round() -> bool:

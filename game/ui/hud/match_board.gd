@@ -81,7 +81,7 @@ func participant_count() -> int:
 func _cells(row: Dictionary) -> Array[String]:
 	var quota: String = str(_quota) if _quota > 0 else UNKNOWN
 	var lives: String = str(row.lives) if row.lives >= 0 else UNKNOWN
-	return [row.name, "%d/%s" % [row.kills, quota], lives, STATE_TEXT[row.state]]
+	return [row.name, "%d/%s" % [row.kills, quota], lives, tr(STATE_TEXT[row.state])]
 
 
 func _row_for(runner: Runner) -> Dictionary:
@@ -181,7 +181,8 @@ func _draw() -> void:
 	var font: Font = get_theme_default_font()
 	var height: float = ROW_HEIGHT_PX * (shown + 1) + PADDING_PX * 2.0
 	draw_rect(Rect2(0.0, 0.0, WIDTH_PX, height), BACK_COLOR)
-	_draw_cells(font, HEADER, 0, HEADER_COLOR, HEADER_COLOR)
+	var header: Array = HEADER.map(func(title: String) -> String: return tr(title))
+	_draw_cells(font, header, 0, HEADER_COLOR, HEADER_COLOR)
 	for index: int in range(shown):
 		var row: Dictionary = sorted[index]
 		var top: float = PADDING_PX + ROW_HEIGHT_PX * (index + 1)
