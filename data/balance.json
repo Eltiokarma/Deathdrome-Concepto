@@ -155,20 +155,20 @@
     },
     "ram": {
       "unlock_domain": 1,
-      "damage": 60,
+      "damage": 80,
       "self_damage": 5,
       "lock_time_s": 0.3,
       "lock_range_m": 25,
       "lock_half_angle_deg": 20,
       "dash_s": 1.0,
       "dash_speed_mult": 2.2,
-      "push_mps": 14,
+      "push_mps": 9,
       "miss_slow_s": 1.5,
       "miss_slow_mult": 0.5
     },
     "drainer": {
       "unlock_domain": 1,
-      "damage_per_s": 6,
+      "damage_per_s": 10,
       "duration_s": 5,
       "tick_s": 0.5,
       "drains_barrier": true,
@@ -179,7 +179,7 @@
     },
     "ion_whip": {
       "unlock_domain": 1,
-      "damage": 20,
+      "damage": 30,
       "range_m": 15,
       "aim_half_angle_deg": 25,
       "stun_s": 1.5,
