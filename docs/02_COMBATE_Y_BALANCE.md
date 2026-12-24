@@ -122,9 +122,9 @@ Tres slots. Cada pickup llena un slot libre (se pueden repetir). Con los 3 lleno
 |---|---|---|---|---|
 | **Misil rastreador** | 1 | 100 PI directo (antes 70; originalmente 40) | Sin daño radial | Fijación base de 0.6 s, modificada por la estadística de armas del Runner, en cono de ±20° hasta 175 m. Sin fijación sale recto. Velocidad 60 m/s, giro máximo 90°/s, vida 6 s. El HUD del Dominio 1 muestra el progreso y avisa al blanco desde que empieza la fijación. La eficacia de giros y saltos para esquivarlo requiere playtest |
 | **Onda de choque** | 1 (antes 2; adelantada el 2026-12-17); carga 0,5 s antes de estallar | 110 PI en el centro → 35 PI en el borde (antes 80 → 25; originalmente 50 → 15) | Detona torres en el radio | Radio 10 m, altura 1.6 m, requiere línea de visión, no te daña |
-| **Embestida** | 1 (antes 3; adelantada el 2026-12-23) | 60 PI + empuje | — | Fijación de 0.3 s a ≤ 25 m en cono de ±20°. Impulso de 1.0 s a ×2.2 de tu velocidad máxima, con dirección asistida. Si fallas, quedas lento 1.5 s. Te hace 5 PI |
-| **Drenador** | 1 (antes 4; adelantado el 2026-12-23) | 30 PI en 5 s (6 PI/s) | Vacía tu barrera y bloquea su regeneración 5 s | Proyectil de 40 m/s, alcance 50 m |
-| **Látigo iónico** | 1 (antes 6; adelantado el 2026-12-23) | 20 PI | Aturde 1.5 s: sin dirección ni disparo, conserva el impulso | Rayo instantáneo de 15 m. Tras un aturdimiento, el blanco es inmune al aturdimiento 3 s |
+| **Embestida** | 1 (antes 3; adelantada el 2026-12-23) | 80 PI + empuje (antes 60) | — | Fijación de 0.3 s a ≤ 25 m en cono de ±20°. Impulso de 1.0 s a ×2.2 de tu velocidad máxima, con dirección asistida. Si fallas, quedas lento 1.5 s. Te hace 5 PI |
+| **Drenador** | 1 (antes 4; adelantado el 2026-12-23) | 50 PI en 5 s, 10 PI/s (antes 30, a 6 PI/s) | Vacía tu barrera y bloquea su regeneración 5 s | Proyectil de 40 m/s, alcance 50 m |
+| **Látigo iónico** | 1 (antes 6; adelantado el 2026-12-23) | 30 PI (antes 20) | Aturde 1.5 s: sin dirección ni disparo, conserva el impulso | Rayo instantáneo de 15 m. Tras un aturdimiento, el blanco es inmune al aturdimiento 3 s |
 
 ### Implementación de misil y onda (2026-11-22)
 
@@ -138,17 +138,28 @@ Tres slots. Cada pickup llena un slot libre (se pueden repetir). Con los 3 lleno
 
 ### Implementación de embestida, látigo y drenador (2026-12-23)
 
-- **Embestida.** Usa la misma fijación que el misil con sus propios `weapons.ram.lock_*`; sin fijación el impulso sale recto. Durante el impulso va a fondo, no dispara otra secundaria y, con blanco, la dirección lo busca sola al ritmo de giro del Runner. Al tocar a un rival: 60 PI, empuje de `push_mps` × (masa propia / masa del blanco) y 5 PI propios (pueden destruirte). Si el impulso se agota sin tocar a nadie, el tope de velocidad baja a `miss_slow_mult` durante `miss_slow_s`.
+- **Embestida.** Usa la misma fijación que el misil con sus propios `weapons.ram.lock_*`; sin fijación el impulso sale recto. Durante el impulso va a fondo, no dispara otra secundaria y, con blanco, la dirección lo busca sola al ritmo de giro del Runner. Al tocar a un rival: 80 PI, empuje de `push_mps` × (masa propia / masa del blanco) y 5 PI propios (pueden destruirte). Si el impulso se agota sin tocar a nadie, el tope de velocidad baja a `miss_slow_mult` durante `miss_slow_s`.
 - **Látigo iónico.** El rayo va al rival más centrado dentro de 15 m y de un cono de ±25° (`aim_half_angle_deg`), con línea de visión; si no hay ninguno, se pierde y la carga se gasta. Aturdido, el Runner no gira, no salta ni dispara, y ni acelera ni frena; un aturdimiento corta una embestida en curso. La inmunidad de 3 s cuenta desde que termina el aturdimiento: en ese rato el látigo hace daño pero no aturde. Si el daño no entra (zona franca, coraza, escudo de aparición), tampoco aturde.
-- **Drenador.** Proyectil recto, sin guía ni explosión; si hay un rival dentro de ±10° (`aim_half_angle_deg`) sale adelantado hacia donde estará. Al impactar vacía la barrera, bloquea su regeneración 5 s y deja 6 PI/s durante 5 s en dosis cada `tick_s` = 0,5 s (30 PI en total), atribuidos a quien disparó. Otro impacto reinicia la duración sin acumular. El escudo no lo para; la coraza y el escudo de aparición anulan cada dosis mientras duren.
+- **Drenador.** Proyectil recto, sin guía ni explosión; si hay un rival dentro de ±10° (`aim_half_angle_deg`) sale adelantado hacia donde estará. Al impactar vacía la barrera, bloquea su regeneración 5 s y deja 10 PI/s durante 5 s en dosis cada `tick_s` = 0,5 s (50 PI en total), atribuidos a quien disparó. Otro impacto reinicia la duración sin acumular. El escudo no lo para; la coraza y el escudo de aparición anulan cada dosis mientras duren.
 - **Marca del estado.** Mientras dura el aturdimiento, tres chispas azules giran sobre el Runner; mientras dura el drenaje, un aro verde se cierra sobre él una y otra vez. Las ve cualquiera, no solo la víctima en su HUD, y se van con el estado o con la vida.
-- Las reservas Mn con n = 3 (mód 4) reparten estas armas rotando con n y la sala; las n = 1 (mód 4) siguen dando misil.
+- Las reservas Mn con n = 3 (mód 4) de la sala 1 y las M3 de las demás reparten estas armas rotando con n y la sala: seis en total, dos de cada una. Las otras n = 3 y las n = 1 (mód 4) dan misil.
 
 Combinaciones de referencia contra 200 PI (2026-12-17):
 - Misil + misil.
 - Onda en el centro + misil (o + ~1 s de láser).
 - Torre (110 en el centro) + misil.
-- Embestida, drenador y látigo conservan sus números de diseño; su rebalanceo espera playtest.
+- Embestida + misil, o látigo + embestida + ~1 s de láser.
+
+### Rebalanceo de embestida, látigo y drenador (2026-12-24)
+
+| Arma | Antes | Ahora | Motivo |
+|---|---|---|---|
+| Embestida, daño | 60 PI | 80 PI | Es la de más riesgo (hay que chocar, cuesta 5 PI y fallar deja lento) y rendía 40 PI por disparo frente a 47 del misil |
+| Embestida, empuje (`push_mps`) | 14 m/s | 9 m/s | Mandaba al rival a 23,5 m y lo sacaba de tiro; ahora, a 9,6 m (medido contra un Runner parado de masa ligera) |
+| Látigo iónico, daño | 20 PI | 30 PI | Su valor es el aturdimiento; el daño solo acompaña |
+| Drenador | 6 PI/s | 10 PI/s | Rendía 10 PI por disparo |
+
+Reparto de las 33 armas de ataque de las salas: 15 misiles (antes 12), 12 ondas y 6 de las nuevas (antes 9). Lo medido está en [06](06_IA.md#purga-sin-cuota-2026-12-24). Sin jugar por una persona.
 
 ## 6. Ítems (uso inmediato, no ocupan slot)
 
@@ -172,7 +183,7 @@ Ocupan un slot de secundaria, como las armas, y se usan con el mismo botón (K /
 | **Señuelo** | Bengala 6 m detrás, 3 s: los misiles que te persiguen van a ella y revientan; quien te estaba fijando empieza de cero | Misil fijado |
 | **Coraza** | 3 s inmune a todo daño no letal (antes ítem del Dominio 5, 5 s) | Todo menos Purga |
 
-Reparto en el Dominio 1: en cada sala, de cada cuatro pickups M, dos son misil, uno onda y uno defensa (`PenalAltiplanoGreybox.reserve_weapon`). Las salas 1 y 2, abiertas en la ronda 1, ya reúnen las cuatro defensas.
+Reparto en el Dominio 1: en cada sala, de cada cuatro pickups M, dos son misil (en seis sitios, un arma nueva ocupa el lugar de un misil), uno onda y uno defensa (`PenalAltiplanoGreybox.reserve_weapon`). Las salas 1 y 2, abiertas en la ronda 1, ya reúnen las cuatro defensas.
 
 ### Triángulo misil > onda > escudo > misil
 
