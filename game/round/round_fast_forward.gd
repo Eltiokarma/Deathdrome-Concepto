@@ -35,7 +35,6 @@ func _ready() -> void:
 	add_child(layer)
 	hint.name = "Hint"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.add_theme_font_size_override("font_size", FONT_PX)
 	hint.add_theme_color_override("font_outline_color", Color.BLACK)
 	hint.add_theme_constant_override("outline_size", OUTLINE_PX)
 	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
@@ -89,6 +88,7 @@ func refresh() -> void:
 	var factor: float = maxf(1.0, Balance.get_f("round.spectate_time_scale"))
 	_set_fast(waiting and wanted)
 	hint.visible = waiting
+	hint.add_theme_font_size_override("font_size", roundi(FONT_PX * UserSettings.hud_scale()))
 	if not waiting:
 		return
 	if wanted:

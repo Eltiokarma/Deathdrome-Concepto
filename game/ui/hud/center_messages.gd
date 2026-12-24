@@ -69,12 +69,15 @@ var _blink_s: float = 0.0
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_setup_label(_message, MESSAGE_FONT_SIZE)
-	_setup_label(_alert, ALERT_FONT_SIZE)
+	_setup_label(_message)
+	_setup_label(_alert)
 	_alert.text = LOCKED_TEXT
 	_alert.add_theme_color_override("font_color", RED)
 	_layout()
 	get_viewport().size_changed.connect(_layout)
+	UserSettings.changed.connect(func(key: StringName) -> void:
+		if key == UserSettingsStore.HUD_SCALE:
+			_layout())
 	EventBus.round_intro_started.connect(_on_intro)
 	EventBus.round_started.connect(_on_round_started)
 	EventBus.purge_started.connect(_on_purge)
@@ -104,7 +107,7 @@ func advance(delta: float) -> void:
 	_prune_lockers()
 	if is_locked():
 		_blink_s += delta
-		_alert.modulate.a = 1.0 if fmod(_blink_s * BLINK_HZ, 1.0) < 0.5 else 0.25
+		_alert.modulate.a = HudDraw.blink_alpha(_blink_s, BLINK_HZ, 0.25)
 	_alert.visible = is_locked()
 	set_process(_left_s > 0.0 or is_locked())
 
@@ -131,10 +134,9 @@ static func pickup_text(pickup_id: StringName) -> String:
 			PICKUP_DEFAULT % str(pickup_id).replace("_", " ").to_upper())
 
 
-func _setup_label(label: Label, font_size: int) -> void:
+func _setup_label(label: Label) -> void:
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_outline_color", Color.BLACK)
 	label.add_theme_constant_override("outline_size", OUTLINE_PX)
 	label.hide()
@@ -144,10 +146,18 @@ func _setup_label(label: Label, font_size: int) -> void:
 ## Posición explícita: centrado horizontal y a una fracción fija del alto de la pantalla.
 func _layout() -> void:
 	var screen: Vector2 = get_viewport_rect().size
-	for entry: Array in [[_message, MESSAGE_ANCHOR_Y], [_alert, ALERT_ANCHOR_Y]]:
+	var board_end: float = (MatchHud.MARGIN_PX + MatchBoard.full_height()) * (
+			UserSettings.hud_scale())
+	for entry: Array in [[_message, MESSAGE_ANCHOR_Y, MESSAGE_FONT_SIZE],
+			[_alert, ALERT_ANCHOR_Y, ALERT_FONT_SIZE]]:
 		var label: Label = entry[0]
+		label.add_theme_font_size_override("font_size",
+				roundi(entry[2] * UserSettings.hud_scale()))
 		var height: float = label.get_minimum_size().y
-		label.position = Vector2(0.0, screen.y * float(entry[1]) - height * 0.5)
+		# Con el HUD ampliado el marcador baja: el mensaje no puede quedarle debajo.
+		var drop: float = maxf(0.0, board_end - screen.y * MESSAGE_ANCHOR_Y
+				+ _message.get_minimum_size().y * 0.5)
+		label.position = Vector2(0.0, screen.y * float(entry[1]) - height * 0.5 + drop)
 		label.size = Vector2(screen.x, height)
 
 

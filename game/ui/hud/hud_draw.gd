@@ -77,8 +77,18 @@ static func bar(canvas: CanvasItem, rect: Rect2, fraction: float, fill: Color) -
 
 
 ## Parpadeo de aviso: opaco la mitad del ciclo y atenuado la otra mitad.
-static func blink_alpha(clock_s: float, hertz: float = 3.0) -> float:
-	return 1.0 if fmod(clock_s * hertz, 1.0) < 0.5 else 0.5
+## Con el ajuste apagado (docs/05 §5) se queda fijo y opaco.
+static func blink_alpha(clock_s: float, hertz: float = 3.0, low: float = 0.5) -> float:
+	if not UserSettings.flag(UserSettingsStore.BLINK):
+		return 1.0
+	return 1.0 if fmod(clock_s * hertz, 1.0) < 0.5 else low
+
+
+## Escala `control` según el ajuste, desde el borde de la pantalla al que está anclado: así
+## el margen crece con él y lo apilado encima o debajo conserva su orden.
+static func scale_from_anchor(control: Control) -> void:
+	control.pivot_offset = -Vector2(control.offset_left, control.offset_top)
+	control.scale = Vector2.ONE * UserSettings.hud_scale()
 
 
 static func _cell_width(character: String, font_size: int) -> float:

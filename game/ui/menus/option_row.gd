@@ -4,7 +4,7 @@ extends PanelContainer
 ## su valor en texto. La fila entera recibe el foco; izquierda y derecha cambian el valor.
 ## Lee y escribe el ajuste `key` de UserSettings, así que no guarda estado propio.
 
-enum Kind { VOLUME, TOGGLE }
+enum Kind { VOLUME, TOGGLE, HUD_SCALE }
 
 const VOLUME_STEP: int = 5
 const ROW_HEIGHT := 52.0
@@ -48,15 +48,15 @@ func _init(setting: StringName, title: String, row_kind: Kind, help_text: String
 	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	line.add_child(title_label)
 	line.add_child(_arrow("<", -1))
-	if kind == Kind.VOLUME:
+	if has_bar():
 		line.add_child(_build_bar())
 		var gap := Control.new()
 		gap.custom_minimum_size = Vector2(16, 0)
 		line.add_child(gap)
 	value_label = MenuStyle.label("", MenuStyle.BUTTON_SIZE)
 	value_label.custom_minimum_size = Vector2(
-			VOLUME_TEXT_WIDTH if kind == Kind.VOLUME else TOGGLE_TEXT_WIDTH, 0)
-	value_label.horizontal_alignment = (HORIZONTAL_ALIGNMENT_RIGHT if kind == Kind.VOLUME
+			VOLUME_TEXT_WIDTH if has_bar() else TOGGLE_TEXT_WIDTH, 0)
+	value_label.horizontal_alignment = (HORIZONTAL_ALIGNMENT_RIGHT if has_bar()
 			else HORIZONTAL_ALIGNMENT_CENTER)
 	line.add_child(value_label)
 	line.add_child(_arrow(">", 1))
@@ -78,9 +78,14 @@ func _gui_input(event: InputEvent) -> void:
 	accept_event()
 
 
-## Un paso a la izquierda (-1) o a la derecha (+1): ±5 % de volumen, o alternar.
+## Porcentaje con barra (volúmenes y tamaño del HUD) en vez de interruptor.
+func has_bar() -> bool:
+	return kind != Kind.TOGGLE
+
+
+## Un paso a la izquierda (-1) o a la derecha (+1): ±5 %, o alternar.
 func step(direction: int) -> void:
-	if kind == Kind.VOLUME:
+	if has_bar():
 		UserSettings.set_value(key, UserSettings.volume(key) + direction * VOLUME_STEP)
 	else:
 		UserSettings.set_value(key, not UserSettings.flag(key))
@@ -89,7 +94,7 @@ func step(direction: int) -> void:
 
 ## Texto del valor actual: «80 %», «Activada» o «Desactivada».
 func value_text() -> String:
-	if kind == Kind.VOLUME:
+	if has_bar():
 		return "%d %%" % UserSettings.volume(key)
 	return TEXT_ON if UserSettings.flag(key) else TEXT_OFF
 
@@ -127,8 +132,10 @@ func _arrow(text: String, direction: int) -> Button:
 
 func _build_bar() -> Control:
 	bar = ProgressBar.new()
-	bar.min_value = 0
-	bar.max_value = UserSettingsStore.VOLUME_MAX
+	var scaling: bool = kind == Kind.HUD_SCALE
+	bar.min_value = UserSettingsStore.HUD_SCALE_MIN if scaling else 0
+	bar.max_value = (UserSettingsStore.HUD_SCALE_MAX if scaling
+			else UserSettingsStore.VOLUME_MAX)
 	bar.show_percentage = false
 	bar.custom_minimum_size = BAR_SIZE
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -144,7 +151,7 @@ func _build_bar() -> Control:
 	return bar
 
 
-## Clic o arrastre sobre la barra: el volumen va a ese punto, al paso más cercano.
+## Clic o arrastre sobre la barra: el valor va a ese punto, al paso más cercano.
 func _on_bar_input(event: InputEvent) -> void:
 	var pressing: bool = (event is InputEventMouseButton and event.pressed
 			and event.button_index == MOUSE_BUTTON_LEFT)
@@ -153,7 +160,7 @@ func _on_bar_input(event: InputEvent) -> void:
 	if not pressing and not dragging:
 		return
 	var ratio: float = clampf(event.position.x / maxf(bar.size.x, 1.0), 0.0, 1.0)
-	var steps: int = roundi(ratio * UserSettingsStore.VOLUME_MAX / VOLUME_STEP)
+	var steps: int = roundi(lerpf(bar.min_value, bar.max_value, ratio) / VOLUME_STEP)
 	grab_focus()
 	UserSettings.set_value(key, steps * VOLUME_STEP)
 	refresh()

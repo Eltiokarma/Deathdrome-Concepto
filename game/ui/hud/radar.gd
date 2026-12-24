@@ -18,6 +18,7 @@ const EXPANDED_MULT := 2.0
 const MARGIN_PX := 16.0
 ## Fracción del medio lado que ocupa el dial; el resto es el marco de la casilla.
 const DIAL_FRACTION := 0.9
+const LETTER_SIZE: int = 15
 const FRONT_STEPS := 24
 const CIRCLE_STEPS := 48
 const PANEL_COLOR := Color(0.03, 0.04, 0.06, 0.6)
@@ -55,6 +56,9 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_layout()
+	UserSettings.changed.connect(func(key: StringName) -> void:
+		if key == UserSettingsStore.HUD_SCALE:
+			_layout())
 	visible = should_show()
 
 
@@ -127,6 +131,7 @@ func blips() -> Array[Dictionary]:
 		if rival == player or rival.health.destroyed or rival.health.cloaked:
 			continue
 		result.append(_blip(Kind.RUNNER, _mark(rival.global_position), rival.stats.color))
+		result[-1].letter = RunnerLetters.letter_of(rival)
 	return result
 
 
@@ -219,12 +224,21 @@ func _draw_blip(at: Vector2, blip: Dictionary, unit: float) -> void:
 			_draw_diamond(at, reach + unit, OUTLINE_COLOR)
 			_draw_diamond(at, reach, blip.color)
 		Kind.RUNNER:
-			if blip.clipped:
+			if UserSettings.flag(UserSettingsStore.RUNNER_LETTERS):
+				_draw_letter(at - outward * (LETTER_SIZE * 0.5 if blip.clipped else 0.0), blip)
+			elif blip.clipped:
 				_draw_triangle(at - outward * 2.0 * unit, outward, 3.0 * unit, OUTLINE_COLOR)
 				_draw_triangle(at - outward * 2.0 * unit, outward, 2.25 * unit, blip.color)
 			else:
 				draw_circle(at, 2.25 * unit, OUTLINE_COLOR)
 				draw_circle(at, 1.5 * unit, blip.color)
+
+
+## Modo daltónico: la inicial del Runner en vez del punto o el triángulo de color.
+func _draw_letter(at: Vector2, blip: Dictionary) -> void:
+	var line: float = ThemeDB.fallback_font.get_height(LETTER_SIZE)
+	HudDraw.text(self, at - Vector2(LETTER_SIZE, line * 0.5), blip.letter, LETTER_SIZE,
+			blip.color, HORIZONTAL_ALIGNMENT_CENTER, LETTER_SIZE * 2.0)
 
 
 ## Triángulo centrado en `at` con la punta hacia `direction`.
@@ -254,6 +268,7 @@ func _layout() -> void:
 	offset_top = -MARGIN_PX - side
 	offset_right = -MARGIN_PX
 	offset_bottom = -MARGIN_PX
+	HudDraw.scale_from_anchor(self)
 
 
 func _mark(point: Vector3) -> Dictionary:

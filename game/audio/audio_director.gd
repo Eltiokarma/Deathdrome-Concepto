@@ -6,6 +6,9 @@ extends Node
 ## Mezcla conservadora: el motor del jugador presente, los ajenos discretos y solo los más
 ## cercanos; los avisos (fijación, Purga, cuenta atrás) van sin posición y por encima.
 
+## Sonó un aviso o un sonido de interfaz sin posición: lo escuchan los subtítulos.
+signal ui_sound(id: StringName, bus: StringName)
+
 const BUS_MUSIC: StringName = &"Música"
 const BUS_SFX: StringName = &"SFX"
 const BUS_WARNINGS: StringName = &"Avisos"
@@ -270,6 +273,7 @@ func play_ui(id: StringName, bus: StringName = BUS_UI,
 	voice.finished.connect(_release.bind(_ui_voices, voice))
 	_ui_voices.append(voice)
 	voice.play()
+	ui_sound.emit(id, bus)
 	return voice
 
 
