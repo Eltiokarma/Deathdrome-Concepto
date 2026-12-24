@@ -65,7 +65,7 @@ func _process(delta: float) -> void:
 ## `M:SS.d`; en la Purga, la palabra PURGA (docs/05).
 func clock_text() -> String:
 	if manager.state == RoundManager.State.PURGE:
-		return PURGE_TEXT
+		return tr(PURGE_TEXT)
 	var tenths: int = floori(maxf(manager.seconds_left, 0.0) * 10.0 + 0.0001)
 	return "%d:%02d.%d" % [tenths / 600, (tenths / 10) % 60, tenths % 10]
 
@@ -86,10 +86,10 @@ func is_warning() -> bool:
 
 func caption_text() -> String:
 	if is_warning():
-		return WARNING_TEXT
+		return tr(WARNING_TEXT)
 	# Quien ya escapó no está en ningún área.
 	var placed: bool = _area >= 0 and not _escaped
-	return ROUND_TEXT % manager.round_index + (AREA_TEXT % _area if placed else "")
+	return tr(ROUND_TEXT) % manager.round_index + (tr(AREA_TEXT) % _area if placed else "")
 
 
 func kills_text() -> String:
@@ -122,24 +122,24 @@ func portal_open() -> bool:
 
 func status_text() -> String:
 	if _escaped:
-		return ESCAPED_TEXT
+		return tr(ESCAPED_TEXT)
 	if player.health.destroyed:
 		return _destroyed_text()
 	if portal_open():
-		return PORTAL_TEXT
+		return tr(PORTAL_TEXT)
 	var missing: int = maxi(manager.quota - progress.kills_for(player), 0)
 	if missing == 0:
 		return ""
-	return MISSING_ONE_TEXT if missing == 1 else MISSING_TEXT % missing
+	return tr(MISSING_ONE_TEXT) if missing == 1 else tr(MISSING_TEXT) % missing
 
 
 func _destroyed_text() -> String:
 	if manager.state == RoundManager.State.PURGE:
-		return PURGED_TEXT
+		return tr(PURGED_TEXT)
 	if progress.is_eliminated(player):
-		return NO_LIVES_TEXT
+		return tr(NO_LIVES_TEXT)
 	var wait: float = respawner.time_left(player) if respawner != null else INF
-	return RESPAWN_TEXT % wait if is_finite(wait) else DESTROYED_TEXT
+	return tr(RESPAWN_TEXT) % wait if is_finite(wait) else tr(DESTROYED_TEXT)
 
 
 func status_color() -> Color:
@@ -178,11 +178,11 @@ func _draw() -> void:
 	HudDraw.figure(self, Vector2(WIDTH_PX * 0.5, CLOCK_TOP_PX), clock_text(), CLOCK_SIZE,
 			Color(clock_color(), pulse), HORIZONTAL_ALIGNMENT_CENTER)
 	var met: bool = progress.has_quota(player)
-	_draw_cell(KILLS_X, KILLS_LABEL, kills_text(), tint if met else HudDraw.TEXT_COLOR)
-	_draw_cell(LIVES_X, LIVES_LABEL, lives_text(),
+	_draw_cell(KILLS_X, tr(KILLS_LABEL), kills_text(), tint if met else HudDraw.TEXT_COLOR)
+	_draw_cell(LIVES_X, tr(LIVES_LABEL), lives_text(),
 			HudDraw.BAD_COLOR if progress.lives_left(player) <= 1 else HudDraw.TEXT_COLOR)
 	if score != null:
-		_draw_cell(SCORE_X, SCORE_LABEL, score_text(), HudDraw.TEXT_COLOR)
+		_draw_cell(SCORE_X, tr(SCORE_LABEL), score_text(), HudDraw.TEXT_COLOR)
 	HudDraw.text(self, Vector2(0.0, STATUS_TOP_PX), status_text(), STATUS_SIZE,
 			status_color(), HORIZONTAL_ALIGNMENT_CENTER, WIDTH_PX)
 

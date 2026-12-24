@@ -101,8 +101,8 @@ func show_round(summary: Dictionary) -> void:
 	mode = Mode.ROUND
 	var escaped: bool = summary.outcome == MatchFlow.Outcome.ESCAPED
 	var over: bool = summary.next == MatchFlow.Next.GAME_OVER
-	var title: String = OUTCOME_TITLE[summary.outcome]
-	_heading("DOMINIO %d · RONDA %d DE %d" % [summary.domain_id, summary.round_index,
+	var title: String = tr(OUTCOME_TITLE[summary.outcome])
+	_heading(tr("DOMINIO %d · RONDA %d DE %d") % [summary.domain_id, summary.round_index,
 			MatchFlow.ROUNDS_PER_DOMAIN], "GAME OVER · " + title if over else title,
 			MenuStyle.ACCENT if escaped else FAIL_COLOR)
 	var body := HBoxContainer.new()
@@ -118,20 +118,22 @@ func show_round(summary: Dictionary) -> void:
 	_stat(stats, "PUNTAJE DE LA RONDA", str(summary.points), MenuStyle.ACCENT)
 	for entry: Array in BREAKDOWN:
 		if summary.breakdown.has(entry[0]):
-			_stat(stats, "   " + entry[1], "%+d" % summary.breakdown[entry[0]], MenuStyle.DIM)
+			_stat(stats, "   " + tr(entry[1]), "%+d" % summary.breakdown[entry[0]], MenuStyle.DIM)
 	_stat(stats, "CRÉDITOS", str(summary.credits), FAIL_COLOR if over else MenuStyle.TEXT)
 	if not escaped:
-		var text: String = "Fallar la ronda cuesta %d crédito. La ronda se repite." % (
+		var text: String = tr("Fallar la ronda cuesta %d crédito. La ronda se repite.") % (
 				Balance.get_i("campaign.credit_cost_round_failed"))
 		if over:
-			text = "Sin créditos se pierden las rondas superadas. Empiezas otra vez con %d." % (
+			text = tr(
+					"Sin créditos se pierden las rondas superadas. Empiezas otra vez con %d.") % (
 					Balance.get_i("campaign.start_credits"))
 		var note: Label = MenuStyle.label(text, MenuStyle.HINT_SIZE, MenuStyle.DIM)
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		stats.add_child(note)
 	var cells: Array = []
 	for row: Dictionary in summary.rows:
-		cells.append([row, ["%d/%d" % [row.kills, summary.quota], OUTCOME_CELL[row.outcome],
+		cells.append([row, ["%d/%d" % [row.kills, summary.quota],
+				tr(OUTCOME_CELL[row.outcome]),
 				str(row.points)], row.outcome != MatchFlow.Outcome.ESCAPED])
 	body.add_child(_table(["RUNNER", "BAJAS", "RESULTADO", "PUNTOS"], cells))
 	_buttons(NEXT_TEXT[summary.next], flow.advance, true)
@@ -140,21 +142,21 @@ func show_round(summary: Dictionary) -> void:
 func show_domain(summary: Dictionary) -> void:
 	_clear()
 	mode = Mode.DOMAIN
-	_heading("DOMINIO %d · %s" % [summary.domain_id,
+	_heading(tr("DOMINIO %d · %s") % [summary.domain_id,
 			DOMAIN_NAMES.get(summary.domain_id, "")], "DOMINIO COMPLETADO", MenuStyle.ACCENT)
 	var stats := HBoxContainer.new()
 	stats.add_theme_constant_override("separation", 48)
 	_column.add_child(stats)
 	_stat(stats, "PUNTAJE TOTAL", str(summary.player_total), MenuStyle.ACCENT)
-	_stat(stats, "PUESTO", "%d de %d" % [summary.player_place, summary.rows.size()],
+	_stat(stats, "PUESTO", tr("%d de %d") % [summary.player_place, summary.rows.size()],
 			MenuStyle.TEXT)
 	_stat(stats, "CRÉDITOS", str(GameState.credits), MenuStyle.TEXT)
 	if not summary.password.is_empty():
-		_stat(stats, "CONTRASEÑA DEL DOMINIO %d" % (summary.domain_id + 1), summary.password,
+		_stat(stats, tr("CONTRASEÑA DEL DOMINIO %d") % (summary.domain_id + 1), summary.password,
 				MenuStyle.ACCENT)
 	var header: Array = ["RUNNER"]
 	for index: int in range(1, MatchFlow.ROUNDS_PER_DOMAIN + 1):
-		header.append("RONDA %d" % index)
+		header.append(tr("RONDA %d") % index)
 	header.append("TOTAL")
 	var cells: Array = []
 	for row: Dictionary in summary.rows:
@@ -165,8 +167,9 @@ func show_domain(summary: Dictionary) -> void:
 		cells.append([row, values, false])
 	_column.add_child(_table(header, cells))
 	if not summary.password.is_empty():
-		_column.add_child(MenuStyle.label("Anótala: abre el Dominio %d desde «Contraseña», en el menú, "
-				% (summary.domain_id + 1) + "cuando exista.",
+		_column.add_child(MenuStyle.label(tr(
+				"Anótala: abre el Dominio %d desde «Contraseña», en el menú, cuando exista.")
+				% (summary.domain_id + 1),
 				MenuStyle.HINT_SIZE, MenuStyle.DIM))
 	_buttons("Volver al menú principal", flow.quit_to_menu, false)
 
@@ -212,7 +215,7 @@ func _table(header: Array, cells: Array) -> GridContainer:
 		grid.add_child(_cell(header[index], MenuStyle.DIM, index > 0, MenuStyle.HINT_SIZE))
 	for entry: Array in cells:
 		var row: Dictionary = entry[0]
-		var runner_name: String = row.name + (PLAYER_TAG if row.is_player else "")
+		var runner_name: String = row.name + (tr(PLAYER_TAG) if row.is_player else "")
 		var tint: Color = row.color
 		var text_color: Color = MenuStyle.ACCENT if row.is_player else MenuStyle.TEXT
 		if entry[2]:
@@ -247,8 +250,8 @@ func _buttons(primary_text: String, action: Callable, with_menu: bool) -> void:
 		menu_button = MenuStyle.button("Salir al menú principal")
 		menu_button.pressed.connect(flow.quit_to_menu)
 		line.add_child(menu_button)
-	var hint: Label = MenuStyle.label(("← → / cruceta: elegir   ·   " if with_menu else "")
-			+ "Enter / A: aceptar", MenuStyle.HINT_SIZE, MenuStyle.DIM)
+	var hint: Label = MenuStyle.label("← → / cruceta: elegir   ·   Enter / A: aceptar"
+			if with_menu else "Enter / A: aceptar", MenuStyle.HINT_SIZE, MenuStyle.DIM)
 	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	line.add_child(hint)

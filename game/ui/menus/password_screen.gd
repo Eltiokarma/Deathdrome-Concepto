@@ -96,15 +96,15 @@ func type_sign(sign_text: String) -> bool:
 
 func submit() -> void:
 	if text().length() < cells.size():
-		_say("Faltan signos: la contraseña tiene %d." % cells.size(), ERROR_COLOR)
+		_say(tr("Faltan signos: la contraseña tiene %d.") % cells.size(), ERROR_COLOR)
 		return
 	var data: Dictionary = GameState.restore(text())
 	if data.is_empty():
 		_say("Esa contraseña no existe. Revisa que esté bien copiada.", ERROR_COLOR)
 		return
-	var line: String = "Dominio %d abierto. Créditos: %d." % [data.domain, data.credits]
+	var line: String = tr("Dominio %d abierto. Créditos: %d.") % [data.domain, data.credits]
 	if data.domain > MainMenu.LAST_BUILT_DOMAIN:
-		line += " Ese Dominio todavía no existe: queda guardado para cuando esté."
+		line += " " + tr("Ese Dominio todavía no existe: queda guardado para cuando esté.")
 	_say(line, MenuStyle.ACCENT)
 
 

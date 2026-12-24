@@ -133,6 +133,10 @@ select_runner={
 ])
 }
 
+[internationalization]
+
+locale/fallback="es"
+
 [layer_names]
 
 3d_physics/layer_1="world"

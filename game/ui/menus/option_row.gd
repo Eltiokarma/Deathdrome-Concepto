@@ -4,10 +4,10 @@ extends PanelContainer
 ## su valor en texto. La fila entera recibe el foco; izquierda y derecha cambian el valor.
 ## Lee y escribe el ajuste `key` de UserSettings, así que no guarda estado propio.
 
-enum Kind { VOLUME, TOGGLE, HUD_SCALE }
+enum Kind { VOLUME, TOGGLE, HUD_SCALE, LANGUAGE }
 
 const VOLUME_STEP: int = 5
-const ROW_HEIGHT := 52.0
+const ROW_HEIGHT := 46.0
 const ARROW_WIDTH := 44.0
 const BAR_SIZE := Vector2(190, 12)
 ## Ancho fijo del valor: el más largo («Desactivada», «100 %») cabe sin mover nada.
@@ -71,7 +71,7 @@ func _gui_input(event: InputEvent) -> void:
 		step(-1)
 	elif event.is_action_pressed("ui_right", true):
 		step(1)
-	elif event.is_action_pressed("ui_accept") and kind == Kind.TOGGLE:
+	elif event.is_action_pressed("ui_accept") and not has_bar():
 		step(1)
 	else:
 		return
@@ -80,13 +80,17 @@ func _gui_input(event: InputEvent) -> void:
 
 ## Porcentaje con barra (volúmenes y tamaño del HUD) en vez de interruptor.
 func has_bar() -> bool:
-	return kind != Kind.TOGGLE
+	return kind in [Kind.VOLUME, Kind.HUD_SCALE]
 
 
 ## Un paso a la izquierda (-1) o a la derecha (+1): ±5 %, o alternar.
 func step(direction: int) -> void:
 	if has_bar():
 		UserSettings.set_value(key, UserSettings.volume(key) + direction * VOLUME_STEP)
+	elif kind == Kind.LANGUAGE:
+		var codes: Array = UserSettingsStore.LANGUAGES.keys()
+		var at: int = codes.find(UserSettings.get_value(key))
+		UserSettings.set_value(key, codes[posmod(at + direction, codes.size())])
 	else:
 		UserSettings.set_value(key, not UserSettings.flag(key))
 	refresh()
@@ -96,6 +100,8 @@ func step(direction: int) -> void:
 func value_text() -> String:
 	if has_bar():
 		return "%d %%" % UserSettings.volume(key)
+	if kind == Kind.LANGUAGE:
+		return UserSettingsStore.LANGUAGES[UserSettings.get_value(key)]
 	return TEXT_ON if UserSettings.flag(key) else TEXT_OFF
 
 

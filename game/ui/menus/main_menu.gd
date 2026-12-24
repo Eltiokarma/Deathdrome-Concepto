@@ -96,6 +96,7 @@ func open_options() -> void:
 
 func close_options() -> void:
 	options.hide()
+	_refresh_progress()
 	main.show()
 	options_button.grab_focus()
 
@@ -154,9 +155,10 @@ func _build_main() -> void:
 
 ## Lo guardado: créditos, y el mejor puntaje cuando ya hay uno.
 func _refresh_progress() -> void:
-	progress_label.text = "Créditos: %d" % GameState.credits
+	progress_label.text = tr("Créditos: %d") % GameState.credits
 	if GameState.best_score(1) > 0:
-		progress_label.text += "   ·   Mejor puntaje del Dominio 1: %d" % GameState.best_score(1)
+		progress_label.text += (
+				"   ·   " + tr("Mejor puntaje del Dominio 1: %d") % GameState.best_score(1))
 
 
 func _option(parent: Container, text: String, action: Callable) -> Button:

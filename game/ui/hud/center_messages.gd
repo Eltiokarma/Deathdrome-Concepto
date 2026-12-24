@@ -130,8 +130,9 @@ func alert_text() -> String:
 
 
 static func pickup_text(pickup_id: StringName) -> String:
-	return PICKUP_TEXT.get(pickup_id,
-			PICKUP_DEFAULT % str(pickup_id).replace("_", " ").to_upper())
+	if PICKUP_TEXT.has(pickup_id):
+		return TranslationServer.translate(PICKUP_TEXT[pickup_id])
+	return PICKUP_DEFAULT % str(pickup_id).replace("_", " ").to_upper()
 
 
 func _setup_label(label: Label) -> void:
@@ -195,21 +196,21 @@ func _prune_lockers() -> void:
 func _on_intro(_domain: int, round_index: int, quota: int) -> void:
 	_lockers.clear()
 	_alert.hide()
-	_show(INTRO_TEXT_ONE % round_index if quota == 1 else INTRO_TEXT % [round_index, quota],
+	_show(tr(INTRO_TEXT_ONE) % round_index if quota == 1 else tr(INTRO_TEXT) % [round_index, quota],
 			WHITE, INTRO_S, Priority.ROUND)
 
 
 func _on_round_started() -> void:
-	_show(GO_TEXT, _player_color(), GO_S, Priority.ROUND)
+	_show(tr(GO_TEXT), _player_color(), GO_S, Priority.ROUND)
 
 
 func _on_purge() -> void:
-	_show(PURGE_TEXT, RED, PURGE_S, Priority.ROUND)
+	_show(tr(PURGE_TEXT), RED, PURGE_S, Priority.ROUND)
 
 
 func _on_quota_reached(runner: Runner) -> void:
 	if _is_player(runner):
-		_show(QUOTA_TEXT, _player_color(), QUOTA_S, Priority.ROUND)
+		_show(tr(QUOTA_TEXT), _player_color(), QUOTA_S, Priority.ROUND)
 
 
 func _on_pickup(runner: Runner, pickup_id: StringName) -> void:
@@ -220,22 +221,22 @@ func _on_pickup(runner: Runner, pickup_id: StringName) -> void:
 ## Solo para quien pisó el botón: le dice cuánto dura la sección que acaba de encender.
 func _on_antigrav(_zone: Node3D, trigger: Runner, seconds: float) -> void:
 	if _is_player(trigger):
-		_show(ANTIGRAV_TEXT % roundi(seconds), ANTIGRAV_COLOR, ANTIGRAV_S, Priority.PICKUP)
+		_show(tr(ANTIGRAV_TEXT) % roundi(seconds), ANTIGRAV_COLOR, ANTIGRAV_S, Priority.PICKUP)
 
 
 func _on_score(runner: Runner, delta: int, reason: StringName) -> void:
 	if _is_player(runner) and reason == MERCY_REASON:
-		_show(MERCY_TEXT % delta, GOLD, MERCY_S, Priority.SCORE)
+		_show(tr(MERCY_TEXT) % delta, GOLD, MERCY_S, Priority.SCORE)
 
 
 func _on_stunned(runner: Runner, seconds: float) -> void:
 	if _is_player(runner):
-		_show(STUNNED_TEXT, STUNNED_COLOR, seconds, Priority.SCORE)
+		_show(tr(STUNNED_TEXT), STUNNED_COLOR, seconds, Priority.SCORE)
 
 
 func _on_drained(victim: Runner, _source: Runner) -> void:
 	if _is_player(victim):
-		_show(DRAINED_TEXT, DRAINED_COLOR, DRAINED_S, Priority.SCORE)
+		_show(tr(DRAINED_TEXT), DRAINED_COLOR, DRAINED_S, Priority.SCORE)
 
 
 func _on_lock_started(attacker: Runner, target: Runner, _weapon: StringName) -> void:

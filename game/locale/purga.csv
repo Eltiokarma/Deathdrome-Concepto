@@ -1,0 +1,242 @@
+es,en
+PURGA,PURGE
+COMBATE VEHICULAR DE ARENA · PROTOTIPO,ARENA VEHICULAR COMBAT · PROTOTYPE
+Jugar · Dominio 1: Penal Altiplano,Play · Domain 1: Altiplano Prison
+Contraseña,Password
+Práctica de conducción,Driving practice (in Spanish)
+Práctica de armas,Weapons practice (in Spanish)
+Opciones,Options
+Salir,Quit
+↑ ↓ / cruceta: elegir   ·   Enter / A: aceptar   ·   Ratón: clic,↑ ↓ / D-pad: choose   ·   Enter / A: select   ·   Mouse: click
+Créditos: %d,Credits: %d
+Mejor puntaje del Dominio 1: %d,Best Domain 1 score: %d
+CONTRASEÑA,PASSWORD
+La que sale al completar un Dominio.,The one you get for completing a Domain.
+Usar contraseña,Use password
+Volver,Back
+"Escribe la clave, o ← →: casilla y ↑ ↓: signo   ·   Ctrl+V: pegar   ·   Enter / A: usar   ·   Esc / B: volver","Type it, or ← →: slot and ↑ ↓: character   ·   Ctrl+V: paste   ·   Enter / A: use   ·   Esc / B: back"
+Faltan signos: la contraseña tiene %d.,Too short: a password has %d characters.
+Esa contraseña no existe. Revisa que esté bien copiada.,That password does not exist. Check that you copied it correctly.
+Dominio %d abierto. Créditos: %d.,Domain %d unlocked. Credits: %d.
+Ese Dominio todavía no existe: queda guardado para cuando esté.,That Domain does not exist yet: it is saved for when it does.
+ELIGE TU RUNNER,CHOOSE YOUR RUNNER
+VELOCIDAD,SPEED
+BLINDAJE,ARMOR
+MANEJO,HANDLING
+ARMAS,WEAPONS
+puma,puma
+cóndor,condor
+granizo,hail
+huaico,mudslide
+rayo,lightning
+vicuña,vicuña
+demonio andino,Andean demon
+serpiente sagrada,sacred serpent
+Vel. máx. %.1f m/s   ·   Aceleración %.1f s,Top speed %.1f m/s   ·   Acceleration %.1f s
+Integridad %.0f PI   ·   Giro %.0f°/s,Integrity %.0f IP   ·   Turning %.0f°/s
+Láser ×%.2f   ·   Barrera %.0f,Laser ×%.2f   ·   Barrier %.0f
+<  Anterior,<  Previous
+Siguiente  >,Next  >
+¡VAMOS!,GO!
+← → / cruceta: cambiar Runner   ·   Enter / A: empezar   ·   Esc / B: volver,← → / D-pad: change Runner   ·   Enter / A: start   ·   Esc / B: back
+OPCIONES,OPTIONS
+SONIDO,SOUND
+PANTALLA,DISPLAY
+PARTIDA,GAME
+IMAGEN,PICTURE
+ACCESIBILIDAD,ACCESSIBILITY
+Accesibilidad,Accessibility
+Controles,Controls
+Volumen general,Master volume
+Sube o baja todo el sonido del juego.,Raises or lowers all the sound in the game.
+Volumen de efectos,Effects volume
+"Motores, armas, explosiones, avisos e interfaz.","Engines, weapons, explosions, warnings and interface."
+Volumen de música,Music volume
+La música que pongas en la carpeta «music» de los datos del juego.,"The music you put in the ""music"" folder of the game data."
+Pantalla completa,Fullscreen
+"Desactivada, el juego va en una ventana.","When off, the game runs in a window."
+Ayuda tras tres muertes,Help after three deaths
+"Tras tres muertes seguidas sin baja, los rivales aflojan hasta tu siguiente baja.","After three deaths in a row with no kill, rivals ease off until your next kill."
+Activada,On
+Desactivada,Off
+Tamaño del HUD,HUD size
+"Marcadores, radar y mensajes de la partida, del 75 % al 150 %.","Scoreboards, radar and in-game messages, from 75% to 150%."
+Letras en los rivales,Letters on rivals
+"La inicial de cada Runner, sobre él y en el radar, para no depender del color.","Each Runner's initial, above it and on the radar, so color is not the only cue."
+Parpadeo de avisos,Blinking warnings
+"Desactivado, los avisos urgentes se quedan fijos en pantalla.","When off, urgent warnings stay steady on screen."
+Subtítulos de avisos,Warning subtitles
+"Escribe en pantalla los avisos sonoros: fijación, cuota, sirena y cuenta atrás.","Writes sound warnings on screen: lock-on, quota, siren and countdown."
+↑ ↓: elegir   ·   ← →: cambiar   ·   Esc / B: volver   ·   Ratón: clic en las flechas o en la barra,↑ ↓: choose   ·   ← →: change   ·   Esc / B: back   ·   Mouse: click the arrows or the bar
+CONTROLES,CONTROLS
+ACCIÓN,ACTION
+TECLADO Y RATÓN,KEYBOARD AND MOUSE
+MANDO,GAMEPAD
+Acelerar,Accelerate
+Frenar,Brake
+Girar a la izquierda,Steer left
+Girar a la derecha,Steer right
+Saltar / planear,Jump / glide
+Láser,Laser
+Secundaria,Secondary weapon
+Secundaria anterior,Previous secondary
+Secundaria siguiente,Next secondary
+Barrera,Barrier
+Cambiar cámara,Change camera
+Mirar atrás,Look back
+Radar ampliado,Enlarged radar
+Pausa,Pause
+Desatascarse,Get unstuck
+Restaurar los de fábrica,Restore defaults
+Elige una casilla y pulsa el control nuevo.,"Choose a box, then press the new control."
+Pulsa una tecla o un botón del ratón. Esc: dejarlo como estaba.,Press a key or a mouse button. Esc: leave it as it was.
+Pulsa un botón o mueve un gatillo o stick del mando.,"Press a button, or move a trigger or stick, on the gamepad."
+Controles de fábrica restaurados.,Default controls restored.
+Sin cambios.,No changes.
+"Lo usaba «%s», que pasa a %s.","It was used by ""%s"", which is now %s."
+Espacio,Space
+Enter,Enter
+Esc,Esc
+Tab,Tab
+Ctrl,Ctrl
+Mayús,Shift
+Alt,Alt
+Retroceso,Backspace
+Clic izq.,Left click
+Clic der.,Right click
+Clic central,Middle click
+Rueda ↑,Wheel ↑
+Rueda ↓,Wheel ↓
+Ratón %d,Mouse %d
+Stick izq.,L stick
+Stick der.,R stick
+Cruceta ↑,D-pad ↑
+Cruceta ↓,D-pad ↓
+Cruceta ←,D-pad ←
+Cruceta →,D-pad →
+Botón %d,Button %d
+Stick izq. ←,L stick ←
+Stick izq. →,L stick →
+Stick izq. ↑,L stick ↑
+Stick izq. ↓,L stick ↓
+Stick der. ←,R stick ←
+Stick der. →,R stick →
+Stick der. ↑,R stick ↑
+Stick der. ↓,R stick ↓
+PAUSA,PAUSED
+Continuar,Resume
+Reiniciar ronda,Restart round
+Salir al menú principal,Quit to main menu
+%s / %s: continuar,%s / %s: resume
+ESCAPASTE POR EL PORTAL,YOU ESCAPED THROUGH THE PORTAL
+ELIMINADO · SIN VIDAS,ELIMINATED · NO LIVES LEFT
+TE ALCANZÓ LA PURGA,THE PURGE CAUGHT YOU
+ESCAPÓ,ESCAPED
+ELIMINADO,ELIMINATED
+PURGADO,PURGED
+Siguiente ronda,Next round
+Resumen del Dominio,Domain summary
+Reintentar ronda,Retry round
+Volver al inicio del Dominio,Back to the start of the Domain
+Bajas,Kills
+Remates de piloto,Pilot finishers
+Escape,Escape
+Muertes sin rival,Deaths without a rival
+PENAL ALTIPLANO,ALTIPLANO PRISON
+ · TÚ, · YOU
+DOMINIO %d · RONDA %d DE %d,DOMAIN %d · ROUND %d OF %d
+BAJAS,KILLS
+TIEMPO RESTANTE,TIME LEFT
+PUNTAJE DE LA RONDA,ROUND SCORE
+CRÉDITOS,CREDITS
+Fallar la ronda cuesta %d crédito. La ronda se repite.,Failing the round costs %d credit. You play it again.
+Sin créditos se pierden las rondas superadas. Empiezas otra vez con %d.,"Out of credits, you lose the rounds you cleared. You start over with %d."
+RUNNER,RUNNER
+RESULTADO,RESULT
+PUNTOS,POINTS
+DOMINIO %d · %s,DOMAIN %d · %s
+DOMINIO COMPLETADO,DOMAIN COMPLETE
+PUNTAJE TOTAL,TOTAL SCORE
+PUESTO,PLACE
+%d de %d,%d of %d
+CONTRASEÑA DEL DOMINIO %d,DOMAIN %d PASSWORD
+TOTAL,TOTAL
+"Anótala: abre el Dominio %d desde «Contraseña», en el menú, cuando exista.","Write it down: it unlocks Domain %d from ""Password"", in the menu, once that Domain exists."
+Volver al menú principal,Back to main menu
+← → / cruceta: elegir   ·   Enter / A: aceptar,← → / D-pad: choose   ·   Enter / A: select
+Enter / A: aceptar,Enter / A: select
+RONDA ACELERADA ×%d · %s: velocidad normal,ROUND AT ×%d SPEED · %s: normal speed
+LA RONDA SIGUE PARA LOS BOTS · %s: acelerar ×%d,THE ROUND GOES ON FOR THE BOTS · %s: speed up ×%d
+MIRAS A %s · %s,WATCHING %s · %s
+SECUNDARIAS,SECONDARY WEAPONS
+FIJANDO %d %%,LOCKING %d%%
+FIJADO,LOCKED
+RONDA %d,ROUND %d
+ · ÁREA %d, · AREA %d
+PURGA INMINENTE,PURGE IMMINENT
+VIDAS,LIVES
+FALTAN %d BAJAS,%d KILLS TO GO
+FALTA 1 BAJA,1 KILL TO GO
+PORTAL ABIERTO · VUELVE AL ÁREA 0,PORTAL OPEN · RETURN TO AREA 0
+DESTRUIDO,DESTROYED
+DESTRUIDO · REAPARECES EN %.1f s,DESTROYED · RESPAWN IN %.1f s
+SIN VIDAS · FUERA DE LA RONDA,NO LIVES · OUT OF THE ROUND
+EN JUEGO,IN PLAY
+CAÍDO,DOWN
+ESTADO,STATUS
+láser,laser
+misil,missile
+onda de choque,shockwave
+barrera,barrier
+embestida,ram
+drenador,drainer
+látigo iónico,ion whip
+escudo,shield
+reparación,repair kit
+señuelo,decoy
+blindaje,armor shell
+torre de fusión,fusion tower
+Purga,Purge
+cayó en la Purga,died in the Purge
+fue alcanzado por una torre,was hit by a tower
+cayó al vacío,fell into the void
+se estrelló contra una barrera,crashed into a barrier
+fue destruido,was destroyed
+se destruyó,self-destructed
+remató al piloto de,finished the pilot of
+escapó,escaped
+eliminado,eliminated
+[pitido rápido: te están fijando],[fast beep: you are being locked on]
+"[acorde: cuota cumplida, portal abierto]","[chord: quota met, portal open]"
+[sirena: empieza la Purga],[siren: the Purge begins]
+[pitido: cuenta atrás],[beep: countdown]
+[pitido largo: empieza la ronda],[long beep: the round begins]
+INTEGRIDAD,INTEGRITY
+BARRERA,BARRIER
+BAJA,LOW
+CRÍTICA,CRITICAL
+ESCUDO %.1f s,SHIELD %.1f s
+BLOQUEADA,BLOCKED
+AGOTADA,EMPTY
+RONDA %d — %d BAJAS PARA ESCAPAR,ROUND %d — %d KILLS TO ESCAPE
+RONDA %d — 1 BAJA PARA ESCAPAR,ROUND %d — 1 KILL TO ESCAPE
+CUOTA CUMPLIDA — VUELVE AL ÁREA 0,QUOTA MET — RETURN TO AREA 0
+REMATE +%d,FINISHER +%d
+ANTIGRAVEDAD · %d s,ANTIGRAVITY · %d s
+ATURDIDO,STUNNED
+BARRERA DRENADA,BARRIER DRAINED
+⚠ TE TIENEN FIJADO ⚠,⚠ YOU ARE LOCKED ON ⚠
+MISIL RECOGIDO,MISSILE PICKED UP
+ONDA DE CHOQUE RECOGIDA,SHOCKWAVE PICKED UP
+EMBESTIDA RECOGIDA,RAM PICKED UP
+DRENADOR RECOGIDO,DRAINER PICKED UP
+LÁTIGO IÓNICO RECOGIDO,ION WHIP PICKED UP
+SALUD RECOGIDA,HEALTH PICKED UP
+CRÉDITO DE VIDA RECOGIDO,EXTRA LIFE PICKED UP
+LLAVE RECOGIDA,KEY PICKED UP
+CAMUFLAJE RECOGIDO,CLOAK PICKED UP
+REPARACIÓN RECOGIDA,REPAIR KIT PICKED UP
+BLINDAJE RECOGIDO,ARMOR SHELL PICKED UP
+ESCUDO RECOGIDO,SHIELD PICKED UP
+SEÑUELO RECOGIDO,DECOY PICKED UP
+SEÑUELOS RECOGIDOS,DECOYS PICKED UP

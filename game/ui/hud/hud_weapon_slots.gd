@@ -42,7 +42,7 @@ func slot_names() -> Array[String]:
 	var names: Array[String] = []
 	for index: int in range(player.inventory.capacity()):
 		names.append(KillFeed.weapon_name(player.inventory.slots[index]).to_upper()
-				if index < player.inventory.slots.size() else EMPTY_TEXT)
+				if index < player.inventory.slots.size() else tr(EMPTY_TEXT))
 	return names
 
 
@@ -58,8 +58,8 @@ func lock_text() -> String:
 	if player.missile_lock.target == null:
 		return ""
 	if player.missile_lock.progress >= 1.0:
-		return LOCKED_TEXT
-	return LOCKING_TEXT % roundi(player.missile_lock.progress * 100.0)
+		return tr(LOCKED_TEXT)
+	return tr(LOCKING_TEXT) % roundi(player.missile_lock.progress * 100.0)
 
 
 func slot_rect(index: int) -> Rect2:
@@ -86,7 +86,7 @@ func _draw() -> void:
 		return
 	var tint: Color = player.stats.color
 	HudDraw.panel(self, Rect2(0.0, 0.0, WIDTH_PX, HEIGHT_PX), tint)
-	HudDraw.text(self, Vector2(PAD_PX, CAPTION_TOP_PX), CAPTION_TEXT, CAPTION_SIZE,
+	HudDraw.text(self, Vector2(PAD_PX, CAPTION_TOP_PX), tr(CAPTION_TEXT), CAPTION_SIZE,
 			HudDraw.MUTED_COLOR)
 	HudDraw.text(self, Vector2(PAD_PX, CAPTION_TOP_PX), lock_text(), CAPTION_SIZE,
 			HudDraw.WARN_COLOR, HORIZONTAL_ALIGNMENT_RIGHT, WIDTH_PX - PAD_PX * 2.0)

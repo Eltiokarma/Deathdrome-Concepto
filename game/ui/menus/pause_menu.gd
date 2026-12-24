@@ -79,8 +79,7 @@ func _process(_delta: float) -> void:
 	_shown = paused
 	panel.visible = paused
 	if paused:
-		hint.text = "%s / %s: continuar" % [ControlBindings.label(&"pause"),
-				ControlBindings.label(&"pause", ControlBindings.Device.PAD)]
+		_refresh_hint()
 		restart_button.visible = flow != null and flow.can_restart()
 		resume_button.grab_focus()
 	else:
@@ -99,8 +98,15 @@ func open_options() -> void:
 func close_options() -> void:
 	options.hide()
 	if _shown:
+		_refresh_hint()
 		panel.show()
 		options_button.grab_focus()
+
+
+## La tecla de pausa y el idioma se pueden cambiar desde las propias opciones.
+func _refresh_hint() -> void:
+	hint.text = tr("%s / %s: continuar") % [ControlBindings.label(&"pause"),
+			ControlBindings.label(&"pause", ControlBindings.Device.PAD)]
 
 
 func resume() -> void:

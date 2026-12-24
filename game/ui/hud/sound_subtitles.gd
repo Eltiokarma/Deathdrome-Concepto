@@ -60,7 +60,7 @@ func advance(real_s: float) -> void:
 func lines() -> Array[String]:
 	var result: Array[String] = []
 	for id: StringName in _left:
-		result.append(TEXT[id])
+		result.append(tr(TEXT[id]))
 	return result
 
 

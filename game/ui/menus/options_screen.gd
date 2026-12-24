@@ -101,6 +101,8 @@ func _build_main_rows() -> void:
 	_section("PARTIDA")
 	_row(UserSettingsStore.MERCY_ASSIST, "Ayuda tras tres muertes", OptionRow.Kind.TOGGLE,
 			"Tras tres muertes seguidas sin baja, los rivales aflojan hasta tu siguiente baja.")
+	_row(UserSettingsStore.LANGUAGE, "Idioma / Language", OptionRow.Kind.LANGUAGE,
+			"Menús y textos de la partida. / Menus and in-game text.")
 
 
 func _build_footer() -> void:

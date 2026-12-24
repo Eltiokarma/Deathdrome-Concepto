@@ -93,11 +93,12 @@ func refresh() -> void:
 		return
 	var key: String = ControlBindings.label(&"jump")
 	if wanted:
-		hint.text = "RONDA ACELERADA ×%d · %s: velocidad normal" % [roundi(factor), key]
+		hint.text = tr("RONDA ACELERADA ×%d · %s: velocidad normal") % [roundi(factor), key]
 	else:
-		hint.text = "LA RONDA SIGUE PARA LOS BOTS · %s: acelerar ×%d" % [key, roundi(factor)]
+		hint.text = tr("LA RONDA SIGUE PARA LOS BOTS · %s: acelerar ×%d") % [
+				key, roundi(factor)]
 	if is_instance_valid(watched) and watched.stats != null:
-		hint.text = "MIRAS A %s · %s" % [watched.stats.display_name.to_upper(), hint.text]
+		hint.text = tr("MIRAS A %s · %s") % [watched.stats.display_name.to_upper(), hint.text]
 
 
 ## Solo toca el motor al cambiar de modo, y al volver deja lo que encontró: no pisa un

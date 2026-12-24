@@ -240,7 +240,7 @@ func test_options_open_from_main_menu_and_back_restores_focus() -> void:
 	assert_true(menu.options.visible, "Aceptar en «Opciones» abre la pantalla")
 	assert_false(menu.main.visible)
 	var rows: Array[OptionRow] = menu.options.rows
-	assert_eq(rows.size(), 5)
+	assert_eq(rows.size(), 6)
 	assert_true(rows[0].has_focus(), "El foco inicial cae en la primera fila")
 	assert_eq(rows[0].key, KEYS.MASTER_VOLUME)
 	await _press("ui_cancel")
@@ -289,6 +289,8 @@ func test_rows_navigate_and_change_values_with_actions() -> void:
 	var before: bool = UserSettings.flag(KEYS.MERCY_ASSIST)
 	await _press("ui_left")
 	assert_eq(UserSettings.flag(KEYS.MERCY_ASSIST), not before)
+	await _press("ui_down")
+	assert_eq(rows[5].value_label.text, "Español")
 	await _press("ui_down")
 	assert_true(screen.back_button.has_focus(), "Tras la última fila viene «Volver»")
 	await _press("ui_down")
