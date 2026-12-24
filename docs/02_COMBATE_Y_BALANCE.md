@@ -155,7 +155,7 @@ Combinaciones de referencia contra 200 PI (2026-12-17):
 | Arma | Antes | Ahora | Motivo |
 |---|---|---|---|
 | Embestida, daño | 60 PI | 80 PI | Es la de más riesgo (hay que chocar, cuesta 5 PI y fallar deja lento) y rendía 40 PI por disparo frente a 47 del misil |
-| Embestida, empuje (`push_mps`) | 14 m/s | 9 m/s | Mandaba al rival a 23,5 m y lo sacaba de tiro; ahora, a 9,6 m (medido contra un Runner parado de masa ligera) |
+| Embestida, empuje (`push_mps`) | 14 m/s | 9 m/s | Mandaba al rival a 23,5 m y lo sacaba de tiro; ahora, a 9,6 m (medido contra un Runner parado de masa estándar o ligera) |
 | Látigo iónico, daño | 20 PI | 30 PI | Su valor es el aturdimiento; el daño solo acompaña |
 | Drenador | 6 PI/s | 10 PI/s | Rendía 10 PI por disparo |
 
