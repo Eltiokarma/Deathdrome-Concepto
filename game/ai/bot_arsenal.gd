@@ -60,6 +60,13 @@ func wanted(target: Runner, distance: float) -> StringName:
 	return &""
 
 
+func has_offense() -> bool:
+	for id: StringName in _runner.inventory.slots:
+		if id in SecondaryWeapon.FIREABLE:
+			return true
+	return false
+
+
 ## Si el arma `id` conviene a esta distancia y contra este rival (el misil vale siempre).
 func _fits(id: StringName, target: Runner, distance: float) -> bool:
 	match id:

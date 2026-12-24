@@ -341,6 +341,32 @@ func test_retreat_lasts_one_orb_unless_the_bot_is_still_below_the_retreat_thresh
 	assert_eq(brain._pickup, second, "Y elige el siguiente orbe sin esperar el plazo")
 
 
+func test_out_of_time_without_quota_the_bot_stops_healing_and_topping_up() -> void:
+	var brain: BotBrain = bots[0].controller
+	var clock: RoundManager = brain.director.manager
+	clock.state = RoundManager.State.PLAYING
+	_place(bots[0], _at(0, 60, 1))
+	_place(bots[1], Vector3(4, 0.1, 4))
+	var orb: Pickup = _pickup(_at(0, 70, 1), &"health_orb")
+	var weapon: Pickup = _pickup(_at(10, 60, 1), &"weapon")
+	orb.collection_enabled = false
+	weapon.collection_enabled = false
+	bots[0].inventory.add(&"missile")
+	bots[0].health.current = bots[0].stats.max_integrity * (
+			Balance.get_f("ai.states.retreat_below_frac") - 0.05)
+	clock.seconds_left = Balance.get_f("ai.states.hurry_s") + 1.0
+	assert_eq(brain._priority_state(), BotBrain.State.RETREAT, "Con tiempo, se cura")
+	brain._drop_pickup()
+	brain._pickup_wait.clear()
+	clock.seconds_left = Balance.get_f("ai.states.hurry_s") - 1.0
+	assert_eq(brain._priority_state(), -1, "Sin tiempo, no se retira")
+	assert_eq(brain._detour_state(), -1, "Ni se desvía si ya lleva con qué atacar")
+	bots[0].inventory.clear()
+	bots[0].inventory.add(&"shield")
+	assert_eq(brain._detour_state(), BotBrain.State.SEEK_WEAPONS, "Sin arma de ataque, la busca")
+	assert_eq(brain._pickup, weapon)
+
+
 func _at(u: float, d: float, gate: int) -> Vector3:
 	var point: Vector2 = sandbox.greybox.room_point(u, d, gate)
 	return Vector3(point.x, 0.1, point.y)
