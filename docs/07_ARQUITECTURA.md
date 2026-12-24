@@ -191,7 +191,7 @@ LOADING → INTRO → COUNTDOWN → PLAYING → PURGE → RESULTS
 | Física | 60 Hz; los bots piensan a 30 Hz, escalonados |
 | Render interno | 640×360 con escalado *nearest* (modo retro, por defecto) o nativo |
 
-Medir con el monitor de Godot y un *benchmark* reproducible: `game/tests/bench_domain01.tscn` (8 bots, 60 s, registra fps mín./medio).
+Medir con el monitor de Godot y un *benchmark* reproducible: `game/tools/bench_domain01.tscn` (8 Runners, 60 s; registra fps medios, del peor segundo, triángulos y llamadas de dibujo).
 
 ## 9. Red (M8, adelanto para no cerrarse puertas)
 
