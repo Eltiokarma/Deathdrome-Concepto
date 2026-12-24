@@ -88,14 +88,13 @@ Los colores del reloj salen de `round.clock_yellow_at_s` y `round.warning_at_s`.
 
 **Pendiente** (el juego aún no tiene el dato o no se ha hecho):
 
-- Llaves y créditos (rombos): no existen en el juego.
+- Llaves: no existen en el juego. Créditos: existen desde el 2026-12-24 y se ven en el menú y en el fin de ronda, no en el HUD.
 - Primaria: ícono del láser y rampa (la rampa no se expone fuera de `LaserWeapon`).
 - Etiqueta `ALERTA` (misil fijado sobre ti, integridad < 25 %, Purga a < 15 m). Hoy avisan por separado `TE TIENEN FIJADO` y la palabra `CRÍTICA`.
 - Animación de conteo del puntaje, sacudida al recibir daño y flecha hacia el portal.
 - Íconos de arma en las ranuras.
 - Escalado entero desde 640×360 con filtro *nearest* (principio 4): el HUD se dibuja a 1280×720 y se estira con la ventana.
 - El panel de la ronda mide 146 px de alto a 720 (20 %), más que el 12 % del principio 3, aunque solo ocupa 360 px de ancho.
-- Opción para desactivar el parpadeo y escala del HUD (§5, PUR-066).
 
 ## 4. Menús
 
@@ -110,7 +109,8 @@ Todos los menús son navegables con teclado, mando y ratón. Fuente pixel monoes
 | **Fin de ronda** | Kills, tiempo restante, desglose de puntos, botón continuar |
 | **Fin de Dominio** | Puntaje, tabla final y contraseña del siguiente Dominio (hecha el 2026-12-24: seis signos, «RYX-MRF»; sin I, O, 0 ni 1, que se confunden al copiar) |
 | **Pausa** | Continuar · Reiniciar ronda · Opciones · Salir al menú |
-| **Opciones** | Volumen general, de efectos y de música · Pantalla completa · Ayuda tras tres muertes · Volver |
+| **Opciones** | Volumen general, de efectos y de música · Pantalla completa · Ayuda tras tres muertes · Idioma · Accesibilidad · Controles · Volver |
+| **Contraseña** | Seis casillas; se escribe, se pega o se elige con la cruceta. Dice si la clave está mal o si su Dominio aún no existe |
 
 **Opciones (hecho en PUR-063, `ui/menus/options_screen.gd`).** Se abre desde el menú principal y desde la pausa, y «Volver» (Esc / B) regresa a donde se abrió con el foco en «Opciones». Cada ajuste es una fila con la etiqueta a la izquierda y el valor en texto a la derecha («80 %», «Activada» / «Desactivada»); ↑ ↓ cambian de fila, ← → cambian el valor (pasos de 5 % en los volúmenes), y con ratón valen las flechas y la barra. Los cambios se aplican y se guardan al instante en `user://settings.json` (esquema versionado; autoload `UserSettings`). «Volumen de efectos» mueve los buses SFX, Avisos y UI; «Volumen de música», el bus Música; «Volumen general», Master.
 
@@ -122,13 +122,15 @@ Todos los menús son navegables con teclado, mando y ratón. Fuente pixel monoes
 - Subtítulos para los avisos de audio.
 - Remapeo total de controles.
 
-**Estado (2026-12-23).** Ninguna de estas cinco opciones está en la pantalla de opciones todavía, porque hoy ninguna se puede cumplir sin un sistema que no existe; quedan pendientes en PUR-066:
+**Estado (2026-12-24, PUR-066).** Las cinco están en Opciones → «Accesibilidad» y «Controles», y se guardan en `user://settings.json`:
 
-- Escala del HUD: el HUD no tiene un factor de escala único que aplicar.
-- Modo daltónico: no hay patrones por Runner ni en el contorno ni en el radar.
-- Desactivar el parpadeo: el único parpadeo es el aviso de fijación (`ui/hud/center_messages.gd`); falta que lea un ajuste.
-- Subtítulos de avisos de audio: no hay sistema de subtítulos.
-- Remapeo de controles: no hay pantalla de controles ni guardado de asignaciones.
+- **Tamaño del HUD:** 75–150 %. Cada grupo crece desde su esquina; cuando el panel de la ronda chocaría con el marcador, pasa arriba a la izquierda.
+- **Modo daltónico:** la **inicial del Runner** (las ocho son distintas) sobre cada rival y en lugar del punto del radar (`ui/hud/runner_letters.gd`). Se aparta de lo escrito arriba: letra en vez de patrón, y flotando en vez de en el contorno. Un patrón de rayas o puntos en un radar de este tamaño son manchas, y en el contorno toca el arte. Decisión por confirmar.
+- **Parpadeo:** se puede apagar; el aviso queda fijo.
+- **Subtítulos:** los avisos de interfaz salen escritos (`ui/hud/sound_subtitles.gd`), no los sonidos del mundo.
+- **Controles:** 15 acciones, tecla y mando por separado (`controllers/control_bindings.gd`, `ui/menus/controls_screen.gd`). Una tecla ocupada se intercambia, así ninguna acción queda vacía. Esc cancela y F1–F35 no se asignan. Sin probar con un mando físico.
+
+**Idioma.** Español de base e inglés, en `game/locale/purga.csv`: la frase en español es la clave. Un texto nuevo del HUD o de los menús lleva su fila, y `test_translation.gd` lo vigila. Los bancos de práctica están solo en español.
 
 De accesibilidad sí se cumple ya en los menús: foco siempre visible, estados leídos en texto y no solo por color, y contraste de texto ≥ 4,5:1 (comprobado en `tests/test_options.gd`).
 

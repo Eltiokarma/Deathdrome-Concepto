@@ -81,7 +81,7 @@ El preset Linux incluye los JSON y excluye GUT/tests. `scripts/check_project.py`
 |---|---|---|
 | `EventBus` | Declara señales globales | Lógica |
 | `Balance` | Lee `data/*.json` al arrancar, valida claves y expone `Balance.get_f("laser.damage")`, `Balance.runner("amaru")` | Guardar estado |
-| `GameState` | Créditos, puntaje, Dominios y Runners desbloqueados, contraseñas, guardado en `user://save.json` | Lógica de ronda |
+| `GameState` | Créditos, Dominio más alto y mejor puntaje por Dominio, guardado en `user://save.json` | Lógica de ronda |
 | `Settings` | Video, audio, controles, accesibilidad | — |
 
 ### Señales de `EventBus`
@@ -205,7 +205,11 @@ Medir con el monitor de Godot y un *benchmark* reproducible: `game/tools/bench_d
 `user://save.json`, versión de esquema incluida:
 
 ```json
-{ "schema": 1, "credits": 3, "score": 0, "unlocked_domains": [1], "unlocked_runners": ["amaru","puma","chikchi","wikuna"], "best_scores": [] }
+{ "schema": 1, "credits": 3, "highest_domain": 1, "best_scores": { "1": 14250 } }
 ```
 
-Las contraseñas codifican el Dominio al que se vuelve y los créditos (`round/domain_password.gd`, algoritmo documentado en el código). `encode` y `decode` ya existen con sus pruebas; falta la casilla para ingresarlas, que va con el guardado (PUR-065). El formato no se cambia sin motivo: invalidaría las claves ya apuntadas, y `test_domain_password.gd` lo vigila.
+Lo lleva `autoload/game_state.gd`. Se escribe en un `.tmp` y se renombra; si el archivo no se puede leer, se guarda una copia `.bak` y se empieza de cero. El puntaje de la partida en curso no se guarda, y no hay lista de Runners desbloqueados porque hoy los ocho están abiertos.
+
+Las opciones van aparte, en `user://settings.json` (`autoload/user_settings.gd`): volúmenes, pantalla, idioma, accesibilidad y controles.
+
+Las contraseñas codifican el Dominio al que se vuelve y los créditos (`round/domain_password.gd`, algoritmo documentado en el código) y se ingresan en `ui/menus/password_screen.gd`. El formato no se cambia sin motivo: invalidaría las claves ya apuntadas, y `test_domain_password.gd` lo vigila.

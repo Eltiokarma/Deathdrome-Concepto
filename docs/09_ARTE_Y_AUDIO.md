@@ -61,7 +61,7 @@ Referencias de *sensación* (no de copia): arcades 3D de mediados de los 90, la 
 | Música | Electrónica rápida (breakbeat, techno, cumbia electrónica); temas propios con licencia clara |
 | Música del jugador | Carpeta `user://music/` (homenaje a cuando el original tocaba el CD que pusieras) |
 | Mezcla | Buses: Master → Música, SFX, Avisos, UI; los avisos ducken la música |
-| Espera acelerada (×4) | Los sonidos duran lo mismo y a su tono, 8 dB más bajos, y el mismo no se repite antes de 0,3 s; avisos e interfaz no cambian (`AudioDirector.FAST_*`, 2026-12-24; valores sin oír por una persona) |
+| Espera acelerada (×4) | Los sonidos duran lo mismo y a su tono, 8 dB más bajos, y el mismo no se repite antes de 0,3 s; avisos e interfaz no cambian (`AudioDirector.FAST_*`, 2026-12-24; valores sin oír por una persona). Los sonidos del mundo se cortan a 85–200 m, así que la cámara sigue de cerca a un bot (`MatchSpectator`): grabación de −32 dB de media, antes silencio |
 
 ## 6. Licencias de assets
 

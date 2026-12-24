@@ -1,8 +1,41 @@
 # Relevo de trabajo — Codex / Claude
 
+## 2026-12-24 · Claude (segunda tanda): la espera sigue a un bot, partida guardada, accesibilidad, inglés y benchmark
+
+**Rama:** `claude/dazzling-gates-75mvlu`, sobre `main` (`35d23ff`, que ya lleva la tanda anterior por el PR #19). Sin PR: Karma no lo ha pedido.
+
+**Pedido de Karma:** «Que siga a un bot» en la espera a ×4, y avanzar sin consultarle en lo que no haya que deshacer tras sus cursos de escenarios 3D, arquitectura, Blender, texturas y props. **Hasta que lo diga no se toca arte, modelos, texturas, iluminación ni la forma de los mapas** (PUR-072 y los Dominios nuevos esperan).
+
+**Qué hay ahora:**
+- **Espera a ×4 con cámara de bot** (`round/match_spectator.gd`). Sigue de cerca a un bot, prefiere al que pelea, y un aviso dice a quién miras.
+- **Partida guardada y créditos (PUR-065).** `user://save.json` lleva créditos, Dominio más alto y mejor puntaje. Fallar una ronda cuesta 1 crédito; con 0, Game Over y vuelta a la ronda 1 del Dominio con 3. El menú tiene casillas de contraseña.
+- **Accesibilidad (PUR-066).** HUD de 75 a 150 %, inicial del Runner para daltónicos, parpadeo, subtítulos de avisos y remapeo de teclado y mando. Detalle en [05 §5](05_HUD_Y_UI.md#5-accesibilidad-desde-m6).
+- **Idioma.** Español de base e inglés, en `game/locale/purga.csv`.
+- **Benchmark (PUR-074).** `godot --path game res://tools/bench_domain01.tscn` mide 60 s con 8 Runners, imprime el informe y lo guarda en `user://bench_domain01.json`.
+- **Roadmap.** Marcados los criterios de M0–M4, M6 y la ficha del Dominio 1 que tienen prueba o archivo que los respalda, con la referencia al lado. Donde el diseño cambió después (láser, integridad, barrera que ya no mata) lo dice la nota. Lo que pide una persona, un mando o una GPU sigue sin marcar.
+- **Documentos corregidos según el JSON:** 03 tenía la integridad y el TTK de antes del 2026-12-17, y el README, el misil a 40 PI (son 100).
+
+**Decisiones que Karma puede revertir:**
+- Reiniciar o salir con la ronda ya perdida también cobra el crédito; reiniciar antes de perderla es gratis. Está en `round/match_flow.gd`.
+- El Game Over devuelve los 3 créditos y borra las rondas superadas del Dominio. Quien cierra el juego en el Game Over vuelve igual, con 3.
+- Modo daltónico con **letras en vez de patrones**, y flotando sobre el rival en vez de en el contorno. Por eso PUR-066 sigue sin marcar.
+- Una tecla ocupada se intercambia en vez de rechazarse.
+- El idioma arranca siempre en español, sin mirar el del sistema.
+- El benchmark está en `game/tools/`, no en `game/tests/` como decía 07.
+
+**Verificado:** `scripts/check_project.py` → 64 scripts, 548 pruebas, 13 219 aserciones, paquete aislado arranca; `check_gdscript.py` y `validate_data.py` limpios. Miré capturas de menús, contraseña, Game Over, HUD al 75, 100 y 150 %, controles y todo en inglés. El sonido de la espera se grabó con audio real: −32 dB de media y picos de −10,8 dB, donde antes había silencio (−91 dB).
+
+**Pendiente o sin verificar:**
+- **Correr el benchmark en una GPU integrada.** Aquí se dibuja por software y no da veredicto. Una corrida de 20 s (ronda 3) sí mostró **527 llamadas de dibujo en el pico, con un presupuesto de 300**, y 77 998 triángulos de 80 000. No se optimizó: depende de cómo queden los mapas y el arte.
+- Oír la espera a ×4: está medida, no escuchada por una persona.
+- Mando físico, también en el remapeo y las casillas de contraseña.
+- Que alguien revise el inglés. Los bancos de práctica están solo en español.
+- La contraseña del Dominio 2 se reconoce, pero ese Dominio no existe.
+- Siguen en pie los pendientes de juego de la entrada anterior.
+
 ## 2026-12-24 · Claude: bots que no llegan a la Purga sin cuota, armas nuevas equilibradas, contraseña y sonido a ×4
 
-**Rama:** `claude/dazzling-gates-75mvlu`, sobre `main` (`9cc7167`). El PR #18 (los 44 commits de la tanda anterior) se fusionó con el CI en verde, sin nada que arreglar. Sin PR abierto para esta rama: Karma no lo ha pedido. Desde esta entrada el repo lo lleva una sola cuenta.
+**Rama:** `claude/dazzling-gates-75mvlu`, sobre `main` (`9cc7167`). El PR #18 (los 44 commits de la tanda anterior) se fusionó con el CI en verde, sin nada que arreglar. Fusionada en `main` por el PR #19 (`35d23ff`). Desde esta entrada el repo lo lleva una sola cuenta.
 
 **Pedido de Karma:** equilibrar embestida, látigo iónico y drenador y que los bots los aprovechen; contraseña al terminar el Dominio; sonido de la espera a ×4.
 
@@ -13,7 +46,7 @@
   - Salas con 15 misiles, 12 ondas y 6 armas nuevas (antes 12, 12 y 9); dos de cada nueva, las tres desde la ronda 1.
   - **Apuro final:** sin cuota y con menos de 90 s, el bot no se cura ni completa armas (`BotBrain._in_hurry`).
 - **Contraseña (PUR-064, parte de PUR-065).** El resumen del Dominio da la clave del siguiente («RYX-MRF» para el Dominio 2 con 3 créditos). `round/domain_password.gd` codifica Dominio y créditos y rechaza cualquier clave con un signo mal copiado. No hay dónde ingresarla: falta el Dominio 2 y el guardado. Lleva los créditos iniciales, porque fallar una ronda todavía no los gasta.
-- **Sonido a ×4.** Los reproductores se liberaban contando tiempo de juego y a ×4 cada sonido se cortaba a la cuarta parte: corregido. Además suenan 8 dB más bajo y el mismo no se repite antes de 0,3 s. Avisos e interfaz no cambian (`AudioDirector.FAST_*`).
+- **Sonido a ×4.** Los reproductores se liberaban contando tiempo de juego y a ×4 cada sonido se cortaba a la cuarta parte: corregido. Además suenan 8 dB más bajo y el mismo no se repite antes de 0,3 s. Avisos e interfaz no cambian (`AudioDirector.FAST_*`). **Corrección:** aun así la espera quedó muda, porque la cámara miraba desde más de 500 m y los sonidos se cortan a 85–200 m; se arregló en la entrada de arriba.
 
 **Decisiones que Karma puede revertir:**
 - El apuro final no estaba en el pedido; se añadió porque los tres primeros cambios no llegaban a la meta. `ai.states.hurry_s` en 0 lo apaga.
