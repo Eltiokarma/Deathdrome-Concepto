@@ -480,7 +480,7 @@ Objetivo: el juego completo envuelto en su interfaz.
 **Depende de:** PUR-063, PUR-035
 
 **Criterios de aceptación**
-- [ ] Resumen con desglose de puntos; contraseña al terminar un Dominio. (Parcial: pausa con «Reiniciar ronda», fin de ronda con resultado, bajas frente a cuota, desglose de puntos y tabla de los 8 Runners, y resumen del Dominio tras la ronda 3, en `round/match_flow.gd`, `ui/menus/match_results_screen.gd` y `ui/menus/pause_menu.gd`; `test_match_flow.gd`. Una ronda fallida se reintenta sin límite hasta que existan los créditos. Desde 2026-12-23, con el jugador ya fuera de la ronda (escapó, sin vidas o purgado) el juego corre a `round.spectate_time_scale` = ×4 hasta que la ronda se cierra, y Espacio alterna con la velocidad normal: `round/round_fast_forward.gd`, `test_round_fast_forward.gd`. Falta la contraseña, que va con PUR-065; sin probar con mando físico ni a 1920×1080.)
+- [ ] Resumen con desglose de puntos; contraseña al terminar un Dominio. (Parcial: pausa con «Reiniciar ronda», fin de ronda con resultado, bajas frente a cuota, desglose de puntos y tabla de los 8 Runners, y resumen del Dominio tras la ronda 3, en `round/match_flow.gd`, `ui/menus/match_results_screen.gd` y `ui/menus/pause_menu.gd`; `test_match_flow.gd`. Una ronda fallida se reintenta sin límite hasta que existan los créditos. Desde 2026-12-23, con el jugador ya fuera de la ronda (escapó, sin vidas o purgado) el juego corre a `round.spectate_time_scale` = ×4 hasta que la ronda se cierra, y Espacio alterna con la velocidad normal: `round/round_fast_forward.gd`, `test_round_fast_forward.gd`. Desde 2026-12-24 el resumen del Dominio da la contraseña del siguiente: `round/domain_password.gd`, `test_domain_password.gd`. Todavía no hay dónde ingresarla, que va con PUR-065; sin probar con mando físico ni a 1920×1080.)
 
 ### PUR-065 · Guardado, contraseñas y créditos
 **Etiquetas:** `gameplay`  
@@ -488,7 +488,7 @@ Objetivo: el juego completo envuelto en su interfaz.
 
 **Criterios de aceptación**
 - [ ] `user://save.json` con esquema versionado.
-- [ ] Contraseña válida restaura Dominio y créditos; inválida muestra error.
+- [ ] Contraseña válida restaura Dominio y créditos; inválida muestra error. (Parcial, 2026-12-24: `DomainPassword.decode` valida y devuelve Dominio y créditos. Falta la casilla en el menú y un Dominio 2 al que ir; la clave lleva los créditos iniciales mientras fallar una ronda no los gaste.)
 - [ ] Fallar ronda cuesta 1 crédito; 0 créditos = Game Over.
 
 ### PUR-066 · Accesibilidad y traducción

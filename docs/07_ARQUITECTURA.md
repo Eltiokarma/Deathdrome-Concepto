@@ -208,4 +208,4 @@ Medir con el monitor de Godot y un *benchmark* reproducible: `game/tests/bench_d
 { "schema": 1, "credits": 3, "score": 0, "unlocked_domains": [1], "unlocked_runners": ["amaru","puma","chikchi","wikuna"], "best_scores": [] }
 ```
 
-Las contraseñas codifican Dominio alcanzado y créditos (algoritmo en `game_state.gd`, documentado en el código).
+Las contraseñas codifican el Dominio al que se vuelve y los créditos (`round/domain_password.gd`, algoritmo documentado en el código). `encode` y `decode` ya existen con sus pruebas; falta la casilla para ingresarlas, que va con el guardado (PUR-065). El formato no se cambia sin motivo: invalidaría las claves ya apuntadas, y `test_domain_password.gd` lo vigila.
