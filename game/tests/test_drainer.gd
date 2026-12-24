@@ -177,17 +177,19 @@ func test_bot_saves_the_drainer_for_an_undrained_rival_in_range() -> void:
 	bot.inventory.add(&"drainer")
 	bot.inventory.add(&"missile")
 	var reach: float = Balance.get_f("weapons.drainer.range_m")
-	assert_eq(brain.arsenal.wanted(brain.target, reach), &"missile",
-			"En el borde del alcance, el misil")
-	assert_eq(brain.arsenal.wanted(brain.target, 30.0), &"drainer", "A tiro, el drenador")
+	assert_eq(brain.arsenal.wanted(brain.target, 20.0), &"missile", "Con misil, antes el misil")
+	bot.inventory.clear()
+	bot.inventory.add(&"drainer")
+	assert_eq(brain.arsenal.wanted(brain.target, 20.0), &"drainer", "Sin nada mejor, el drenador")
 	var frame := InputFrame.new()
-	brain.arsenal.use(frame, brain.target, 30.0)
-	assert_true(frame.secondary, "De frente y a tiro, lo lanza")
+	brain.arsenal.use(frame, brain.target, reach - 5.0)
+	assert_false(frame.secondary, "De lejos no lo gasta: el rival ya se habría movido")
+	brain.arsenal.use(frame, brain.target, 20.0)
+	assert_true(frame.secondary, "De frente y cerca, lo lanza")
 	prey.status.drain(bot)
-	assert_eq(brain.arsenal.wanted(brain.target, 30.0), &"missile", "A un drenado no le gasta otro")
 	frame = InputFrame.new()
-	brain.arsenal.use(frame, brain.target, 30.0)
-	assert_eq(frame.cycle_secondary, 1, "Cambia al misil")
+	brain.arsenal.use(frame, brain.target, 20.0)
+	assert_false(frame.secondary, "A un drenado no le gasta otro")
 
 
 func _fire() -> void:

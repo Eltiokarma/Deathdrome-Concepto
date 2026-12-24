@@ -12,10 +12,11 @@ const MISSILE_DUMBFIRE_RAD := 0.1
 ## Margen del bot sobre el alcance del látigo y sobre el cono de ayuda de látigo y drenador.
 const WHIP_RANGE_FRAC := 0.9
 const AIM_FRAC := 0.8
-## El drenador vuela a 40 m/s: el bot no lo lanza desde el borde de su alcance.
-const DRAINER_RANGE_FRAC := 0.8
+## El drenador vuela a 40 m/s: más lejos de la mitad de su alcance tarda tanto que el rival
+## ya no está donde se le apuntó.
+const DRAINER_RANGE_FRAC := 0.5
 ## Orden de preferencia (ver `wanted`).
-const ORDER: Array[StringName] = [&"shockwave", &"ion_whip", &"ram", &"drainer", &"missile"]
+const ORDER: Array[StringName] = [&"shockwave", &"ion_whip", &"missile", &"ram", &"drainer"]
 
 var _runner: Runner
 var _perception: BotPerception
@@ -44,9 +45,10 @@ func use(frame: InputFrame, target: Runner, distance: float) -> void:
 
 
 ## Arma del inventario que conviene a esta distancia: la onda con el rival encima, el
-## látigo a su alcance si el rival se puede aturdir, la embestida dentro de su alcance de
-## fijación, el drenador a tiro contra quien no esté drenado y, si no, el misil. Sin nada
-## mejor, la primera arma de ataque que lleve; &"" si solo lleva defensas.
+## látigo a su alcance si el rival se puede aturdir (y el aturdido se come lo que venga
+## detrás), el misil, que es lo que más daño hace por disparo, la embestida dentro de su
+## alcance de fijación y el drenador de cerca contra quien no esté drenado. Sin nada mejor,
+## la primera arma de ataque que lleve; &"" si solo lleva defensas.
 func wanted(target: Runner, distance: float) -> StringName:
 	var slots: Array[StringName] = _runner.inventory.slots
 	for id: StringName in ORDER:
@@ -56,6 +58,13 @@ func wanted(target: Runner, distance: float) -> StringName:
 		if id in SecondaryWeapon.FIREABLE:
 			return id
 	return &""
+
+
+func has_offense() -> bool:
+	for id: StringName in _runner.inventory.slots:
+		if id in SecondaryWeapon.FIREABLE:
+			return true
+	return false
 
 
 ## Si el arma `id` conviene a esta distancia y contra este rival (el misil vale siempre).

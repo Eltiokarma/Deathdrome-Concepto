@@ -108,7 +108,7 @@ Todos los menús son navegables con teclado, mando y ratón. Fuente pixel monoes
 | **Opciones de partida** | ¡VAMOS! · casillas de contraseña · Runner (vista 3D girando + stats en barras) · Dominio (emblema + nombre; bloqueados con candado) |
 | **Guía de entrenamiento** | Una página por arma e ítem: ícono, video corto en bucle, números clave |
 | **Fin de ronda** | Kills, tiempo restante, desglose de puntos, botón continuar |
-| **Fin de Dominio** | Contraseña del siguiente Dominio |
+| **Fin de Dominio** | Puntaje, tabla final y contraseña del siguiente Dominio (hecha el 2026-12-24: seis signos, «RYX-MRF»; sin I, O, 0 ni 1, que se confunden al copiar) |
 | **Pausa** | Continuar · Reiniciar ronda · Opciones · Salir al menú |
 | **Opciones** | Volumen general, de efectos y de música · Pantalla completa · Ayuda tras tres muertes · Volver |
 

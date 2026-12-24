@@ -140,6 +140,9 @@ func show_domain(summary: Dictionary) -> void:
 	_stat(stats, "PUNTAJE TOTAL", str(summary.player_total), MenuStyle.ACCENT)
 	_stat(stats, "PUESTO", "%d de %d" % [summary.player_place, summary.rows.size()],
 			MenuStyle.TEXT)
+	if not summary.password.is_empty():
+		_stat(stats, "CONTRASEÑA DEL DOMINIO %d" % (summary.domain_id + 1), summary.password,
+				MenuStyle.ACCENT)
 	var header: Array = ["RUNNER"]
 	for index: int in range(1, MatchFlow.ROUNDS_PER_DOMAIN + 1):
 		header.append("RONDA %d" % index)
@@ -152,6 +155,10 @@ func show_domain(summary: Dictionary) -> void:
 		values.append(str(row.total))
 		cells.append([row, values, false])
 	_column.add_child(_table(header, cells))
+	if not summary.password.is_empty():
+		_column.add_child(MenuStyle.label("Anótala: servirá para empezar en el Dominio %d "
+				% (summary.domain_id + 1) + "cuando esté construido.",
+				MenuStyle.HINT_SIZE, MenuStyle.DIM))
 	_buttons("Volver al menú principal", flow.quit_to_menu, false)
 
 

@@ -227,6 +227,8 @@ func test_third_round_leads_to_domain_summary_and_main_menu() -> void:
 	var total: int = earned[0] + earned[1] + earned[2]
 	assert_has(results.stat_texts, "PUNTAJE TOTAL %d" % total)
 	assert_has(results.stat_texts, "PUESTO 1 de 8")
+	assert_has(results.stat_texts, "CONTRASEÑA DEL DOMINIO 2 %s" % DomainPassword.encode(
+			2, Balance.get_i("campaign.start_credits")))
 	assert_eq(results.row_texts.size(), 8, "Tabla final con todos los Runners")
 	assert_eq(results.row_texts[0], "%s · TÚ   %d   %d   %d   %d" % [
 			runner.stats.display_name, earned[0], earned[1], earned[2], total])
@@ -239,6 +241,18 @@ func test_third_round_leads_to_domain_summary_and_main_menu() -> void:
 	if current != null:
 		current.free()
 	get_tree().current_scene = null
+
+
+func test_last_domain_gives_no_password() -> void:
+	await _load(true)
+	var summary: Dictionary = flow.domain_summary()
+	assert_false(summary.password.is_empty())
+	clock.domain_id = RoundManager.DOMAINS
+	summary = flow.domain_summary()
+	assert_eq(summary.password, "", "Tras el último Dominio no hay a dónde ir")
+	results.show_domain(summary)
+	for line: String in results.stat_texts:
+		assert_false(line.contains("CONTRASEÑA"), line)
 
 
 func test_round_without_human_match_shows_nothing() -> void:

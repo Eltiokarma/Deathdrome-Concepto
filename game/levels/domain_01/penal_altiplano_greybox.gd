@@ -738,16 +738,17 @@ func _build_spawns() -> void:
 		index += 1
 
 
-## Carga de un pickup de reserva Mn: n = 1 (mód 4) da misil; n = 3 (mód 4), una de las
-## armas de `EXTRA_WEAPONS` ya desbloqueadas en el Dominio 1, que rota con n y la sala
-## (misil si no hay ninguna; el giro deja las tres a ras de suelo en las salas 1 y 2, que
-## la reserva M3 de la sala 1 está en alto y casi no se recoge); n = 2 (mód 4), onda de
-## choque si ya está desbloqueada;
-## n = 0 (mód 4), una defensa que rota con n y la sala: las salas 1 y 2 (abiertas en la
-## ronda 1) ya reúnen las cuatro defensas y todas las armas.
+## Carga de un pickup de reserva Mn. n = 1 (mód 4) da misil. n = 3 (mód 4) en la sala 1 y
+## M3 en las demás, una de las armas de `EXTRA_WEAPONS` ya desbloqueadas en el Dominio 1,
+## que rota con n y la sala (misil si no hay ninguna); el giro deja las tres a ras de suelo
+## en las salas 1 y 2, que la reserva M3 de la sala 1 está en alto y casi no se recoge. Las
+## otras n = 3 dan misil: con nueve armas nuevas y doce misiles, más bots llegaban a la Purga
+## sin cuota. n = 2 (mód 4), onda de choque si ya está desbloqueada. n = 0 (mód 4), una
+## defensa que rota con n y la sala: las salas 1 y 2 (abiertas en la ronda 1) ya reúnen las
+## cuatro defensas y todas las armas.
 static func reserve_weapon(id: String, room: int = 1) -> StringName:
 	var number: int = id.substr(1).to_int() if id.begins_with("M") else 1
-	if number % 4 == 3:
+	if number % 4 == 3 and (room == 1 or number == 3):
 		var extras: Array[StringName] = []
 		for extra: StringName in EXTRA_WEAPONS:
 			if Balance.get_i("weapons.%s.unlock_domain" % extra) <= 1:

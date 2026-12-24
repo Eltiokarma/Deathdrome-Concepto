@@ -411,9 +411,18 @@ func _priority_state() -> int:
 	var limit: String = "retreat_until_frac" if chasing else "retreat_below_frac"
 	var hurt: bool = integrity < Balance.get_f("ai.states." + limit) or (
 			chasing and integrity <= Balance.get_f("ai.states." + limit))
-	if hurt and _seek_pickup(&"health_orb"):
+	if hurt and not _in_hurry() and _seek_pickup(&"health_orb"):
 		return State.RETREAT
 	return -1
+
+
+## Últimos `ai.states.hurry_s` de la ronda sin la cuota: llegar vivo a la Purga sin cuota es
+## perder igual que morir, así que ya no se cura ni se desvía a completar armas. Solo va por
+## un arma si no lleva ninguna de ataque.
+func _in_hurry() -> bool:
+	return director.manager.state == RoundManager.State.PLAYING and (
+			director.manager.seconds_left < Balance.get_f("ai.states.hurry_s")) and (
+			not director.progress.has_quota(_runner))
 
 
 ## Suministros antes de seguir: un orbe de salud cercano si está tocado y un arma si le
@@ -422,8 +431,12 @@ func _priority_state() -> int:
 func _detour_state() -> int:
 	if director.area_at(_runner.global_position) <= 0:
 		return -1
+	if _in_hurry() and arsenal.has_offense():
+		_drop_pickup()
+		return -1
 	var integrity: float = _runner.health.current / _runner.stats.max_integrity
-	if integrity < Balance.get_f("ai.pickups.health_below_frac") and _seek_pickup(&"health_orb",
+	var hurt: bool = integrity < Balance.get_f("ai.pickups.health_below_frac")
+	if hurt and not _in_hurry() and _seek_pickup(&"health_orb",
 			Balance.get_f("ai.pickups.health_route_m")):
 		return State.SEEK_WEAPONS
 	if not _runner.inventory.is_full() and _seek_pickup(&"weapon"):

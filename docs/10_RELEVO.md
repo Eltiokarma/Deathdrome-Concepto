@@ -1,5 +1,36 @@
 # Relevo de trabajo — Codex / Claude
 
+## 2026-12-24 · Claude: bots que no llegan a la Purga sin cuota, armas nuevas equilibradas, contraseña y sonido a ×4
+
+**Rama:** `claude/dazzling-gates-75mvlu`, sobre `main` (`9cc7167`). El PR #18 (los 44 commits de la tanda anterior) se fusionó con el CI en verde, sin nada que arreglar. Sin PR abierto para esta rama: Karma no lo ha pedido. Desde esta entrada el repo lo lleva una sola cuenta.
+
+**Pedido de Karma:** equilibrar embestida, látigo iónico y drenador y que los bots los aprovechen; contraseña al terminar el Dominio; sonido de la espera a ×4.
+
+**Qué hay ahora:**
+- **Purga sin cuota.** De 1,77 ± 0,21 a 0,69 ± 0,13 purgados por ronda (48 rondas por lado, ocho semillas; la meta era 0,9 o menos). Suben también los bots con cuota (2,21 → 2,98) y las bajas por bot (1,62 → 1,91). Tabla por variante y lo que no se sabe, en [06](06_IA.md#purga-sin-cuota-2026-12-24). Son cuatro cambios juntos:
+  - Los bots usan el misil antes que la embestida y el drenador, y el drenador solo hasta 25 m (`BotArsenal.ORDER`, `DRAINER_RANGE_FRAC`).
+  - Embestida 60 → 80 PI y empuje 14 → 9 m/s (el rival queda a 9,6 m, antes 23,5); látigo 20 → 30 PI; drenador 6 → 10 PI/s.
+  - Salas con 15 misiles, 12 ondas y 6 armas nuevas (antes 12, 12 y 9); dos de cada nueva, las tres desde la ronda 1.
+  - **Apuro final:** sin cuota y con menos de 90 s, el bot no se cura ni completa armas (`BotBrain._in_hurry`).
+- **Contraseña (PUR-064, parte de PUR-065).** El resumen del Dominio da la clave del siguiente («RYX-MRF» para el Dominio 2 con 3 créditos). `round/domain_password.gd` codifica Dominio y créditos y rechaza cualquier clave con un signo mal copiado. No hay dónde ingresarla: falta el Dominio 2 y el guardado. Lleva los créditos iniciales, porque fallar una ronda todavía no los gasta.
+- **Sonido a ×4.** Los reproductores se liberaban contando tiempo de juego y a ×4 cada sonido se cortaba a la cuarta parte: corregido. Además suenan 8 dB más bajo y el mismo no se repite antes de 0,3 s. Avisos e interfaz no cambian (`AudioDirector.FAST_*`).
+
+**Decisiones que Karma puede revertir:**
+- El apuro final no estaba en el pedido; se añadió porque los tres primeros cambios no llegaban a la meta. `ai.states.hurry_s` en 0 lo apaga.
+- El reparto de armas está en `PenalAltiplanoGreybox.reserve_weapon`; los números, en `data/balance.json`.
+
+**Medido y descartado:** 18 misiles, 9 ondas y 6 nuevas: igual que 15/12/6 dentro del ruido y con menos ondas.
+
+**Verificado:** `scripts/check_project.py` → 58 scripts, 505 pruebas, 11 432 aserciones, paquete aislado arranca; `check_gdscript.py` y `validate_data.py` limpios. La base medida reproduce la tabla «final» de la entrada anterior. La rama da la misma línea `SIM` que la variante medida (semillas 1 y 5, primera ronda). Miré la captura del resumen del Dominio con la contraseña a 1280×720. 0 errores en los registros de las simulaciones.
+
+**Pendiente o sin verificar:**
+- Jugar con las tres armas y oír el sonido a ×4: nadie lo ha hecho. Los −8 dB y los 0,3 s son una primera elección.
+- Por qué las armas nuevas suben los purgados: no es solo la falta de misiles. Tampoco está separado cuánto aporta cada uno de los cuatro cambios.
+- Los bots pasan algo más de tiempo sin secundarias (22,0 → 26,7 %): en el apuro final gastan y no reponen.
+- El látigo sigue siendo la que menos se dispara (3,7 por ronda; hay dos en el mapa).
+- Tácticas `ram` y `whip_combo` de los perfiles 4 y 5: sin hacer; el Dominio 1 solo usa los perfiles 1 y 2.
+- Siguen en pie los pendientes de la entrada anterior sobre las armas del hub, el mando físico, 1920×1080, ×4 en un equipo real y los miradores.
+
 ## 2026-12-23 · Claude (segunda tanda): tres armas nuevas, HUD del jugador, opciones, pausa y fin de ronda, armas al aparecer y bots que pisan las placas
 
 **Rama:** `claude/great-newton-8awe68`, sobre `main` (`35b1cf4`). Sin PR abierto: a la pregunta de si abría uno, Karma eligió «Seguir mejorando». Seis frentes en paralelo (subagentes, cada uno en su worktree), integrados por cherry-pick según terminaban; lo demás lo hice sobre la rama.

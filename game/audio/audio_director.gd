@@ -67,6 +67,11 @@ const CHARGE_PITCH_MAX := 2.0
 ## Los avisos bajan la música mientras suenan (docs/09 §5).
 const MUSIC_DUCK_DB := -9.0
 const MUSIC_DUCK_FADE_S := 0.15
+## Con el juego acelerado (espera a ×4) los sucesos llegan mucho más seguidos: los sonidos
+## del mundo y los motores bajan, y el mismo sonido no se repite antes de este rato. Avisos e
+## interfaz (sirena de la Purga, últimos segundos) no se tocan: es lo que hay que oír.
+const FAST_DUCK_DB := -8.0
+const FAST_REPEAT_GAP_S := 0.3
 ## Al cerrar se espera a que el hilo de mezcla complete estas pasadas, con un tope de tiempo.
 const EXIT_DRAIN_MIXES := 2
 const EXIT_DRAIN_MAX_MS := 400
@@ -84,6 +89,8 @@ var _lockers: Dictionary = {}
 var _lock_beep_left: float = 0.0
 var _countdown_left: float = -1.0
 var _last_clock_second: int = -1
+## Con el juego acelerado: segundos que faltan para poder repetir cada sonido del mundo.
+var _fast_gaps: Dictionary = {}
 
 
 ## Bucles y relojes por Runner. Los reproductores son hijos del director, no del Runner.
@@ -187,32 +194,53 @@ static func speed_ratio(runner: Runner) -> float:
 	return speed / maxf(runner.stats.max_speed_mps, 0.01)
 
 
-## Avanza bucles, pitidos y limpieza. `_process` lo llama; las pruebas, a mano.
+## El juego corre más deprisa que el reloj. Los sonidos no: duran lo mismo y a su tono.
+static func is_fast() -> bool:
+	return Engine.time_scale > 1.0
+
+
+## Avanza bucles, pitidos y limpieza. `_process` lo llama; las pruebas, a mano. `delta` es
+## tiempo de juego; lo que mide sonido va en tiempo real, que es como suena. Con el de juego,
+## a ×4 cada sonido se cortaba a la cuarta parte de su duración.
 func tick(delta: float) -> void:
 	if not is_finite(delta) or delta <= 0.0:
 		return
-	_expire(_world_voices, delta)
-	_expire(_ui_voices, delta)
-	_update_runner_voices(delta)
-	_duck_music(delta)
+	var real_s: float = delta / maxf(Engine.time_scale, 0.01)
+	_expire(_world_voices, real_s)
+	_expire(_ui_voices, real_s)
+	_tick_fast_gaps(real_s)
+	_update_runner_voices(real_s)
+	_duck_music(real_s)
 	if get_tree().paused:
 		return
-	_tick_lock_warning(delta)
+	_tick_lock_warning(real_s)
 	_tick_countdown(delta)
 
 
-## Sonido suelto en un punto del mundo. Devuelve el reproductor o null si no hay sonido.
+func _tick_fast_gaps(real_s: float) -> void:
+	for id: StringName in _fast_gaps.keys():
+		_fast_gaps[id] -= real_s
+		if _fast_gaps[id] <= 0.0:
+			_fast_gaps.erase(id)
+
+
+## Sonido suelto en un punto del mundo. Devuelve el reproductor o null si no hay sonido o,
+## con el juego acelerado, si el mismo acaba de sonar.
 func play_at(id: StringName, point: Vector3, volume_db: float = WORLD_DB,
 		pitch: float = 1.0, max_distance_m: float = WORLD_MAX_DISTANCE_M) -> AudioStreamPlayer3D:
 	var sound: AudioStreamWAV = SfxSynth.stream(id)
 	if sound == null or not is_inside_tree():
 		return null
+	if is_fast():
+		if _fast_gaps.has(id):
+			return null
+		_fast_gaps[id] = FAST_REPEAT_GAP_S
 	while _world_voices.size() >= MAX_WORLD_VOICES:
 		_release(_world_voices, _world_voices[0])
 	var voice := AudioStreamPlayer3D.new()
 	voice.stream = sound
 	voice.bus = BUS_SFX
-	voice.volume_db = volume_db
+	voice.volume_db = volume_db + (FAST_DUCK_DB if is_fast() else 0.0)
 	voice.pitch_scale = pitch
 	voice.unit_size = WORLD_UNIT_SIZE_M
 	voice.max_distance = max_distance_m
@@ -304,7 +332,7 @@ func _release(voices: Array, voice: Node) -> void:
 		voice.queue_free()
 
 
-## Red de seguridad: libera por tiempo de juego lo que no llegó a emitir `finished`.
+## Red de seguridad: libera por tiempo lo que no llegó a emitir `finished`.
 func _expire(voices: Array, delta: float) -> void:
 	for voice: Node in voices.duplicate():
 		var left: float = float(voice.get_meta(&"left_s")) - delta
@@ -418,7 +446,7 @@ func _apply_loop(loop: AudioStreamPlayer3D, gain: float, point: Vector3) -> void
 		if loop.playing:
 			loop.stop()
 		return
-	loop.volume_db = linear_to_db(gain)
+	loop.volume_db = linear_to_db(gain) + (FAST_DUCK_DB if is_fast() else 0.0)
 	if not loop.playing:
 		loop.play()
 

@@ -347,21 +347,21 @@ Las secundarias ya pasan por `InputFrame`, inventario, daño, puntaje y cuota. L
 **Depende de:** PUR-041
 
 **Criterios de aceptación**
-- [x] 60 PI + empuje proporcional a la masa; 5 PI al atacante; penalización de 1.5 s al fallar. (2026-12-23: `components/runner_status.gd` y `components/secondary_weapon.gd`; fija como el misil, con sus propios `weapons.ram.lock_*`; `tests/test_ram.gd`. Desbloqueo adelantado del Dominio 3 al 1, porque es el único que existe: decisión por revisar. Números de diseño sin rebalanceo; sin jugar por una persona.)
+- [x] 60 PI (80 desde el 2026-12-24) + empuje proporcional a la masa; 5 PI al atacante; penalización de 1.5 s al fallar. (2026-12-23: `components/runner_status.gd` y `components/secondary_weapon.gd`; fija como el misil, con sus propios `weapons.ram.lock_*`; `tests/test_ram.gd`. Desbloqueo adelantado del Dominio 3 al 1, porque es el único que existe: decisión por revisar. Rebalanceada el 2026-12-24: 80 PI y empuje de 9 m/s, que deja al rival a 9,6 m en vez de 23,5; sin jugar por una persona.)
 
 ### PUR-046 · Drenador
 **Etiquetas:** `combat`  
 **Depende de:** PUR-040
 
 **Criterios de aceptación**
-- [x] 6 PI/s durante 5 s; vacía y bloquea la barrera del blanco. (2026-12-23: `entities/projectiles/drain_projectile.gd` y `RunnerStatus.drain`; proyectil recto de 40 m/s y 50 m; `tests/test_drainer.gd`. Desbloqueo adelantado del Dominio 4 al 1. En simulación los bots aciertan pocos: 0,13–0,38 Runners por disparo.)
+- [x] 6 PI/s (10 desde el 2026-12-24) durante 5 s; vacía y bloquea la barrera del blanco. (2026-12-23: `entities/projectiles/drain_projectile.gd` y `RunnerStatus.drain`; proyectil recto de 40 m/s y 50 m; `tests/test_drainer.gd`. Desbloqueo adelantado del Dominio 4 al 1. Rebalanceado el 2026-12-24: 10 PI/s y los bots lo sueltan a 25 m o menos; en simulación rinde 25 PI por disparo donde rendía 10.)
 
 ### PUR-047 · Látigo iónico
 **Etiquetas:** `combat`  
 **Depende de:** PUR-040
 
 **Criterios de aceptación**
-- [x] Rayo de 15 m, 20 PI, aturdimiento de 1.5 s, inmunidad de 3 s. (2026-12-23: `components/ion_whip.gd`, `entities/fx/ion_arc.gd` y `RunnerStatus.stun`; aturdido conserva el impulso; `tests/test_ion_whip.gd`. Desbloqueo adelantado del Dominio 6 al 1. El Runner aturdido lleva tres chispas que giran sobre el casco y el drenado, un aro verde que se cierra sobre él, mientras dura el estado: `entities/fx/status_mark.gd`, `tests/test_status_mark.gd`.)
+- [x] Rayo de 15 m, 20 PI (30 desde el 2026-12-24), aturdimiento de 1.5 s, inmunidad de 3 s. (2026-12-23: `components/ion_whip.gd`, `entities/fx/ion_arc.gd` y `RunnerStatus.stun`; aturdido conserva el impulso; `tests/test_ion_whip.gd`. Desbloqueo adelantado del Dominio 6 al 1. El Runner aturdido lleva tres chispas que giran sobre el casco y el drenado, un aro verde que se cierra sobre él, mientras dura el estado: `entities/fx/status_mark.gd`, `tests/test_status_mark.gd`.)
 
 ### PUR-048 · Ítems
 **Etiquetas:** `combat`, `good first issue`  
@@ -480,7 +480,7 @@ Objetivo: el juego completo envuelto en su interfaz.
 **Depende de:** PUR-063, PUR-035
 
 **Criterios de aceptación**
-- [ ] Resumen con desglose de puntos; contraseña al terminar un Dominio. (Parcial: pausa con «Reiniciar ronda», fin de ronda con resultado, bajas frente a cuota, desglose de puntos y tabla de los 8 Runners, y resumen del Dominio tras la ronda 3, en `round/match_flow.gd`, `ui/menus/match_results_screen.gd` y `ui/menus/pause_menu.gd`; `test_match_flow.gd`. Una ronda fallida se reintenta sin límite hasta que existan los créditos. Desde 2026-12-23, con el jugador ya fuera de la ronda (escapó, sin vidas o purgado) el juego corre a `round.spectate_time_scale` = ×4 hasta que la ronda se cierra, y Espacio alterna con la velocidad normal: `round/round_fast_forward.gd`, `test_round_fast_forward.gd`. Falta la contraseña, que va con PUR-065; sin probar con mando físico ni a 1920×1080.)
+- [ ] Resumen con desglose de puntos; contraseña al terminar un Dominio. (Parcial: pausa con «Reiniciar ronda», fin de ronda con resultado, bajas frente a cuota, desglose de puntos y tabla de los 8 Runners, y resumen del Dominio tras la ronda 3, en `round/match_flow.gd`, `ui/menus/match_results_screen.gd` y `ui/menus/pause_menu.gd`; `test_match_flow.gd`. Una ronda fallida se reintenta sin límite hasta que existan los créditos. Desde 2026-12-23, con el jugador ya fuera de la ronda (escapó, sin vidas o purgado) el juego corre a `round.spectate_time_scale` = ×4 hasta que la ronda se cierra, y Espacio alterna con la velocidad normal: `round/round_fast_forward.gd`, `test_round_fast_forward.gd`. Desde 2026-12-24 el resumen del Dominio da la contraseña del siguiente: `round/domain_password.gd`, `test_domain_password.gd`. Todavía no hay dónde ingresarla, que va con PUR-065; sin probar con mando físico ni a 1920×1080.)
 
 ### PUR-065 · Guardado, contraseñas y créditos
 **Etiquetas:** `gameplay`  
@@ -488,7 +488,7 @@ Objetivo: el juego completo envuelto en su interfaz.
 
 **Criterios de aceptación**
 - [ ] `user://save.json` con esquema versionado.
-- [ ] Contraseña válida restaura Dominio y créditos; inválida muestra error.
+- [ ] Contraseña válida restaura Dominio y créditos; inválida muestra error. (Parcial, 2026-12-24: `DomainPassword.decode` valida y devuelve Dominio y créditos. Falta la casilla en el menú y un Dominio 2 al que ir; la clave lleva los créditos iniciales mientras fallar una ronda no los gaste.)
 - [ ] Fallar ronda cuesta 1 crédito; 0 créditos = Game Over.
 
 ### PUR-066 · Accesibilidad y traducción
