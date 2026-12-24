@@ -128,19 +128,23 @@ func test_bot_picks_the_ram_in_range_and_waits_for_the_lock() -> void:
 	await wait_physics_frames(2)
 	var bot: Runner = sandbox.add_bots(1)[0]
 	var brain: BotBrain = bot.controller
-	bot.inventory.add(&"missile")
+	bot.inventory.add(&"drainer")
 	bot.inventory.add(&"ram")
 	var reach: float = Balance.get_f("weapons.ram.lock_range_m")
-	assert_eq(brain.arsenal.wanted(brain.target, reach + 10.0), &"missile", "Lejos, el misil")
+	assert_eq(brain.arsenal.wanted(brain.target, reach + 10.0), &"drainer",
+			"Lejos, lo primero que lleve")
 	assert_eq(brain.arsenal.wanted(brain.target, reach - 5.0), &"ram", "A su alcance, la embestida")
 	var frame := InputFrame.new()
 	brain.arsenal.use(frame, brain.target, reach - 5.0)
-	assert_eq(frame.cycle_secondary, 1, "Cambia del misil a la embestida")
+	assert_eq(frame.cycle_secondary, 1, "Cambia del drenador a la embestida")
 	bot.inventory.cycle(1)
 	frame = InputFrame.new()
 	brain.arsenal.use(frame, brain.target, reach - 5.0)
 	assert_false(frame.secondary, "Sin blanco fijado no embiste")
 	assert_eq(frame.cycle_secondary, 0)
+	bot.inventory.add(&"missile")
+	assert_eq(brain.arsenal.wanted(brain.target, reach - 5.0), &"missile",
+			"Con misil a mano, primero el misil: hace más daño por disparo")
 
 
 func _make_duel(rival_position: Vector3, rival_id: StringName = &"amaru") -> void:
