@@ -64,7 +64,7 @@ godot --path game --scene res://levels/_test/weapons_sandbox.tscn
 godot --path game --scene res://levels/_test/weapons_sandbox.tscn -- --weapons-preview
 ```
 
-El misil causa 40 PI por impacto directo; sin fijación vuela recto. La onda llega a 10 m y las torres a 8 m, con altura limitada y paredes que bloquean el daño. Las torres también dañan a quien las detona. Ambos disparos consumen un slot y comparten una espera de 0,6 s. El balance de evasión requiere playtest humano.
+El misil causa 100 PI por impacto directo; sin fijación vuela recto. La onda llega a 10 m y las torres a 8 m, con altura limitada y paredes que bloquean el daño. Las torres también dañan a quien las detona. Ambos disparos consumen un slot y comparten una espera de 0,6 s. El balance de evasión requiere playtest humano.
 
 ### Datos y exportación
 
