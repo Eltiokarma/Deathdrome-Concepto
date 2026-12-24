@@ -17,6 +17,8 @@ const BOTTOM_MARGIN_PX := 72.0
 var player: Runner
 ## El jugador puede volver a la velocidad normal para mirar; se rearma en cada ronda.
 var wanted: bool = true
+## Runner al que sigue la cámara de la espera; lo pone MatchSpectator. Solo es para el aviso.
+var watched: Runner
 var hint := Label.new()
 var _fast: bool = false
 ## Reloj y pasos de física que había al acelerar: es a lo que se vuelve.
@@ -93,6 +95,8 @@ func refresh() -> void:
 		hint.text = "RONDA ACELERADA ×%d · Espacio: velocidad normal" % roundi(factor)
 	else:
 		hint.text = "LA RONDA SIGUE PARA LOS BOTS · Espacio: acelerar ×%d" % roundi(factor)
+	if is_instance_valid(watched) and watched.stats != null:
+		hint.text = "MIRAS A %s · %s" % [watched.stats.display_name.to_upper(), hint.text]
 
 
 ## Solo toca el motor al cambiar de modo, y al volver deja lo que encontró: no pisa un

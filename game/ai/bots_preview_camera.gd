@@ -45,6 +45,16 @@ const PIVOT_UP_M := 1.6
 const WORLD_MASK := 1
 const WALL_MARGIN_M := 0.6
 
+## Con el juego acelerado los planos duran lo mismo para quien mira, no para la simulación.
+var real_time: bool = false
+## Solo persecución: los planos lateral y alto a veces encuadran una pared.
+var chase_only: bool = false
+var switch_s: float = SWITCH_S
+## Rótulo de revisión (estado del bot, reloj). La espera de una partida va sin él.
+var show_label: bool = true
+## Rato que se queda con un bot recién destruido antes de saltar a otro: sin él la cámara
+## se va en el mismo fotograma de la explosión y ni se ve ni se oye.
+var linger_s: float = 0.0
 var bots: Array[Runner] = []
 ## Reloj de la ronda para el rótulo (opcional).
 var clock: RoundManager
@@ -52,6 +62,7 @@ var followed: Runner
 var shot: Shot = Shot.CHASE
 var _switch_left: float = 0.0
 var _shot_left: float = 0.0
+var _linger_left: float = 0.0
 var _cut: bool = true
 ## Lado del plano lateral (+1/−1), fijado en cada corte.
 var _side_sign: float = 1.0
@@ -72,15 +83,23 @@ func _ready() -> void:
 	_label.position = Vector2(16, 54)
 	_label.add_theme_font_size_override("font_size", 22)
 	_label.modulate = Color(0.6, 0.95, 1.0)
+	_label.visible = show_label
 
 
 func _physics_process(delta: float) -> void:
-	_switch_left -= delta
-	_shot_left -= delta
+	var watched_s: float = delta / maxf(Engine.time_scale, 0.01) if real_time else delta
+	_switch_left -= watched_s
+	_shot_left -= watched_s
+	if _valid(followed):
+		_linger_left = linger_s
+	elif is_instance_valid(followed) and followed.health.destroyed and _linger_left > 0.0:
+		_linger_left -= watched_s
+		_frame(delta)
+		return
 	if _switch_left <= 0.0 or not _valid(followed):
 		var previous: Runner = followed
 		followed = pick()
-		_switch_left = SWITCH_S
+		_switch_left = switch_s
 		if followed != previous:
 			shot = Shot.CHASE
 			_shot_left = SHOT_S
@@ -90,7 +109,17 @@ func _physics_process(delta: float) -> void:
 	if _shot_left <= 0.0:
 		_next_shot()
 	_frame(delta)
-	_update_label()
+	if show_label:
+		_update_label()
+
+
+## Empieza a seguir ya, con un corte en seco. Devuelve si hay algún bot que seguir.
+func start() -> bool:
+	followed = null
+	_switch_left = 0.0
+	_linger_left = 0.0
+	_physics_process(0.0)
+	return followed != null
 
 
 ## Bot vivo en la arena con más interés: combate primero, luego velocidad.
@@ -142,6 +171,8 @@ func group() -> Array[Runner]:
 ## (sin combate ni rival, sin grupo) o que el rayo recorta demasiado.
 func _next_shot() -> void:
 	_shot_left = SHOT_S
+	if chase_only:
+		return
 	var brain: BotBrain = followed.controller as BotBrain
 	var fighting: bool = brain != null and brain.state == BotBrain.State.COMBAT
 	var other: Runner = rival()
