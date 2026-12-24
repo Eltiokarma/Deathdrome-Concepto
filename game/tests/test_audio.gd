@@ -29,6 +29,10 @@ func before_each() -> void:
 	director.set_process(false)
 
 
+func after_each() -> void:
+	Engine.time_scale = 1.0
+
+
 func test_each_signal_creates_a_voice() -> void:
 	var cases: Array[Callable] = [
 		func() -> void: EventBus.secondary_fired.emit(rival, &"missile"),
@@ -250,6 +254,32 @@ func test_director_only_listens() -> void:
 	assert_eq(rival.global_position, place)
 	assert_eq(rival.get_child_count(), children, "No cuelga nodos del Runner")
 	assert_eq(rival.health.shield_s, 0.0, "Ni aplica la defensa por su cuenta")
+
+
+func test_fast_round_keeps_whole_sounds_but_fewer_and_softer() -> void:
+	var normal: AudioStreamPlayer3D = director.play_at(SfxSynth.EXPLOSION, Vector3.ZERO)
+	assert_not_null(director.play_at(SfxSynth.EXPLOSION, Vector3.ZERO), "A ×1 suenan todos")
+	var normal_db: float = normal.volume_db
+	var length_s: float = normal.get_meta(&"left_s")
+	Engine.time_scale = 4.0
+	var fast: AudioStreamPlayer3D = director.play_at(SfxSynth.EXPLOSION, Vector3.ZERO)
+	assert_almost_eq(fast.volume_db, normal_db + AudioDirector.FAST_DUCK_DB, 0.001)
+	assert_eq(fast.pitch_scale, 1.0, "A su tono")
+	assert_null(director.play_at(SfxSynth.EXPLOSION, Vector3.ZERO), "La repetición se calla")
+	assert_not_null(director.play_at(SfxSynth.PICKUP, Vector3.ZERO), "Otro sonido sí suena")
+	# El motor entrega el delta ya multiplicado: 4 pasos de juego son uno de reloj.
+	var elapsed: float = 0.0
+	while elapsed < AudioDirector.FAST_REPEAT_GAP_S + STEP:
+		director.tick(STEP * 4.0)
+		elapsed += STEP
+	assert_gt(length_s, elapsed)
+	assert_almost_eq(float(fast.get_meta(&"left_s")), length_s - elapsed, 0.001,
+			"El sonido dura en tiempo real, no se corta a la cuarta parte")
+	assert_not_null(director.play_at(SfxSynth.EXPLOSION, Vector3.ZERO), "Pasado el rato, vuelve")
+	var siren: AudioStreamPlayer = director.play_ui(SfxSynth.PURGE_SIREN,
+			AudioDirector.BUS_WARNINGS, AudioDirector.SIREN_DB)
+	assert_eq(siren.volume_db, AudioDirector.SIREN_DB, "Los avisos no bajan")
+	Engine.time_scale = 1.0
 
 
 func test_buses_exist_and_work_headless() -> void:
