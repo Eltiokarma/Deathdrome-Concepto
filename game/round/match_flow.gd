@@ -10,13 +10,15 @@ signal round_summary_ready(summary: Dictionary)
 signal domain_summary_ready(summary: Dictionary)
 
 enum Outcome { ESCAPED, ELIMINATED, PURGED }
-enum Next { NEXT_ROUND, DOMAIN_SUMMARY, RETRY }
+enum Next { NEXT_ROUND, DOMAIN_SUMMARY, RETRY, GAME_OVER }
 
 const MENU_SCENE := "res://ui/menus/main_menu.tscn"
 ## Rondas por Dominio: las que admite RoundManager.
 const ROUNDS_PER_DOMAIN: int = RoundManager.ROUNDS_PER_DOMAIN
 ## Motivo con que el nivel corta una ronda para empezar otra: no es un final de ronda.
 const RESTART_REASON := "sandbox_restart"
+## Cierre pedido por el jugador con la ronda ya perdida.
+const LOST_REASON := "player_lost"
 
 @export var manager_path: NodePath
 @export var progress_path: NodePath
@@ -52,24 +54,38 @@ func begin_match(human: Runner) -> void:
 	active = true
 	last_round = {}
 	_cleared.clear()
+	GameState.begin_domain()
 
 
 func can_restart() -> bool:
 	return manager.state != RoundManager.State.LOADING
 
 
-## Orden «Reiniciar ronda»: quita la pausa y repite la ronda en curso desde su intro.
+## La ronda ya está perdida para el jugador aunque los bots sigan: sin vidas o muerto en la
+## Purga. Desde ahí, reiniciar o salir no puede ahorrarse el crédito.
+func is_lost() -> bool:
+	if not active or not is_instance_valid(player) or resolution.has_escaped(player):
+		return false
+	return player.health.destroyed and (manager.state == RoundManager.State.PURGE
+			or (manager.state == RoundManager.State.PLAYING and progress.is_eliminated(player)))
+
+
+## Orden «Reiniciar ronda»: quita la pausa y repite la ronda en curso desde su intro. Una
+## ronda ya perdida no se reinicia gratis: se cierra y sale su fin de ronda.
 func restart_round() -> bool:
 	if not can_restart():
 		return false
 	get_tree().paused = false
+	if is_lost():
+		return manager.finish({"reason": LOST_REASON})
 	last_round = {}
 	round_requested.emit(manager.round_index)
 	return true
 
 
 ## Orden del botón principal del fin de ronda: ronda siguiente, resumen del Dominio tras la
-## última o repetir la ronda fallida (GDD §3.2: fallar una ronda la reinicia).
+## última, repetir la ronda fallida (GDD §3.2: fallar una ronda la reinicia) o, sin créditos,
+## volver al inicio del Dominio.
 func advance() -> bool:
 	if last_round.is_empty():
 		return false
@@ -79,6 +95,10 @@ func advance() -> bool:
 		domain_summary_ready.emit(domain_summary())
 		return true
 	last_round = {}
+	if next == Next.GAME_OVER:
+		_cleared.clear()
+		GameState.refill()
+		index = 1
 	round_requested.emit(index + 1 if next == Next.NEXT_ROUND else index)
 	return true
 
@@ -86,6 +106,8 @@ func advance() -> bool:
 ## Orden «Salir al menú principal».
 func quit_to_menu() -> void:
 	get_tree().paused = false
+	if is_lost():
+		manager.finish({"reason": LOST_REASON})
 	active = false
 	get_tree().change_scene_to_file(MENU_SCENE)
 
@@ -118,13 +140,19 @@ func domain_summary() -> Dictionary:
 			"password": _next_domain_password()}
 
 
-## Clave del Dominio siguiente (05 §4); "" tras el último. Los créditos son los de salida
-## mientras fallar una ronda no los gaste (PUR-065).
+## Clave del Dominio siguiente (05 §4), con los créditos que quedan; "" tras el último.
 func _next_domain_password() -> String:
 	if manager.domain_id >= RoundManager.DOMAINS:
 		return ""
-	return DomainPassword.encode(manager.domain_id + 1,
-			Balance.get_i("campaign.start_credits"))
+	return DomainPassword.encode(manager.domain_id + 1, GameState.credits)
+
+
+## Puntos del jugador en las rondas superadas de este Dominio.
+func _player_total() -> int:
+	var total: int = 0
+	for points_by_id: Dictionary in _cleared.values():
+		total += points_by_id.get(player.get_instance_id(), 0)
+	return total
 
 
 func _identity(runner: Runner) -> Dictionary:
@@ -184,11 +212,17 @@ func _on_round_ended(result: Dictionary) -> void:
 	var next: Next = Next.RETRY
 	if outcome == Outcome.ESCAPED:
 		_cleared[index] = points_by_id
-		next = Next.NEXT_ROUND if index < ROUNDS_PER_DOMAIN else Next.DOMAIN_SUMMARY
+		next = Next.NEXT_ROUND
+		if index >= ROUNDS_PER_DOMAIN:
+			next = Next.DOMAIN_SUMMARY
+			GameState.complete_domain(manager.domain_id, _player_total())
+	elif GameState.spend_failed_round() <= 0:
+		next = Next.GAME_OVER
 	last_round = {
 		"domain_id": manager.domain_id, "round_index": index, "quota": manager.quota,
 		"outcome": outcome, "next": next, "kills": progress.kills_for(player),
 		"points": points_by_id.get(player.get_instance_id(), 0),
 		"breakdown": _breakdown.duplicate(), "time_left": _escape_time_left, "rows": rows,
+		"credits": GameState.credits,
 	}
 	round_summary_ready.emit(last_round)

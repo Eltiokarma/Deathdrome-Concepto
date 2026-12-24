@@ -1,4 +1,4 @@
 {
 	"dirs": ["res://tests"],
-	"pre_run_script": "res://tests/support/isolate_user_settings.gd"
+	"pre_run_script": "res://tests/support/isolate_user_data.gd"
 }

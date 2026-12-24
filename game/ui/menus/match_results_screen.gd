@@ -20,6 +20,7 @@ const NEXT_TEXT := {
 	MatchFlow.Next.NEXT_ROUND: "Siguiente ronda",
 	MatchFlow.Next.DOMAIN_SUMMARY: "Resumen del Dominio",
 	MatchFlow.Next.RETRY: "Reintentar ronda",
+	MatchFlow.Next.GAME_OVER: "Volver al inicio del Dominio",
 }
 ## Motivos de RoundScore, en el orden en que se leen en el desglose.
 const BREAKDOWN := [
@@ -99,8 +100,10 @@ func show_round(summary: Dictionary) -> void:
 	_clear()
 	mode = Mode.ROUND
 	var escaped: bool = summary.outcome == MatchFlow.Outcome.ESCAPED
+	var over: bool = summary.next == MatchFlow.Next.GAME_OVER
+	var title: String = OUTCOME_TITLE[summary.outcome]
 	_heading("DOMINIO %d · RONDA %d DE %d" % [summary.domain_id, summary.round_index,
-			MatchFlow.ROUNDS_PER_DOMAIN], OUTCOME_TITLE[summary.outcome],
+			MatchFlow.ROUNDS_PER_DOMAIN], "GAME OVER · " + title if over else title,
 			MenuStyle.ACCENT if escaped else FAIL_COLOR)
 	var body := HBoxContainer.new()
 	body.add_theme_constant_override("separation", 36)
@@ -116,9 +119,14 @@ func show_round(summary: Dictionary) -> void:
 	for entry: Array in BREAKDOWN:
 		if summary.breakdown.has(entry[0]):
 			_stat(stats, "   " + entry[1], "%+d" % summary.breakdown[entry[0]], MenuStyle.DIM)
+	_stat(stats, "CRÉDITOS", str(summary.credits), FAIL_COLOR if over else MenuStyle.TEXT)
 	if not escaped:
-		var note: Label = MenuStyle.label("Sin escapar no se avanza: la ronda se repite.",
-				MenuStyle.HINT_SIZE, MenuStyle.DIM)
+		var text: String = "Fallar la ronda cuesta %d crédito. La ronda se repite." % (
+				Balance.get_i("campaign.credit_cost_round_failed"))
+		if over:
+			text = "Sin créditos se pierden las rondas superadas. Empiezas otra vez con %d." % (
+					Balance.get_i("campaign.start_credits"))
+		var note: Label = MenuStyle.label(text, MenuStyle.HINT_SIZE, MenuStyle.DIM)
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		stats.add_child(note)
 	var cells: Array = []
@@ -140,6 +148,7 @@ func show_domain(summary: Dictionary) -> void:
 	_stat(stats, "PUNTAJE TOTAL", str(summary.player_total), MenuStyle.ACCENT)
 	_stat(stats, "PUESTO", "%d de %d" % [summary.player_place, summary.rows.size()],
 			MenuStyle.TEXT)
+	_stat(stats, "CRÉDITOS", str(GameState.credits), MenuStyle.TEXT)
 	if not summary.password.is_empty():
 		_stat(stats, "CONTRASEÑA DEL DOMINIO %d" % (summary.domain_id + 1), summary.password,
 				MenuStyle.ACCENT)
@@ -156,8 +165,8 @@ func show_domain(summary: Dictionary) -> void:
 		cells.append([row, values, false])
 	_column.add_child(_table(header, cells))
 	if not summary.password.is_empty():
-		_column.add_child(MenuStyle.label("Anótala: servirá para empezar en el Dominio %d "
-				% (summary.domain_id + 1) + "cuando esté construido.",
+		_column.add_child(MenuStyle.label("Anótala: abre el Dominio %d desde «Contraseña», en el menú, "
+				% (summary.domain_id + 1) + "cuando exista.",
 				MenuStyle.HINT_SIZE, MenuStyle.DIM))
 	_buttons("Volver al menú principal", flow.quit_to_menu, false)
 
