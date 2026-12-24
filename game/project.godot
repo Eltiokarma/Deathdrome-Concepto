@@ -19,6 +19,7 @@ config/features=PackedStringArray("4.6", "GL Compatibility")
 Balance="*res://autoload/balance.gd"
 EventBus="*res://autoload/event_bus.gd"
 GameAudio="*res://audio/audio_director.gd"
+UserSettings="*res://autoload/user_settings.gd"
 
 [display]
 

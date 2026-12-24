@@ -28,7 +28,7 @@ purga/
     │   ├── event_bus.gd       # señales globales
     │   ├── balance.gd         # carga /data y expone valores tipados
     │   ├── game_state.gd      # campaña: créditos, puntaje, desbloqueos, guardado
-    │   └── settings.gd        # opciones de usuario
+    │   └── user_settings.gd   # opciones de usuario (autoload UserSettings, user://settings.json)
     ├── core/
     │   ├── damage_info.gd     # clase DamageInfo
     │   ├── input_frame.gd     # clase InputFrame (jugador y bots)

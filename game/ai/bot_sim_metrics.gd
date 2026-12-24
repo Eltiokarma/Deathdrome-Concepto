@@ -16,6 +16,12 @@ const STALLED_MPS := 1.0
 ## Una pelea (alguien dispara en un área con dos o más Runners) sigue viva este tiempo
 ## después del último disparo.
 const FIGHT_HOLD_S := 5.0
+## «Empezar una pelea»: un bot fuera del hub ve a un rival después de este tiempo sin ver a
+## ninguno (o por primera vez en su vida). Ahí se anota con cuántas secundarias llega.
+const FIGHT_START_QUIET_S := 3.0
+## Qué hace el bot, según su estado público, para repartir el tiempo sin secundarias.
+const ACTIVITIES := {"SALIR_HUB": "leaving", "BUSCAR_ARMAS": "seeking", "COMBATIR": "combat",
+		"CAZAR": "hunting"}
 
 var _alive_s: float = 0.0
 var _zone_s: Dictionary = {}
@@ -44,13 +50,31 @@ var _pickups: Dictionary = {}
 var _fights: Dictionary = {}
 var _fight_count: int = 0
 var _join_s: Array[float] = []
+## Por bot: {life_s, quiet, had (ya llevó alguna secundaria en esta vida), armed, since}.
+var _arms: Dictionary = {}
+var _unarmed_why_s: Dictionary = {}
+var _first_weapon_s: Array[float] = []
+var _armed_spell_s: Array[float] = []
+var _rearm_s: Array[float] = []
+## Inicios de pelea: total, con alguna secundaria, sin haber llevado ninguna en esta vida,
+## y suma de huecos cargados y de armas de ataque.
+var _starts: Dictionary = {"n": 0.0, "armed": 0.0, "fresh": 0.0, "slots": 0.0, "offense": 0.0}
+var _slots_s: Dictionary = {}
+var _no_offense_s: float = 0.0
+var _supply_avail: Dictionary = {}
+var _supply_total: Dictionary = {}
+var _fired: Dictionary = {}
+var _hits: Dictionary = {}
+## Placas de antigravedad pisadas por bots: "on_purpose" (iba a por ella) o "passing".
+var _plates: Dictionary = {}
 
 
 ## Una muestra de `delta` segundos. Cada entrada describe a un bot vivo y en la arena:
 ## name, position, zone ("hub" | "corridor" | "room"), area (0 hub, 1–4 sala con su conexión),
 ## state, purposeful (va al portal o huye de la Purga), life_s (segundos de esta vida),
 ## sees (ve a un rival), tracks (tiene objetivo), firing (aprieta el láser) y, opcional,
-## armed (lleva alguna secundaria; sin el dato cuenta como armado).
+## armed (lleva alguna secundaria; sin el dato cuenta como armado), slots (huecos cargados;
+## sin el dato, 1 o 0 según `armed`) y offense (cuántos son armas de ataque; sin el dato, slots).
 ## `round_s` son los segundos de ronda jugados; `others` son posiciones de Runners que no
 ## son bots (para saber si un bot está solo en su sala), con su área.
 func add_sample(delta: float, round_s: float, bots: Array[Dictionary],
@@ -76,9 +100,10 @@ func add_sample(delta: float, round_s: float, bots: Array[Dictionary],
 		_sees_s += delta if bot.sees else 0.0
 		_tracks_s += delta if bot.tracks else 0.0
 		_fire_s += delta if bot.firing else 0.0
-		if not bot.get("armed", true):
+		if _slots(bot) == 0:
 			_unarmed_s += delta
 			_add(_unarmed_state_s, bot.state, delta)
+		_note_arms(bot, delta, round_s)
 		_note_speed(bot, delta)
 		_note_contact(bot, round_s)
 	_note_fights(delta, round_s, bots, others)
@@ -98,6 +123,28 @@ func add_laser_hit() -> void:
 func add_pickup(bot_name: String, id: String) -> void:
 	_names[bot_name] = true
 	_add(_pickups, id, 1.0)
+
+
+## Puntos de arma de las zonas abiertas en una muestra de `delta` segundos, por área:
+## cuántos hay (`total`) y cuántos están sin recoger (`available`).
+func add_supply(delta: float, available: Dictionary, total: Dictionary) -> void:
+	for area: Variant in total:
+		_add(_supply_total, str(area), float(total[area]) * delta)
+		_add(_supply_avail, str(area), float(available.get(area, 0)) * delta)
+
+
+## Secundaria disparada por un bot e impacto (un Runner dañado) de una secundaria de un bot.
+func add_secondary_fired(id: String) -> void:
+	_add(_fired, id, 1.0)
+
+
+func add_secondary_hit(id: String) -> void:
+	_add(_hits, id, 1.0)
+
+
+## Placa de antigravedad que un bot enciende: a propósito (se desvió a pisarla) o de paso.
+func add_plate(on_purpose: bool) -> void:
+	_add(_plates, "on_purpose" if on_purpose else "passing", 1.0)
 
 
 ## Resumen de la ronda. Las fracciones son sobre el tiempo de bot vivo en la arena.
@@ -139,6 +186,20 @@ func report() -> Dictionary:
 		"laser_hits_per_fire_s": snappedf(_laser_hits / maxf(_fire_s, 0.001), 0.01),
 		"unarmed_frac": _frac(_unarmed_s),
 		"unarmed_state_frac": _fractions(_unarmed_state_s),
+		"slots_frac": _fractions(_slots_s),
+		"no_offense_frac": _frac(_no_offense_s),
+		"unarmed_why_frac": _fractions(_unarmed_why_s),
+		"first_weapon_s_per_life": snappedf(_mean(_first_weapon_s), 0.1),
+		"armed_spell_s": snappedf(_mean(_armed_spell_s), 0.1),
+		"rearm_s": snappedf(_mean(_rearm_s), 0.1),
+		"fight_starts": int(_starts.n),
+		"fight_start_armed_frac": _ratio(_starts.armed, _starts.n),
+		"fight_start_fresh_frac": _ratio(_starts.fresh, _starts.n),
+		"fight_start_slots": snappedf(_starts.slots / maxf(1.0, _starts.n), 0.01),
+		"fight_start_offense": snappedf(_starts.offense / maxf(1.0, _starts.n), 0.01),
+		"weapon_available_frac": _ratio(_sum(_supply_avail), _sum(_supply_total)),
+		"weapon_available_by_area": _supply_by_area(),
+		"secondary_hits_per_shot": _hits_per_shot(),
 		"stalled_frac": _frac(_stalled_s),
 		"pickups": _pickups.duplicate(),
 		"weapon_pickups_per_bot": snappedf(_weapon_pickups() / bots, 0.01),
@@ -146,6 +207,8 @@ func report() -> Dictionary:
 		"fights": _fight_count,
 		"fights_joined": _join_s.size(),
 		"fight_join_s": snappedf(_mean(_join_s), 0.1),
+		"plates_on_purpose": int(_plates.get("on_purpose", 0.0)),
+		"plates_passing": int(_plates.get("passing", 0.0)),
 	}
 
 
@@ -154,6 +217,65 @@ func _weapon_pickups() -> float:
 	for id: String in _pickups:
 		total += 0.0 if id == "health_orb" else float(_pickups[id])
 	return total
+
+
+func _slots(bot: Dictionary) -> int:
+	return int(bot.get("slots", 1 if bot.get("armed", true) else 0))
+
+
+## Armas a lo largo de cada vida. Sin secundarias, el tiempo se reparte por «fresh» (aún no
+## llevó ninguna en esta vida) o «spent» (ya gastó las que llevaba) y por actividad
+## (ACTIVITIES; el resto, «other»). Anota además cuánto tarda en armarse tras aparecer,
+## cuánto le duran las armas (`armed_spell_s`), cuánto tarda en rearmarse tras gastarlas
+## (`rearm_s`) y con qué llega a cada pelea (FIGHT_START_QUIET_S).
+func _note_arms(bot: Dictionary, delta: float, round_s: float) -> void:
+	var slots: int = _slots(bot)
+	var life_s: float = bot.life_s
+	var track: Dictionary = _arms.get(bot.name, {})
+	if track.is_empty() or life_s < float(track.life_s):
+		track = {"quiet": INF, "had": false, "armed": false, "since": round_s}
+		_arms[bot.name] = track
+	track.life_s = life_s
+	_add(_slots_s, str(slots), delta)
+	_no_offense_s += delta if int(bot.get("offense", slots)) == 0 else 0.0
+	var first: bool = slots > 0 and not track.had
+	if first:
+		track.had = true
+		_first_weapon_s.append(life_s)
+	if (slots > 0) != track.armed:
+		if track.armed:
+			_armed_spell_s.append(round_s - float(track.since))
+		elif not first:
+			_rearm_s.append(round_s - float(track.since))
+		track.armed = slots > 0
+		track.since = round_s
+	if slots == 0:
+		var activity: String = ACTIVITIES.get(bot.state, "other")
+		_add(_unarmed_why_s, ("spent_" if track.had else "fresh_") + activity, delta)
+	if not bot.sees or bot.zone == "hub":
+		track.quiet = float(track.quiet) + delta
+		return
+	if float(track.quiet) >= FIGHT_START_QUIET_S:
+		_starts.n += 1.0
+		_starts.armed += 1.0 if slots > 0 else 0.0
+		_starts.fresh += 0.0 if track.had else 1.0
+		_starts.slots += slots
+		_starts.offense += int(bot.get("offense", slots))
+	track.quiet = 0.0
+
+
+func _supply_by_area() -> Dictionary:
+	var result: Dictionary = {}
+	for area: String in _supply_total:
+		result[area] = _ratio(_supply_avail.get(area, 0.0), _supply_total[area])
+	return result
+
+
+func _hits_per_shot() -> Dictionary:
+	var result: Dictionary = {}
+	for id: String in _fired:
+		result[id] = snappedf(float(_hits.get(id, 0.0)) / float(_fired[id]), 0.01)
+	return result
 
 
 ## Parado: fuera del hub y casi sin moverse desde la muestra anterior (duelos lentos incluidos).
@@ -231,6 +353,17 @@ func _add(table: Dictionary, key: String, amount: float) -> void:
 
 func _frac(seconds: float) -> float:
 	return snappedf(seconds / maxf(_alive_s, 0.001), 0.001)
+
+
+func _ratio(part: float, whole: float) -> float:
+	return snappedf(part / maxf(whole, 0.001), 0.001)
+
+
+func _sum(table: Dictionary) -> float:
+	var total: float = 0.0
+	for key: String in table:
+		total += float(table[key])
+	return total
 
 
 func _fractions(table: Dictionary) -> Dictionary:

@@ -20,6 +20,9 @@ const MISSILE_LAUNCH: StringName = &"missile_launch"
 const SHOCKWAVE_CHARGE: StringName = &"shockwave_charge"
 const SHOCKWAVE_BLAST: StringName = &"shockwave_blast"
 const SHOCKWAVE_CANCEL: StringName = &"shockwave_cancel"
+const RAM_DASH: StringName = &"ram_dash"
+const ION_WHIP: StringName = &"ion_whip"
+const DRAINER: StringName = &"drainer"
 const EXPLOSION: StringName = &"explosion"
 const FUSION_TOWER: StringName = &"fusion_tower"
 const ANTIGRAV_ON: StringName = &"antigrav_on"
@@ -39,7 +42,8 @@ const IMPACT: StringName = &"impact"
 const LOOPS: Array[StringName] = [ENGINE, LASER]
 const IDS: Array[StringName] = [
 	ENGINE, LASER, BARRIER_DEPLOY, BARRIER_HIT, MISSILE_LAUNCH, SHOCKWAVE_CHARGE,
-	SHOCKWAVE_BLAST, SHOCKWAVE_CANCEL, EXPLOSION, FUSION_TOWER, ANTIGRAV_ON, ANTIGRAV_OFF,
+	SHOCKWAVE_BLAST, SHOCKWAVE_CANCEL, RAM_DASH, ION_WHIP, DRAINER,
+	EXPLOSION, FUSION_TOWER, ANTIGRAV_ON, ANTIGRAV_OFF,
 	LOCK_WARNING, PURGE_SIREN,
 	ASCEND, LINK_PORTAL, PICKUP, DEFENSE, SHIELD_BREAK, COUNTDOWN_BEEP, COUNTDOWN_GO,
 	QUOTA_REACHED, IMPACT,
@@ -277,6 +281,12 @@ static func _interface_recipe(id: StringName) -> PackedFloat32Array:
 					0.08, 0.14, 1320.0, Wave.TRIANGLE)
 		DEFENSE:
 			return _defense()
+		RAM_DASH:
+			return _ram_dash()
+		ION_WHIP:
+			return _ion_whip()
+		DRAINER:
+			return _drainer()
 		ANTIGRAV_ON:
 			return _antigrav(220.0, 880.0)
 		ANTIGRAV_OFF:
@@ -349,6 +359,30 @@ static func _shockwave_blast() -> PackedFloat32Array:
 	mix(samples, noise(0.9, 2600.0, 140.0, 17), 0.8)
 	mix(samples, tone(0.25, 900.0, 220.0, Wave.SAW), 0.2)
 	return shape(samples, 0.002, 1.8)
+
+
+## Embestida: rugido que sube de golpe y se sostiene mientras dura el impulso.
+static func _ram_dash() -> PackedFloat32Array:
+	var samples: PackedFloat32Array = tone(0.6, 70.0, 260.0, Wave.SAW, 36.0, 0.3)
+	mix(samples, tone(0.6, 105.0, 390.0, Wave.SQUARE), 0.3)
+	mix(samples, noise(0.6, 900.0, 4200.0, 43), 0.5)
+	return shape(samples, 0.01, 0.6, 0.1)
+
+
+## Látigo iónico: chasquido seco y agudo con una cola eléctrica que cae.
+static func _ion_whip() -> PackedFloat32Array:
+	var samples: PackedFloat32Array = tone(0.35, 3200.0, 420.0, Wave.SQUARE, 90.0, 0.5)
+	mix(samples, shape(noise(0.08, 8000.0, 5000.0, 47, true), 0.001, 3.0), 1.0)
+	mix(samples, tone(0.35, 1600.0, 210.0, Wave.SAW), 0.3)
+	return shape(samples, 0.001, 1.6)
+
+
+## Drenador: succión grave que baja temblando, como si se llevara la energía.
+static func _drainer() -> PackedFloat32Array:
+	var samples: PackedFloat32Array = tone(0.5, 620.0, 90.0, Wave.TRIANGLE, 22.0, 0.35)
+	mix(samples, tone(0.5, 930.0, 135.0, Wave.SINE, 11.0, 0.2), 0.5)
+	mix(samples, noise(0.5, 1800.0, 300.0, 53), 0.3)
+	return shape(samples, 0.02, 1.0, 0.1)
 
 
 static func _explosion() -> PackedFloat32Array:

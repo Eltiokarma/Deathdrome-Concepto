@@ -3,7 +3,8 @@ extends Control
 ## Menú principal (PUR-063, primera parte): Jugar → selección de Runner → Dominio 1 con bots,
 ## y las dos prácticas. Solo deja un encargo en MatchSetup y cambia de escena.
 ## Argumentos de revisión: --menu-preview=select (abre la selección y recorre los Runners) y
-## --menu-preview=play (encarga la partida sin tocar nada).
+## --menu-preview=play (encarga la partida sin tocar nada) y --menu-preview=options (abre
+## las opciones).
 
 const DOMAIN_SCENE := "res://levels/domain_01/penal_altiplano_sandbox.tscn"
 const DRIVING_SCENE := "res://levels/_test/driving_sandbox.tscn"
@@ -12,9 +13,11 @@ const PREVIEW_STEP_S := 1.5
 
 var buttons: Array[Button] = []
 var play_button: Button
+var options_button: Button
 var quit_button: Button
 var main: Control
 var select: RunnerSelect
+var options: OptionsScreen
 var _preview_left: float = PREVIEW_STEP_S
 var _previewing: bool = false
 
@@ -33,11 +36,17 @@ func _ready() -> void:
 	select.hide()
 	select.confirmed.connect(start_match)
 	select.cancelled.connect(close_runner_select)
+	options = OptionsScreen.new()
+	options.name = "Options"
+	add_child(options)
+	options.closed.connect(close_options)
 	play_button.grab_focus()
 	for arg: String in OS.get_cmdline_user_args():
 		if arg == "--menu-preview=select":
 			open_runner_select()
 			_previewing = true
+		elif arg == "--menu-preview=options":
+			open_options()
 		elif arg == "--menu-preview=play":
 			start_match.call_deferred(Balance.runner_ids()[2])
 
@@ -69,6 +78,17 @@ func close_runner_select() -> void:
 	play_button.grab_focus()
 
 
+func open_options() -> void:
+	main.hide()
+	options.open()
+
+
+func close_options() -> void:
+	options.hide()
+	main.show()
+	options_button.grab_focus()
+
+
 func start_match(runner_id: StringName) -> void:
 	MatchSetup.request(runner_id)
 	go_to(DOMAIN_SCENE)
@@ -84,7 +104,7 @@ func _build_main() -> void:
 	main.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(main)
 	var column := VBoxContainer.new()
-	column.position = Vector2(110, 70)
+	column.position = Vector2(110, 50)
 	column.custom_minimum_size = Vector2(620, 0)
 	column.add_theme_constant_override("separation", 14)
 	main.add_child(column)
@@ -92,11 +112,12 @@ func _build_main() -> void:
 	column.add_child(MenuStyle.label("COMBATE VEHICULAR DE ARENA · PROTOTIPO",
 			MenuStyle.BUTTON_SIZE, MenuStyle.DIM))
 	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(0, 34)
+	gap.custom_minimum_size = Vector2(0, 20)
 	column.add_child(gap)
 	play_button = _option(column, "Jugar · Dominio 1: Penal Altiplano", open_runner_select)
 	_option(column, "Práctica de conducción", go_to.bind(DRIVING_SCENE))
 	_option(column, "Práctica de armas", go_to.bind(WEAPONS_SCENE))
+	options_button = _option(column, "Opciones", open_options)
 	quit_button = _option(column, "Salir", func() -> void: get_tree().quit())
 	buttons[0].focus_neighbor_top = buttons[0].get_path_to(buttons[-1])
 	buttons[-1].focus_neighbor_bottom = buttons[-1].get_path_to(buttons[0])

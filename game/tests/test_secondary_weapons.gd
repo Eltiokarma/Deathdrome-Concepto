@@ -14,14 +14,14 @@ func test_cycle_and_fire_use_the_selected_slot_through_input_frame() -> void:
 	await _make_duel(Vector3(0, 0, -5))
 	shooter.inventory.add(&"missile")
 	shooter.inventory.add(&"shockwave")
-	shooter.inventory.add(&"ram")
+	shooter.inventory.add(&"prototype")
 	var health: float = shooter.health.current
 	shooter.input_frame.cycle_secondary = 1
 	shooter.input_frame.secondary = true
 	shooter._physics_process(1.0 / 60.0)
 	shooter.input_frame = InputFrame.new()
 	shooter.secondary.tick(Balance.get_f("weapons.shockwave.charge_s"), false)
-	assert_eq(shooter.inventory.slots, [&"missile", &"ram"] as Array[StringName])
+	assert_eq(shooter.inventory.slots, [&"missile", &"prototype"] as Array[StringName])
 	assert_lt(rival.health.current, rival.health.maximum, "La onda seleccionada alcanza al rival")
 	assert_eq(shooter.health.current, health, "La onda no causa autodaño")
 	assert_eq(_projectiles().size(), 0, "Ciclar y disparar no lanza el misil anterior")
@@ -32,7 +32,7 @@ func test_cooldown_consumes_one_slot_per_valid_shot_and_preserves_unknown_weapon
 	await _make_duel()
 	shooter.inventory.add(&"missile")
 	shooter.inventory.add(&"missile")
-	shooter.inventory.add(&"ram")
+	shooter.inventory.add(&"prototype")
 	shooter.secondary.tick(0.0, true)
 	assert_eq(shooter.inventory.slots.size(), 2)
 	shooter.secondary.tick(0.0, true)
@@ -41,10 +41,10 @@ func test_cooldown_consumes_one_slot_per_valid_shot_and_preserves_unknown_weapon
 	shooter.secondary.tick(cooldown * 0.9, true)
 	assert_eq(shooter.inventory.slots.size(), 2, "Mantener el boton no salta la recarga")
 	shooter.secondary.tick(cooldown * 0.2, true)
-	assert_eq(shooter.inventory.slots, [&"ram"] as Array[StringName])
+	assert_eq(shooter.inventory.slots, [&"prototype"] as Array[StringName])
 	assert_eq(_projectiles().size(), 2)
 	shooter.secondary.tick(cooldown + 0.1, true)
-	assert_eq(shooter.inventory.slots, [&"ram"] as Array[StringName])
+	assert_eq(shooter.inventory.slots, [&"prototype"] as Array[StringName])
 	assert_eq(shooter.secondary.cooldown_left, 0.0, "Arma futura no consume ni inicia recarga")
 
 

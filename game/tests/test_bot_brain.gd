@@ -195,11 +195,11 @@ func test_bot_switches_to_shockwave_when_rival_is_close() -> void:
 	bot.inventory.add(&"missile")
 	bot.inventory.add(&"shockwave")
 	var frame := InputFrame.new()
-	brain._use_secondary(frame, BotBrain.SHOCKWAVE_USE_M - 2.0)
+	brain.arsenal.use(frame, brain.target, BotArsenal.SHOCKWAVE_USE_M - 2.0)
 	assert_eq(frame.cycle_secondary, 1, "Cambia del misil a la onda")
 	bot.inventory.cycle(1)
 	frame = InputFrame.new()
-	brain._use_secondary(frame, BotBrain.SHOCKWAVE_USE_M - 2.0)
+	brain.arsenal.use(frame, brain.target, BotArsenal.SHOCKWAVE_USE_M - 2.0)
 	assert_true(frame.secondary, "Y la dispara")
 
 
@@ -219,10 +219,10 @@ func test_bot_fires_missile_straight_at_short_range_without_lock() -> void:
 	bot.inventory.add(&"missile")
 	assert_null(bot.missile_lock.locked_target(), "Sin fijación")
 	var frame := InputFrame.new()
-	brain._use_secondary(frame, 15.0)
+	brain.arsenal.use(frame, brain.target, 15.0)
 	assert_true(frame.secondary, "De frente y cerca, lo lanza recto")
 	frame = InputFrame.new()
-	brain._use_secondary(frame, BotBrain.MISSILE_DUMBFIRE_M + 10.0)
+	brain.arsenal.use(frame, brain.target, BotArsenal.MISSILE_DUMBFIRE_M + 10.0)
 	assert_false(frame.secondary, "Lejos espera la fijación")
 
 
@@ -299,6 +299,107 @@ func test_bot_in_hub_does_not_fight_from_the_safe_zone() -> void:
 		brain.think(1.0 / 30.0)
 	assert_eq(brain.state, BotBrain.State.LEAVE_HUB, "Desde la zona franca no combate")
 	assert_null(brain.target)
+
+
+func test_duel_side_comes_from_bot_order_and_opens_the_close_fight() -> void:
+	var bots: Array[Runner] = sandbox.add_bots(4)
+	var sides: Array[float] = []
+	for bot: Runner in bots:
+		sides.append((bot.controller as BotBrain).duel_side)
+	# Por orden de bot, no por el identificador de instancia: así una simulación con la misma
+	# semilla se repite aunque el motor cree más objetos antes.
+	assert_eq(sides, [1.0, -1.0, 1.0, -1.0] as Array[float])
+	var bot: Runner = bots[0]
+	var brain: BotBrain = bot.controller
+	_start_playing()
+	bot.set_physics_process(false)
+	var rival: Runner = sandbox.spawn_targets([Vector2(0, 31)])[0]
+	var point: Vector2 = sandbox.greybox.room_point(0, 25)
+	bot.reset_at(Vector3(point.x, 0.1, point.y), 0.0)
+	await wait_physics_frames(2)
+	brain.perception.update(0.1, brain.director.rivals_of(bot))
+	brain.target = rival
+	assert_lt(bot.global_position.distance_to(rival.global_position), BotBrain.CLOSE_M)
+	# Pegado a un rival que no es un bot (aquí un blanco; en partida, el jugador) se abre de
+	# costado hacia su propio lado: cada lado gira el volante al contrario.
+	var steering: Array[float] = []
+	for side: float in [1.0, -1.0]:
+		brain.duel_side = side
+		var frame := InputFrame.new()
+		brain._combat(frame)
+		steering.append(frame.steering)
+	assert_gt(absf(steering[0]), 0.5)
+	assert_almost_eq(steering[0], -steering[1], 0.001)
+
+
+func test_two_bots_glued_face_to_face_open_the_fight_instead_of_leaving_together() -> void:
+	var bots: Array[Runner] = await _face_to_face(25.0, 30.0)
+	var brains: Array[BotBrain] = [bots[0].controller, bots[1].controller]
+	assert_lt(_gap(bots), BotBrain.CLOSE_M)
+	var first_steering: Array[float] = []
+	var widest_m: float = 0.0
+	for step: int in range(90):
+		for index: int in range(2):
+			# Solo la maniobra de pelea: el cerebro no piensa y repite el fotograma que le
+			# deja la prueba, con el otro bot como blanco.
+			brains[index]._think_left = INF
+			brains[index].target = bots[1 - index]
+			brains[index].perception.update(1.0 / 60.0, brains[index].director.rivals_of(
+					bots[index]))
+			var frame := InputFrame.new()
+			brains[index]._combat(frame)
+			brains[index]._held = frame
+			if step == 0:
+				first_steering.append(frame.steering)
+		await wait_physics_frames(1)
+		widest_m = maxf(widest_m, _gap(bots))
+	# Cara a cara giran los dos hacia su mismo lado, que en el mundo son lados opuestos.
+	assert_gt(absf(first_steering[0]), 0.5)
+	assert_almost_eq(first_steering[0], first_steering[1], 0.001)
+	assert_gt(widest_m, BotBrain.CLOSE_M, "En segundo y medio la pelea se abre")
+
+
+func test_two_bots_flanking_each_other_pass_on_opposite_sides() -> void:
+	var bots: Array[Runner] = await _face_to_face(4.0, 34.0)
+	assert_gt(_gap(bots), BotBrain.COMBAT_STANDOFF_M)
+	var line: Vector3 = (bots[1].global_position - bots[0].global_position).normalized()
+	var across: Vector3 = line.cross(Vector3.UP)
+	var lateral: Array[float] = []
+	for index: int in range(2):
+		var brain: BotBrain = bots[index].controller
+		# Sin haberse visto todavía y con el rival de frente: es el caso en que flanquea.
+		brain.difficulty = 2
+		brain.target = bots[1 - index]
+		assert_true(brain.has_tactic("flank"))
+		brain._combat(InputFrame.new())
+		lateral.append((brain._path_goal - bots[index].global_position).dot(across))
+	assert_gt(absf(lateral[0]), 5.0, "El destino se abre de la línea que une a los dos")
+	# Con el mismo signo se desviarían hacia el mismo lado del mundo: rumbo de choque.
+	assert_almost_eq(lateral[0], -lateral[1], 0.5)
+
+
+## Los dos primeros bots, que tienen lados propios opuestos (la pareja que no se abría),
+## frente a frente en la sala 1, a `near_d` y `far_d` metros de su entrada.
+func _face_to_face(near_d: float, far_d: float) -> Array[Runner]:
+	var bots: Array[Runner] = sandbox.add_bots(2)
+	assert_eq((bots[0].controller as BotBrain).duel_side,
+			-(bots[1].controller as BotBrain).duel_side)
+	_start_playing()
+	var spots: Array[Vector2] = [sandbox.greybox.room_point(0, near_d),
+			sandbox.greybox.room_point(0, far_d)]
+	for index: int in range(2):
+		var toward: Vector2 = spots[1 - index] - spots[index]
+		bots[index].reset_at(Vector3(spots[index].x, 0.1, spots[index].y),
+				atan2(-toward.x, -toward.y))
+	await wait_physics_frames(2)
+	var line: Vector3 = (bots[1].global_position - bots[0].global_position).normalized()
+	assert_gt((-bots[0].global_basis.z).dot(line), 0.9, "El primero mira al segundo")
+	assert_lt((-bots[1].global_basis.z).dot(line), -0.9, "El segundo mira al primero")
+	return bots
+
+
+func _gap(pair: Array[Runner]) -> float:
+	return pair[0].global_position.distance_to(pair[1].global_position)
 
 
 func _start_playing() -> void:

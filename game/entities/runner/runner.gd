@@ -21,6 +21,7 @@ var controller: RunnerController
 @onready var inventory: InventoryComponent = $InventoryComponent
 @onready var secondary: SecondaryWeapon = $SecondaryWeapon
 @onready var missile_lock: MissileLock = $MissileLock
+@onready var status: RunnerStatus = $RunnerStatus
 
 
 func _ready() -> void:
@@ -68,10 +69,13 @@ func _physics_process(delta: float) -> void:
 		barrier.tick(delta, false)
 		laser.tick(delta, false)
 		secondary.reset()
+		status.reset()
 		return
+	status.tick(delta)
 	var frame: InputFrame = controller.sample() if controller != null else input_frame
-	last_input = frame.sanitized()
+	last_input = status.shape_input(frame.sanitized(), delta)
 	motor.step(self, last_input, delta)
+	status.after_move(delta)
 	for index: int in range(get_slide_collision_count()):
 		var segment := get_slide_collision(index).get_collider() as BarrierSegment
 		if segment != null:
@@ -94,6 +98,7 @@ func reset_at(point: Vector3, yaw: float = 0.0) -> void:
 	barrier.reset()
 	inventory.clear()
 	secondary.reset()
+	status.reset()
 	set_collision_layer_value(2, true)
 	model.visible = ($RunnerCamera as RunnerCamera).mode != 2
 

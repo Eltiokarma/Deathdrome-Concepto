@@ -39,7 +39,6 @@ const SWITCH_TARGET_RATIO := 0.5
 const PORTAL_LINEUP_M := 14.0
 const RAMP_ALIGN_M := 1.0
 const FLANK_DEG := 60.0
-const SHOCKWAVE_USE_M := 8.0
 const DODGE_S := 1.0
 ## Giro mayor que esto (rad): gira en el sitio.
 const PIVOT_ANGLE := 1.2
@@ -59,13 +58,13 @@ const BARRIER_REAR_M := 15.0
 const BARRIER_MIN_SPEED_MPS := 8.0
 const BARRIER_HOLD_S := 1.0
 const BARRIER_COOLDOWN_S := 6.0
+## Bocas de portal: segundos de marcha que vigila por delante (y metros como mínimo).
+const MOUTH_GUARD_S := 1.0
+const MOUTH_GUARD_MIN_M := 6.0
 ## Barrera casi paralela a su rumbo: saltarla lo deja caer encima; se aparta de su línea.
 const BARRIER_PARALLEL_DOT := 0.7
 ## Persiguiendo un pickup, acercarse menos que esto no cuenta como avance (ver _chase_pickup).
 const PICKUP_PROGRESS_M := 1.0
-## Misil sin fijación: a corta distancia y de frente sale recto y acierta igual.
-const MISSILE_DUMBFIRE_M := 25.0
-const MISSILE_DUMBFIRE_RAD := 0.1
 ## Defensas: kit por debajo de la mitad; coraza/escudo desesperados, con el rival a la vista
 ## y a menos de DEFENSE_CLOSE_M.
 const DEFENSE_REPAIR_FRAC := 0.5
@@ -76,15 +75,24 @@ var director: BotDirector
 ## Dificultad base (la asigna el director según `ai.difficulty_by_domain`).
 var difficulty: int = 1
 var rng := RandomNumberGenerator.new()
+## Lado propio al flanquear y al pelear pegado al rival: +1 o -1. Lo reparte el director
+## por orden de bot (no por el identificador de instancia, que cambia con cualquier objeto
+## que se cree antes y dejaba las simulaciones sin poder compararse). Contra otro bot no se
+## usa tal cual: ver `_side_against`.
+var duel_side: float = 1.0
 var state: State = State.LEAVE_HUB
 var target: Runner
 var perception: BotPerception
+## Qué secundaria de ataque conviene y cuándo dispararla.
+var arsenal: BotArsenal
 var goal := Vector3.INF
 var transitions: Array[Dictionary] = []
 var _runner: Runner
 var _path := PackedVector3Array()
 var _path_index: int = 0
 var _path_goal := Vector3.INF
+## Boca de portal en la que acaba la ruta que conduce en este pensamiento (INF: ninguna).
+var _mouth_goal := Vector3.INF
 var _repath_left: float = 0.0
 var _think_left: float = 0.0
 var _held := InputFrame.new()
@@ -117,6 +125,7 @@ var _clock: float = 0.0
 func _ready() -> void:
 	_runner = get_parent() as Runner
 	perception = BotPerception.new(_runner)
+	arsenal = BotArsenal.new(_runner, perception, _angle_to)
 	_hull_probe.size = Vector3(1.2, 0.5, 2.4)
 	EventBus.runner_teleported.connect(_on_teleported)
 
@@ -182,6 +191,7 @@ func think(delta: float) -> InputFrame:
 	perception.update(delta, director.rivals_of(_runner))
 	_choose_state()
 	_chase_pickup(delta)
+	_mouth_goal = Vector3.INF
 	var frame := InputFrame.new()
 	match state:
 		State.LEAVE_HUB:
@@ -204,6 +214,7 @@ func think(delta: float) -> InputFrame:
 	_use_defense(frame)
 	_air_moves(frame, delta)
 	_unstick(frame, delta)
+	_avoid_mouths(frame)
 	return frame
 
 
@@ -270,11 +281,37 @@ func _hold_if_blocked(frame: InputFrame) -> void:
 		frame.brake = 1.0 if speed > 2.0 else 0.0
 
 
-## Salto por un portal de enlace: la ruta vieja apunta a la otra sala; se recalcula ya.
+## Salto por un portal de enlace: la ruta vieja apunta a la otra sala; se recalcula ya. La
+## pelea y el pickup elegidos no se reconsideran aquí sino a su plazo (1 s como mucho):
+## recién salido de la boca, volver por ella es el camino corto a casi todo. Reconsiderar
+## en el acto daba un 40 % más de saltos y el doble de vueltas por el mismo portal.
 func _on_teleported(runner: Runner, _from_room: int, _to_room: int) -> void:
 	if runner == _runner:
 		_path = PackedVector3Array()
 		_stuck_s = 0.0
+
+
+## No pisa sin querer la boca de un portal de enlace (duelando, esquivando, desatascándose o
+## al pasar de largo): si en MOUTH_GUARD_S la cruzaría y su ruta no acaba en ella, gira por
+## el lado al que ya se inclina y suelta gas. Saltar sin querer lo deja en otra sala, lejos
+## de lo que iba a hacer, y le cuesta otro salto volver.
+func _avoid_mouths(frame: InputFrame) -> void:
+	var forward: Vector3 = _flat(-_runner.global_basis.z).normalized()
+	var speed: float = _flat(_runner.velocity).length()
+	var travel: Vector3 = _flat(_runner.velocity) * MOUTH_GUARD_S
+	if travel.length() < MOUTH_GUARD_MIN_M:
+		travel = forward * MOUTH_GUARD_MIN_M
+	var mouth: Vector3 = director.navigation.mouth_ahead(_runner.global_position, travel,
+			_mouth_goal)
+	if mouth == Vector3.INF:
+		return
+	var to_mouth: Vector3 = _flat(mouth - _runner.global_position).normalized()
+	var side: Vector3 = to_mouth.rotated(Vector3.UP, PI / 2.0)
+	if forward.dot(side) < 0.0:
+		side = -side
+	frame.steering = _steer_to(_runner.global_position + side * 4.0 - to_mouth * 2.0)
+	frame.throttle = minf(frame.throttle, 0.4)
+	frame.brake = maxf(frame.brake, 0.6 if speed > CORNER_SPEED_MPS else 0.0)
 
 
 func _on_new_life() -> void:
@@ -294,6 +331,7 @@ func _on_new_life() -> void:
 	_reacted_to = 0
 	director.set_target(_runner, null)
 	_drop_pickup()
+	director.plates.release(_runner)
 	_focus = Vector3.INF
 	_focus_left = 0.0
 	_set_state(State.LEAVE_HUB, true)
@@ -353,7 +391,10 @@ func _hub_state() -> int:
 	return State.LEAVE_HUB
 
 
-## Purga, cuota, esquiva y retirada mandan sobre el resto (−1: ninguna aplica).
+## Purga, cuota, esquiva y retirada mandan sobre el resto (−1: ninguna aplica). La retirada
+## dura un orbe: camino de él sigue aunque se cure hasta `retreat_until_frac`; al recogerlo, o
+## si se lo quitan, vuelve a mandar `retreat_below_frac`. Encadenar orbes hasta
+## `retreat_until_frac` lo tenía el doble de tiempo fuera de la pelea, cruzando salas.
 func _priority_state() -> int:
 	if director.manager.state == RoundManager.State.PURGE:
 		return State.FLEE_PURGE
@@ -365,9 +406,11 @@ func _priority_state() -> int:
 	if state != State.DODGE and missile != null and _should_dodge(missile):
 		return State.DODGE
 	var integrity: float = _runner.health.current / _runner.stats.max_integrity
-	var limit: String = "retreat_until_frac" if state == State.RETREAT else "retreat_below_frac"
+	var chasing: bool = state == State.RETREAT and _valid_pickup() and (
+			_pickup.kind == &"health_orb")
+	var limit: String = "retreat_until_frac" if chasing else "retreat_below_frac"
 	var hurt: bool = integrity < Balance.get_f("ai.states." + limit) or (
-			state == State.RETREAT and integrity <= Balance.get_f("ai.states." + limit))
+			chasing and integrity <= Balance.get_f("ai.states." + limit))
 	if hurt and _seek_pickup(&"health_orb"):
 		return State.RETREAT
 	return -1
@@ -386,7 +429,28 @@ func _detour_state() -> int:
 	if not _runner.inventory.is_full() and _seek_pickup(&"weapon"):
 		return State.SEEK_WEAPONS
 	_drop_pickup()
-	return -1
+	return State.SEEK_WEAPONS if _seek_plate() else -1
+
+
+## Placa de antigravedad que le queda de camino a la pelea a la que va (criterio en
+## BotPlates): se desvía a pisarla y pone `goal` en ella. Después de salud y armas, y nunca
+## por delante de la Purga, la cuota, la esquiva o la retirada (_priority_state). Con un
+## rival a la vista, solo si la placa está más cerca que él y a `combat_route_m` de ruta.
+func _seek_plate() -> bool:
+	if not has_tactic("air_attack"):
+		return false
+	var plate: ZoneButton = director.plates.held(_runner)
+	if float(_pickup_wait.get(&"plate", 0.0)) <= 0.0:
+		_pickup_wait[&"plate"] = Balance.get_f("ai.pickups.rethink_s")
+		var chasing: bool = is_instance_valid(target) and perception.remembers(target)
+		var toward: Vector3 = perception.last_known(target) if chasing else _fight_spot()
+		var rival_m: float = _rival_margin_m()
+		var reach: String = "combat_route_m" if is_finite(rival_m) else "route_m"
+		plate = director.plates.pick(_runner, toward,
+				minf(rival_m, Balance.get_f("ai.antigrav." + reach)))
+	if plate != null:
+		goal = plate.global_position
+	return plate != null
 
 
 ## COMBATIR se mantiene un momento tras perder la vista (otro Runner que cruza tapa el rayo):
@@ -476,18 +540,28 @@ func _should_dodge(missile: Node3D) -> bool:
 
 
 ## Reserva el pickup más conveniente por ruta (BotScout.pick) y lo conserva mientras siga
-## siendo suyo: otro bot que llegue antes se lo quita. Reelige cada `ai.pickups.rethink_s`.
+## siendo suyo: otro bot que llegue antes se lo quita. Reelige cada `ai.pickups.rethink_s`,
+## o en el acto si pierde el que perseguía.
 func _seek_pickup(kind: StringName, limit: float = INF) -> bool:
 	var held: bool = _valid_pickup() and _pickup.kind == kind and director.scout.holds(
 			_runner, _pickup)
 	# Salvo en retirada (sin límite), un rival a la vista más cerca que el pickup manda.
 	var rival_m: float = _rival_margin_m() if kind == &"weapon" or is_finite(limit) else INF
-	if float(_pickup_wait.get(kind, 0.0)) > 0.0:
+	# Si ya no está (lo recogió él u otro bot) o le quitaron la reserva, elige ya: esperar el
+	# plazo lo dejaba hasta un segundo yendo a otra parte antes de volver por el siguiente.
+	var lost: bool = is_instance_valid(_pickup) and _pickup.kind == kind and not held
+	if float(_pickup_wait.get(kind, 0.0)) > 0.0 and not lost:
 		return held and _runner.global_position.distance_to(_pickup.global_position) < rival_m
 	_pickup_wait[kind] = Balance.get_f("ai.pickups.rethink_s")
 	var previous: Pickup = _pickup
 	_pickup = _pick_weapon(rival_m) if kind == &"weapon" else director.scout.pick(_runner, kind,
 			minf(limit, rival_m))
+	# No había de este tipo (un orbe para un bot tocado): sigue con el arma que perseguía.
+	# Sin esto la soltaba en cada elección de orbe y pasaba a CAZAR hasta volver a elegir arma.
+	if _pickup == null and is_instance_valid(previous) and previous.kind != kind and (
+			director.scout.restore(_runner, previous)):
+		_pickup = previous
+		return false
 	if _pickup != previous:
 		_pickup_stall = 0.0
 		_pickup_closest = INF
@@ -560,6 +634,15 @@ func _near(point: Vector3) -> bool:
 	return point == Vector3.INF or _flat(point - _runner.global_position).length() < ARRIVE_M * 2
 
 
+## Lado hacia el que abre contra `rival`. Contra otro bot es el producto de los dos lados,
+## que vale lo mismo para ambos: así dos bots que se apuntan uno al otro giran en el mismo
+## sentido y se separan. Con lados opuestos se irían los dos hacia el mismo lado del mundo,
+## pegados, hasta la pared. Contra el jugador cada bot abre hacia su lado, y llegan en pinza.
+func _side_against(rival: Runner) -> float:
+	var other := rival.controller as BotBrain
+	return duel_side * other.duel_side if other != null else duel_side
+
+
 func _combat(frame: InputFrame) -> void:
 	# Sin línea de visión apunta a donde lo vio por última vez, no a su posición real.
 	var seen_at: Vector3 = target.global_position if perception.can_see(target) else (
@@ -568,7 +651,6 @@ func _combat(frame: InputFrame) -> void:
 		seen_at = target.global_position
 	var to_target: Vector3 = _flat(seen_at - _runner.global_position)
 	var distance: float = to_target.length()
-	var side: float = 1.0 if (_runner.get_instance_id() % 2) == 0 else -1.0
 	var aim: Vector3 = _runner.global_position + to_target.rotated(Vector3.UP, _aim_offset)
 	if director.is_corridor(_runner.global_position):
 		_pass_through_corridor(frame)
@@ -579,7 +661,7 @@ func _combat(frame: InputFrame) -> void:
 				-to_target.normalized()) > 0.7
 		if has_tactic("flank") and facing_us and distance < COMBAT_STANDOFF_M * 2.0:
 			destination = _runner.global_position + to_target.rotated(Vector3.UP,
-					deg_to_rad(FLANK_DEG) * side)
+					deg_to_rad(FLANK_DEG) * _side_against(target))
 		_drive(frame, destination)
 	elif distance > CLOSE_M:
 		# A media distancia apunta sin detenerse: un blanco quieto es fácil y frenar dejaba a
@@ -598,14 +680,14 @@ func _combat(frame: InputFrame) -> void:
 	else:
 		# Pegado al rival el rayo nace dentro de su casco: se abre de costado para separarse.
 		frame.steering = _steer_to(_runner.global_position + to_target.rotated(Vector3.UP,
-				PI / 2.0 * side))
+				PI / 2.0 * _side_against(target)))
 		frame.throttle = 1.0
 		_hold_if_blocked(frame)
 	if _reaction_left > 0.0:
 		return
 	var aimed: Runner = _runner.laser.acquire_target()
 	frame.laser = aimed != null and perception.can_see(aimed)
-	_use_secondary(frame, distance)
+	arsenal.use(frame, target, distance)
 
 
 ## En un corredor de 8 m no hay sitio para duelar: abrirse de costado estrellaba la moto
@@ -635,30 +717,6 @@ func _approach_portal(frame: InputFrame) -> void:
 	frame.steering = _steer_to(center)
 	frame.throttle = 0.6 if absf(angle) < 0.3 else 0.0
 	frame.brake = 0.0 if absf(angle) < 0.3 else 0.8
-
-
-func _use_secondary(frame: InputFrame, distance: float) -> void:
-	var inventory: InventoryComponent = _runner.inventory
-	if inventory.slots.is_empty() or _runner.secondary.cooldown_left > 0.0:
-		return
-	var selected: StringName = inventory.selected_weapon()
-	if selected == &"shockwave" and distance < SHOCKWAVE_USE_M:
-		frame.secondary = true
-	elif selected == &"missile" and distance < SHOCKWAVE_USE_M and &"shockwave" in inventory.slots:
-		# Con el rival encima, la onda pega seguro; el misil puede esperar.
-		frame.cycle_secondary = 1
-	elif selected == &"missile" and (_runner.missile_lock.locked_target() == target
-			or _dumbfire_ready(distance)):
-		frame.secondary = true
-	elif selected == &"shockwave" and &"missile" in inventory.slots:
-		frame.cycle_secondary = 1
-	elif selected not in [&"missile", &"shockwave"]:
-		frame.cycle_secondary = 1
-
-
-func _dumbfire_ready(distance: float) -> bool:
-	return distance < MISSILE_DUMBFIRE_M and perception.can_see(target) and (
-			absf(_angle_to(target.global_position)) < MISSILE_DUMBFIRE_RAD)
 
 
 func _dodge(frame: InputFrame) -> void:
@@ -783,6 +841,8 @@ func _drive(frame: InputFrame, destination: Vector3) -> void:
 		_path_goal = destination
 		_path_index = 1 if _path.size() > 1 else 0
 		_repath_left = REPATH_S
+	if not _path.is_empty() and _path[-1].distance_to(destination) > ARRIVE_M:
+		_mouth_goal = _path[-1]
 	var waypoint: Vector3 = destination
 	while _path_index < _path.size():
 		waypoint = _path[_path_index]

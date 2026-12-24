@@ -31,13 +31,19 @@ const PURGE_TEXT := "PURGA"
 const MERCY_TEXT := "REMATE +%d"
 const ANTIGRAV_TEXT := "ANTIGRAVEDAD · %d s"
 const ANTIGRAV_COLOR := Color(0.72, 0.64, 1.0)
+const STUNNED_TEXT := "ATURDIDO"
+const STUNNED_COLOR := Color(0.55, 0.7, 1.0)
+const DRAINED_TEXT := "BARRERA DRENADA"
+const DRAINED_COLOR := Color(0.7, 1.0, 0.35)
+const DRAINED_S := 2.0
 const LOCKED_TEXT := "⚠ TE TIENEN FIJADO ⚠"
 const MERCY_REASON := &"mercy_kill"
 const PICKUP_TEXT := {
 	&"missile": "MISIL RECOGIDO",
 	&"shockwave": "ONDA DE CHOQUE RECOGIDA",
+	&"ram": "EMBESTIDA RECOGIDA",
 	&"drainer": "DRENADOR RECOGIDO",
-	&"ion_whip": "LÁTIGO DE IONES RECOGIDO",
+	&"ion_whip": "LÁTIGO IÓNICO RECOGIDO",
 	&"health_orb": "SALUD RECOGIDA",
 	&"life_credit": "CRÉDITO DE VIDA RECOGIDO",
 	&"key": "LLAVE RECOGIDA",
@@ -76,6 +82,8 @@ func _ready() -> void:
 	EventBus.pickup_collected.connect(_on_pickup)
 	EventBus.antigrav_started.connect(_on_antigrav)
 	EventBus.score_changed.connect(_on_score)
+	EventBus.runner_stunned.connect(_on_stunned)
+	EventBus.runner_drained.connect(_on_drained)
 	EventBus.lock_started.connect(_on_lock_started)
 	EventBus.lock_lost.connect(_on_lock_lost)
 	set_process(false)
@@ -208,6 +216,16 @@ func _on_antigrav(_zone: Node3D, trigger: Runner, seconds: float) -> void:
 func _on_score(runner: Runner, delta: int, reason: StringName) -> void:
 	if _is_player(runner) and reason == MERCY_REASON:
 		_show(MERCY_TEXT % delta, GOLD, MERCY_S, Priority.SCORE)
+
+
+func _on_stunned(runner: Runner, seconds: float) -> void:
+	if _is_player(runner):
+		_show(STUNNED_TEXT, STUNNED_COLOR, seconds, Priority.SCORE)
+
+
+func _on_drained(victim: Runner, _source: Runner) -> void:
+	if _is_player(victim):
+		_show(DRAINED_TEXT, DRAINED_COLOR, DRAINED_S, Priority.SCORE)
 
 
 func _on_lock_started(attacker: Runner, target: Runner, _weapon: StringName) -> void:

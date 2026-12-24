@@ -52,6 +52,9 @@ func tick(delta: float, held: bool) -> void:
 		var delay: float = Balance.get_f("weapons.barrier.regen_delay_s")
 		var recharge: float = maxf(0.0, _idle + delta - delay) - maxf(0.0, _idle - delay)
 		_idle += delta
+		# Drenador: mientras dure su bloqueo, la barrera no regenera.
+		if runner.status.barrier_block_left > 0.0:
+			recharge = 0.0
 		energy = minf(runner.stats.barrier_energy,
 			energy + recharge * Balance.get_f("weapons.barrier.regen_per_s"))
 		return

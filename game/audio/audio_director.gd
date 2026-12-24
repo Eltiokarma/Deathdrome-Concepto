@@ -499,6 +499,12 @@ func _on_secondary_fired(runner: Runner, weapon_id: StringName) -> void:
 	var point: Vector3 = runner.global_position
 	if weapon_id == &"missile":
 		play_at(SfxSynth.MISSILE_LAUNCH, point)
+	elif weapon_id == &"ram":
+		play_at(SfxSynth.RAM_DASH, point)
+	elif weapon_id == &"ion_whip":
+		play_at(SfxSynth.ION_WHIP, point)
+	elif weapon_id == &"drainer":
+		play_at(SfxSynth.DRAINER, point)
 	elif weapon_id == &"shockwave":
 		var charge_s: float = Balance.get_f("weapons.shockwave.charge_s")
 		if charge_s <= 0.0:

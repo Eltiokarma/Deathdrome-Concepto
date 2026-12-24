@@ -86,6 +86,8 @@ const LARGE_PILLAR_ROWS := [34, 48, 62, 76]
 const LARGE_PILLAR_STEP := 14.0
 const LARGE_PILLAR_HALF := 2.0
 const LARGE_PILLAR_SPAN := 77.0
+## Secundarias que se reparten con el misil en las reservas impares (ver `reserve_weapon`).
+const EXTRA_WEAPONS: Array[StringName] = [&"ram", &"drainer", &"ion_whip"]
 const LARGE_RESERVES := {
 	"T1": Vector3(-35, 0, 55), "T2": Vector3(49, 0, 41), "T3": Vector3(0, 0, 160),
 	"T4": Vector3(-70, 0, 192), "T5": Vector3(70, 0, 162), "T6": Vector3(35, 0, 100),
@@ -136,9 +138,9 @@ const LARGE_ROOMS := {
 			"T1": Vector3(-70, 0, 110), "T2": Vector3(70, 0, 110), "T3": Vector3(0, 0, 110),
 			"T4": Vector3(0, 0, 182), "M1": Vector3(-54, 3, 80), "M2": Vector3(54, 3, 140),
 			"M3": Vector3(-20, 0, 186), "M4": Vector3(24, 0, 34), "M5": Vector3(96, 0, 70),
-			"M6": Vector3(-96, 0, 40), "M7": Vector3(0, 0, 130), "M8": Vector3(-96, 0, 180),
+			"M6": Vector3(-96, 0, 40), "M7": Vector3(0, 0, 130), "M8": Vector3(-70, 0, 187),
 			"M9": Vector3(84, 0, 200), "M10": Vector3(-20, 0, 20),
-			"H1": Vector3(0, 0, 96), "H2": Vector3(-96, 0, 200),
+			"H1": Vector3(0, 0, 96), "H2": Vector3(-84, 0, 202),
 		},
 	},
 	# Galería: dos plataformas laterales unidas por una galería de suelo con pilares.
@@ -229,6 +231,8 @@ const LARGE_ROOMS := {
 ## Por sala, posición local (u, d) del portal que lleva a la sala siguiente ("next", lado
 ## u > 0) y del que lleva a la anterior ("prev", lado u < 0). Cada uno mira hacia el eje de
 ## su sala. Es geometría del nivel; el comportamiento sale de `link_portals` en Balance.
+## Ningún pickup ni placa de antigravedad a menos de `link_portals.pickup_clear_m` del
+## centro de una boca (test_link_portal_clearance.gd): quien va por un arma no debe saltar.
 const LINK_PORTALS := {
 	1: {"next": Vector2(90, 186), "prev": Vector2(-90, 186)},
 	2: {"next": Vector2(96, 187), "prev": Vector2(-96, 187)},
@@ -305,6 +309,18 @@ static func spawn_transforms() -> Array[Dictionary]:
 			var angle: float = deg_to_rad(axis * 90.0 + side)
 			var point := Vector3(sin(angle), 0, -cos(angle)) * SPAWN_RADIUS
 			result.append({"position": point, "yaw": -angle})
+	return result
+
+
+## Armas del hub: una sobre cada punto de aparición, con la carga de la reserva Mn de su
+## número (cuatro misiles, dos ondas y dos defensas). Quien aparece cae sobre ella y sale del
+## hub con una secundaria: sin ellas cada vida empezaba con 16 s de viaje hasta la primera.
+static func spawn_weapons() -> Dictionary:
+	var result: Dictionary = {}
+	var spawns: Array[Dictionary] = spawn_transforms()
+	for index: int in range(spawns.size()):
+		var point: Vector3 = spawns[index].position
+		result["M%d" % (index + 1)] = Vector3(point.x, 0, point.z)
 	return result
 
 
@@ -722,11 +738,22 @@ func _build_spawns() -> void:
 		index += 1
 
 
-## Carga de un pickup de reserva Mn: n impar da misil; n = 2 (mód 4), onda de choque si ya
-## está desbloqueada en el Dominio 1; n = 0 (mód 4), una defensa que rota con n y la sala:
-## las salas 1 y 2 (abiertas en la ronda 1) ya reúnen las cuatro.
+## Carga de un pickup de reserva Mn: n = 1 (mód 4) da misil; n = 3 (mód 4), una de las
+## armas de `EXTRA_WEAPONS` ya desbloqueadas en el Dominio 1, que rota con n y la sala
+## (misil si no hay ninguna; el giro deja las tres a ras de suelo en las salas 1 y 2, que
+## la reserva M3 de la sala 1 está en alto y casi no se recoge); n = 2 (mód 4), onda de
+## choque si ya está desbloqueada;
+## n = 0 (mód 4), una defensa que rota con n y la sala: las salas 1 y 2 (abiertas en la
+## ronda 1) ya reúnen las cuatro defensas y todas las armas.
 static func reserve_weapon(id: String, room: int = 1) -> StringName:
 	var number: int = id.substr(1).to_int() if id.begins_with("M") else 1
+	if number % 4 == 3:
+		var extras: Array[StringName] = []
+		for extra: StringName in EXTRA_WEAPONS:
+			if Balance.get_i("weapons.%s.unlock_domain" % extra) <= 1:
+				extras.append(extra)
+		return &"missile" if extras.is_empty() else extras[
+				(number / 4 + 2 * room) % extras.size()]
 	if number % 2 == 1:
 		return &"missile"
 	if number % 4 == 0:
@@ -754,15 +781,20 @@ func _build_reserves() -> void:
 			var source: Vector3 = RESERVES[id]
 			var flat: Vector2 = map_point(Vector2(source.x, source.z))
 			entries.append([id, Vector3(flat.x, source.y, flat.y), 1])
+	var pads: Dictionary = spawn_weapons()
+	for id: String in pads:
+		entries.append(["A0-" + id, pads[id], 0])
 	for entry: Array in entries:
 		var id: String = entry[0].get_slice("-", entry[0].get_slice_count("-") - 1)
 		if not id.begins_with("T"):
 			var pickup: Pickup = PICKUP_SCENE.instantiate()
 			pickup.name = entry[0]
 			pickup.kind = &"health_orb" if id.begins_with("H") else &"weapon"
-			pickup.weapon_id = reserve_weapon(id, entry[2])
+			# El hub (0) rota las defensas como la sala 1.
+			pickup.weapon_id = reserve_weapon(id, maxi(entry[2], 1))
 			pickup.position = entry[1]
-			pickup.add_to_group(&"design_reserve")
+			# Las del hub no son reservas de sala: ni se esconden del hub ni guardan distancias.
+			pickup.add_to_group(&"spawn_weapons" if entry[2] == 0 else &"design_reserve")
 			reserves.add_child(pickup)
 			continue
 		var tower := FusionTower.new()

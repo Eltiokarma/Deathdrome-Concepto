@@ -80,14 +80,54 @@ func test_contested_pickup_goes_to_the_bot_that_arrives_first() -> void:
 
 
 func test_detour_only_takes_a_weapon_that_is_on_the_way() -> void:
-	_place(bots[0], _at(90, 60, 2))
-	var fight: Vector3 = _at(90, 160, 2)
-	var behind: Pickup = _pickup(_at(90, 60 - Balance.get_f("ai.pickups.detour_extra_m") * 0.75, 2))
+	# Carril lateral del Taller: el bot a media sala, la pelea al fondo y un arma a su espalda,
+	# a 0,75 × el desvío admitido (ir y volver cuesta 1,5 veces el desvío).
+	_place(bots[0], _at(90, 115, 2))
+	var fight: Vector3 = _at(90, 165, 2)
 	var extra: float = Balance.get_f("ai.pickups.detour_extra_m")
+	var behind: Pickup = _pickup(_at(94, 115 - extra * 0.75, 2))
 	assert_null(scout.pick(bots[0], &"weapon", INF, fight, extra), "A contramano no se desvía")
 	assert_eq(scout.pick(bots[0], &"weapon", INF), behind, "Sin destino sí iría por ella")
-	var ahead: Pickup = _pickup(_at(84, 120, 2))
+	var ahead: Pickup = _pickup(_at(86, 140, 2))
 	assert_eq(scout.pick(bots[0], &"weapon", INF, fight, extra), ahead, "De camino, la recoge")
+
+
+func test_bot_that_loses_its_weapon_to_a_closer_bot_picks_another_at_once() -> void:
+	var brain: BotBrain = bots[0].controller
+	var near_one: Pickup = _pickup(_at(90, 60, 2))
+	var far_one: Pickup = _pickup(_at(90, 10, 2))
+	_place(bots[0], _at(90, 40, 2))
+	_place(bots[1], _at(90, 55, 2))
+	assert_true(brain._seek_pickup(&"weapon"))
+	assert_eq(brain._pickup, near_one)
+	assert_eq(scout.pick(bots[1], &"weapon", INF), near_one, "El otro llega antes y se la queda")
+	assert_gt(float(brain._pickup_wait[&"weapon"]), 0.0, "Aún no toca volver a elegir")
+	assert_true(brain._seek_pickup(&"weapon"), "No espera el plazo para buscar otra")
+	assert_eq(brain._pickup, far_one)
+	assert_true(brain._seek_pickup(&"weapon"), "Con la reserva en pie no vuelve a elegir")
+	far_one.available = false
+	assert_false(brain._seek_pickup(&"weapon"), "Se la llevaron y no queda ninguna libre")
+
+
+func test_hurt_bot_without_an_orb_in_reach_keeps_chasing_its_weapon() -> void:
+	var brain: BotBrain = bots[0].controller
+	_place(bots[0], _at(0, 60, 1))
+	_place(bots[1], Vector3(4, 0.1, 4))
+	var weapon: Pickup = _pickup(_at(20, 90, 1))
+	weapon.collection_enabled = false
+	bots[0].health.current = bots[0].stats.max_integrity * (
+			Balance.get_f("ai.pickups.health_below_frac") - 0.1)
+	brain.think(1.0 / 30.0)
+	assert_eq(brain.state, BotBrain.State.SEEK_WEAPONS)
+	# Los dos plazos de elección (orbe y arma) van desfasados, como en una partida.
+	brain._pickup_wait[&"health_orb"] = Balance.get_f("ai.pickups.rethink_s") * 0.5
+	var dropped: int = 0
+	for step: int in range(int(Balance.get_f("ai.pickups.rethink_s") * 30.0 * 2.5)):
+		brain.think(1.0 / 30.0)
+		dropped += 0 if brain.state == BotBrain.State.SEEK_WEAPONS else 1
+	assert_eq(dropped, 0, "Buscar un orbe que no hay no le hace soltar el arma")
+	assert_eq(brain._pickup, weapon)
+	assert_true(scout.holds(bots[0], weapon), "Y conserva la reserva")
 
 
 func test_unavailable_wrong_kind_closed_room_and_given_up_pickups_are_not_candidates() -> void:
@@ -107,6 +147,21 @@ func test_unavailable_wrong_kind_closed_room_and_given_up_pickups_are_not_candid
 	assert_eq(scout.candidates(bots[0], &"weapon").size(), 1, "Pasado el plazo vuelve a contar")
 
 
+## Las armas de los puntos de aparición son de quien sale del hub: desde la sala nadie
+## vuelve por ellas, ni siquiera desarmado y sin otra arma a su alcance.
+func test_hub_weapons_are_not_candidates_for_a_bot_in_the_rooms() -> void:
+	_place(bots[0], _at(0, 5, 1))
+	var pad: Pickup = get_tree().get_nodes_in_group(&"spawn_weapons")[0]
+	pad.reset()
+	assert_eq(director.area_at(pad.global_position), 0)
+	assert_true(is_finite(scout.route_length(bots[0].global_position, pad.global_position)),
+			"Tiene ruta hasta ella")
+	assert_eq(scout.candidates(bots[0], &"weapon").size(), 0)
+	assert_null(scout.pick(bots[0], &"weapon", INF), "No vuelve al hub por un arma")
+	var weapon: Pickup = _pickup(_at(0, 90, 1))
+	assert_eq(scout.pick(bots[0], &"weapon", INF), weapon, "Va por la de la sala, más lejos")
+
+
 func test_fight_point_is_the_best_reachable_fight_and_not_the_one_already_reached() -> void:
 	_place(bots[0], _at(0, 60, 1))
 	assert_eq(scout.fight_point(bots[0]), Vector3.INF, "Sin ruido no hay pelea")
@@ -124,6 +179,20 @@ func test_fight_point_is_the_best_reachable_fight_and_not_the_one_already_reache
 	director.heat.add(other_room, 600.0)
 	assert_lt(scout.fight_point(bots[0]).distance_to(other_room), 5.0,
 			"Una pelea mucho mayor sí")
+
+
+func test_jump_through_a_link_portal_drops_the_route_but_keeps_fight_and_pickup_timers() -> void:
+	var brain: BotBrain = bots[0].controller
+	brain._path = PackedVector3Array([_at(0, 60, 1), _at(0, 80, 1)])
+	brain._focus = _at(0, 60, 2)
+	brain._focus_left = 0.7
+	brain._pickup_wait[&"weapon"] = 0.5
+	EventBus.runner_teleported.emit(bots[1], 1, 2)
+	assert_eq(brain._path.size(), 2, "El salto de otro bot no le toca")
+	EventBus.runner_teleported.emit(bots[0], 1, 2)
+	assert_eq(brain._path.size(), 0, "La ruta vieja apunta a la otra sala: se recalcula")
+	assert_eq(brain._focus_left, 0.7, "La pelea se reconsidera a su plazo, no al salir de la boca")
+	assert_eq(float(brain._pickup_wait[&"weapon"]), 0.5, "Y el pickup, igual")
 
 
 func test_fight_behind_a_lit_link_portal_counts_as_near() -> void:
@@ -232,6 +301,44 @@ func test_hurt_bot_detours_to_a_nearby_health_orb_but_not_past_a_visible_rival()
 	brain._pickup_wait.clear()
 	assert_eq(brain._detour_state(), BotBrain.State.SEEK_WEAPONS, "Tocado, recoge la cercana")
 	assert_eq(brain._pickup, orb)
+
+
+func test_retreat_lasts_one_orb_unless_the_bot_is_still_below_the_retreat_threshold() -> void:
+	var brain: BotBrain = bots[0].controller
+	var below: float = Balance.get_f("ai.states.retreat_below_frac")
+	var until: float = Balance.get_f("ai.states.retreat_until_frac")
+	var full: float = bots[0].stats.max_integrity
+	_place(bots[0], _at(0, 60, 1))
+	_place(bots[1], Vector3(4, 0.1, 4))
+	var first: Pickup = _pickup(_at(0, 80, 1), &"health_orb")
+	# El segundo, fuera del alcance de un bot solo tocado (`ai.pickups.health_route_m`).
+	var second: Pickup = _pickup(_at(0, 100 + Balance.get_f("ai.pickups.health_route_m"), 1),
+			&"health_orb")
+	first.collection_enabled = false
+	second.collection_enabled = false
+	bots[0].health.current = full * (below - 0.05)
+	brain.think(1.0 / 30.0)
+	assert_eq(brain.state, BotBrain.State.RETREAT)
+	assert_eq(brain._pickup, first, "Va por el orbe más cercano")
+	bots[0].health.current = full * (below + until) * 0.5
+	brain.think(1.0 / 30.0)
+	assert_eq(brain.state, BotBrain.State.RETREAT, "Camino del orbe sigue aunque se cure algo")
+	# Lo recoge y queda entre los dos umbrales: la retirada termina, no cruza por el segundo.
+	first.available = false
+	brain.think(1.0 / 30.0)
+	assert_ne(brain.state, BotBrain.State.RETREAT, "Un orbe por retirada")
+	assert_ne(brain._pickup, second)
+	# Si al recogerlo sigue por debajo del umbral de retirada, va por otro en el acto.
+	first.available = true
+	bots[0].health.current = full * (below - 0.05)
+	brain._pickup_wait.clear()
+	brain.think(1.0 / 30.0)
+	assert_eq(brain._pickup, first)
+	first.available = false
+	assert_gt(float(brain._pickup_wait[&"health_orb"]), 0.0, "Aún no toca volver a elegir")
+	brain.think(1.0 / 30.0)
+	assert_eq(brain.state, BotBrain.State.RETREAT, "Grave todavía, sigue en retirada")
+	assert_eq(brain._pickup, second, "Y elige el siguiente orbe sin esperar el plazo")
 
 
 func _at(u: float, d: float, gate: int) -> Vector3:

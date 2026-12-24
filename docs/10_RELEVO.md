@@ -1,5 +1,177 @@
 # Relevo de trabajo — Codex / Claude
 
+## 2026-12-23 · Claude (segunda tanda): tres armas nuevas, HUD del jugador, opciones, pausa y fin de ronda, armas al aparecer y bots que pisan las placas
+
+**Rama:** `claude/great-newton-8awe68`, sobre `main` (`35b1cf4`). Sin PR abierto: a la pregunta de si abría uno, Karma eligió «Seguir mejorando». Seis frentes en paralelo (subagentes, cada uno en su worktree), integrados por cherry-pick según terminaban; lo demás lo hice sobre la rama.
+
+**Estado de los seis frentes:** todos integrados. Pausa, fin de ronda y fin de Dominio; bots y placas de antigravedad; armas del hito M4 (Embestida, Látigo iónico y Drenador); HUD del jugador; pantalla de opciones; y armas sobre los puntos de aparición del hub. Encima van cuatro cosas mías: marcas de estado sobre el Runner, espera acelerada, lado de duelo estable y la regla de duelo por pareja.
+
+**Decisiones que Karma puede revertir:**
+- Embestida, drenador y látigo se recogen ya en el Dominio 1 (`unlock_domain` 3, 4 y 6 → 1), igual que se hizo con la onda, porque es el único Dominio que existe. Para devolverlas a su Dominio basta el campo en `data/balance.json`: `reserve_weapon` lo respeta y esas reservas vuelven a dar misil.
+- Hay un arma sobre cada punto de aparición del hub, dentro de la zona segura: quien aparece sale armado, y quien vuelve al hub puede rearmarse a salvo. Para quitarlas basta dejar de añadirlas en `PenalAltiplanoGreybox._build_reserves` (las que da `spawn_weapons()`).
+- La espera acelerada arranca sola a ×4 (`round.spectate_time_scale`).
+- Opciones: los tres volúmenes empiezan en 100 %, mover un volumen suena un pitido de muestra y la ayuda tras tres muertes se puede apagar también a mitad de partida.
+- El HUD muestra la integridad y la barrera en puntos (230 / 230), no en porcentaje.
+
+**Pedido de Karma:** «Seguir mejorando», sin alcance. Los frentes los elegí yo del roadmap y de los pendientes de la entrada anterior.
+
+**Qué hay ahora:**
+- **Pausa, fin de ronda y fin de Dominio (PUR-064).** `round/match_flow.gd` (nuevo) recibe las órdenes de los menús (`restart_round`, `advance`, `quit_to_menu`) y pide cada ronda al nivel con `round_requested`; la UI no toca la ronda. `ui/menus/match_results_screen.gd` (nuevo) dibuja el fin de ronda y el resumen del Dominio. La pausa gana «Reiniciar ronda».
+  - Las pantallas solo salen en partidas lanzadas desde el menú. `--round=N`, F7/F8, las vistas de revisión y `--bots-sim` siguen como estaban.
+  - Una ronda fallida ofrece «Reintentar ronda», no la siguiente (GDD §3.2). Sin créditos todavía, los reintentos no tienen límite.
+  - Solo las rondas superadas suman al total del Dominio.
+  - `RoundManager.DOMAINS` y `RoundManager.ROUNDS_PER_DOMAIN` sustituyen al 8 y al 3 que estaban como literales.
+- **HUD del jugador (PUR-060).** Las partidas del menú ya no llevan la etiqueta de depuración: `ui/hud/player_hud.gd` (nuevo) pone arriba al centro el panel de la ronda (reloj, bajas frente a cuota, vidas, puntos y una línea de estado: cuántas bajas faltan, portal abierto, reaparición, sin vidas) y abajo a la izquierda las tres secundarias y las barras de integridad y barrera. Detalle y medidas en [05](05_HUD_Y_UI.md#estado-de-la-implementación-pur-060-2026-12-23).
+  - Lo vital y las armas solo salen con la cámara del jugador. El panel de la ronda sigue a la vista mientras la ronda corre aunque la cámara sea otra: quien ya escapó o se quedó sin vidas mira la vista general y necesita el reloj. Entonces dice «ESCAPASTE POR EL PORTAL» y deja de nombrar el área.
+  - Los umbrales de color de la integridad están en `hud.integrity_ok_fraction` y `hud.integrity_critical_fraction`.
+- **Opciones (PUR-063).** `ui/menus/options_screen.gd` (nuevo) se abre desde el menú principal y desde la pausa: volumen general, de efectos y de música, pantalla completa y la ayuda tras tres muertes. `autoload/user_settings.gd` (nuevo, autoload `UserSettings`) las guarda en `user://settings.json` y las aplica al arrancar; `BotDirector` lee de ahí la ayuda. El fondo es opaco también sobre la pausa.
+- **Armas al aparecer.** Ocho pickups `A0-M1…M8`, uno sobre cada punto de aparición del hub (cuatro misiles, dos ondas y dos defensas, grupo `spawn_weapons`). Los bots no vuelven de las salas por ellos (`BotScout.candidates`) y la métrica de armas libres sigue contando solo las salas. `respawn.keep_secondaries` (nueva, en `false`) deja conservar las secundarias al reaparecer a mitad de ronda; se midió y no se activó.
+- **Espera acelerada.** Cuando el jugador ya no puede hacer nada en la ronda (escapó, se quedó sin vidas o lo alcanzó la Purga), la ronda sigue para los bots y antes había que mirarla entera a velocidad normal. Ahora corre a ×4 (`round.spectate_time_scale`) con un aviso abajo, y Espacio alterna con la velocidad normal. `round/round_fast_forward.gd` (nuevo) sube `Engine.time_scale` y, en la misma proporción, los pasos de física por segundo: cada paso sigue simulando 1/60 s, así que la ronda acelerada se juega igual que la normal. Solo en partidas lanzadas desde el menú; vuelve a ×1 al cerrarse la ronda y al salir del nivel.
+- **Bots y antigravedad (PUR-038).** `ai/bot_plates.gd` (nuevo) y `BotBrain._seek_plate`: un bot se desvía a una placa si la pelea a la que va cae en esa sección, la placa está lista, nadie más va a por ella y le queda de camino. Números en `ai.antigrav`. `--bots-sim` cuenta `metrics.plates_on_purpose` y `metrics.plates_passing`. Criterio completo en [06](06_IA.md#placas-de-antigravedad-2026-12-23).
+- **Embestida, látigo iónico y drenador (PUR-045, 046 y 047).** Las tres se recogen, se disparan con la secundaria, puntúan y cuentan para la cuota. Reglas en [02](02_COMBATE_Y_BALANCE.md), con los números de diseño sin tocar.
+  - `components/runner_status.gd` (nuevo, nodo `RunnerStatus` del Runner) lleva los estados pasajeros: impulso de embestida, lentitud por fallarla, aturdimiento con su inmunidad, drenaje y bloqueo de barrera.
+  - De las 33 armas de ataque del Dominio, 12 son misiles, 12 ondas y 9 las nuevas (3 de cada una). La sala 1 tiene una de cada; las otras, dos de las tres.
+  - Los bots las usan: `ai/bot_arsenal.gd` (nuevo, `BotArsenal`) elige cuál conviene y cuándo dispararla. Lo saqué de `BotBrain`, que pasaba de las 1000 líneas que admite el lint. Orden y condiciones en [06 §6](06_IA.md#6-estado-de-implementación-dominio-1), punto «Armas».
+  - `--weapons-preview` (campo de armas) muestra ahora siete demostraciones: a las cuatro que había se suman embestida, látigo y drenador, y `test_weapons_preview` comprueba el resultado de cada una.
+  - El HUD dice «látigo iónico», como los documentos de diseño (antes «látigo de iones»).
+  - El estado se ve desde fuera mientras dura: tres chispas azules que giran sobre el Runner aturdido y un aro verde que se cierra sobre el drenado (`entities/fx/status_mark.gd`, que `RunnerStatus` pone y quita). Antes solo había un destello de 0,35 s al empezar.
+- **Simulación repetible.** Al flanquear y al pelear pegado, el bot abría hacia un lado según la paridad de `get_instance_id()`, que cambia con cualquier objeto que el motor cree antes: el refactor de `BotArsenal`, sin tocar la conducta, daba otra simulación con la misma semilla. Ahora el director reparte el lado por orden de bot (`BotBrain.duel_side`), y contra otro bot se usa el producto de los dos lados (`_side_against`): con lados opuestos dos bots que se apuntaban se iban juntos contra la pared. Medido en [06](06_IA.md#duelo-pegado-hacia-qué-lado-abre-cada-bot-2026-12-23). **Consecuencia:** las simulaciones de antes de este cambio no se pueden comparar línea a línea con las de después, solo en agregado.
+- **Plano.** `tools/domain_plan.gd` dibuja las 18 torres de fusión con un aro del radio real de la explosión (8 m), y la leyenda explica el color de pasarelas, miradores y muros. La leyenda de armas nombra las cinco.
+
+**Medición conjunta** (`--bots-sim=6`, cuatro semillas por seis rondas en cada columna; media ± error estándar de 24 rondas; 0 errores en los registros). «Antes» es el árbol de la entrada anterior; «tanda» lleva todo lo de esta entrada menos las armas del hub; «final» es la rama como queda.
+
+| | `main` | Antes | Tanda | Final |
+|---|---|---|---|---|
+| Bajas por bot | 1,93 ± 0,08 | 1,85 ± 0,07 | 1,67 ± 0,09 | 1,74 ± 0,09 |
+| Bots con cuota por ronda | 3,00 ± 0,23 | 2,67 ± 0,25 | 2,29 ± 0,32 | 2,42 ± 0,31 |
+| Purgados por ronda | 0,54 ± 0,13 | 0,79 ± 0,15 | 1,71 ± 0,28 | 1,58 ± 0,30 |
+| Segundos vivo por bot | 218 ± 5 | 204 ± 5 | 240 ± 6 | 234 ± 8 |
+| Tiempo sin secundarias | 44,7 ± 1,2 % | 39,6 ± 0,8 % | 34,3 ± 1,3 % | 23,1 ± 1,0 % |
+| Segundos hasta la primera arma de cada vida | — | 16,3 ± 0,4 | 16,6 ± 0,4 | 0,4 ± 0,1 |
+| Tiempo parado | 5,8 ± 0,2 % | 5,1 ± 0,2 % | 6,2 ± 0,4 % | 6,2 ± 0,2 % |
+| Tiempo amontonados | 22,8 ± 0,9 % | 17,4 ± 0,5 % | 21,6 ± 1,1 % | 23,0 ± 1,2 % |
+| Choques entre Runners por bot y minuto | 2,36 ± 0,26 | 2,43 ± 0,24 | 2,58 ± 0,19 | 3,01 ± 0,32 |
+| Daño de armas por ronda (PI) | 4 770 ± 123 | 4 826 ± 132 | 4 750 ± 134 | 4 869 ± 169 |
+| Misil y onda, parte del daño | 65 % | 68 % | 48 % | 51 % |
+| Embestida, drenador y látigo, parte del daño | — | — | 12 % | 13 % |
+
+Cómo leerla:
+- **Mejoró el armado.** Con las armas del hub los bots pasan sin secundarias el 23 % del tiempo (34 % sin ellas, 40 % antes de la tanda) y tienen arma a los 0,4 s de aparecer en vez de a los 16.
+- **No se matan más; si acaso, algo menos.** Frente a `main`, las bajas por bot quedan en −0,18 ± 0,12 y los bots con cuota en −0,58 ± 0,38: ninguna de las dos diferencias llega a dos errores estándar. Lo que sí se ve es que más bots llegan vivos y sin cuota al final: 1,58 purgados por ronda frente a 0,54 (+1,04 ± 0,33). El daño total de armas es el mismo.
+- **Causa probable, sin aislar:** hay 12 misiles en vez de 21 y las armas nuevas hacen menos daño por disparo. En el árbol final: onda 58, misil 47, embestida 40, látigo 18 y drenador 10 PI por disparo (el drenador puede dar 30).
+- **Parado y amontonados** quedan por encima de «antes» (5,1 → 6,2 % y 17,4 → 23,0 %) y al nivel de `main`. Los aturdimientos del látigo cuentan como tiempo parado: unos 7 por ronda de 1,5 s dan para 0,7 puntos, estimado, sin separarlo en la métrica.
+- La regla de duelo por pareja bajó los choques entre Runners de 4,49 a 2,58 por bot y minuto sobre el mismo árbol (tabla en [06](06_IA.md#duelo-pegado-hacia-qué-lado-abre-cada-bot-2026-12-23)).
+
+**Placas, antes y después** (lo midió el subagente en su árbol: `--bots-sim=3`, tres rondas por semilla; «antes» lleva el contador de placas pero no el desvío):
+
+| | Placas a propósito | Placas de paso | Bajas por ronda | Bots con cuota por ronda |
+|---|---|---|---|---|
+| Semillas 1 y 2, antes | 0 | 3,2 | 12,7 | 2,5 |
+| Semillas 1 y 2, después | 1,3 | 2,3 | 12,8 | 2,8 |
+| Semillas 3 y 4, antes (`n_s3`, `n_s4`) | — | — | 13,7 | 2,7 |
+| Semillas 3 y 4, después | 1,2 | 2,0 | 12,2 | 2,8 |
+
+Son seis rondas por celda. La bajada de bajas con las semillas 3 y 4 (82 → 73) puede ser ruido o no; con las semillas 1 y 2 no hay (76 → 77).
+
+**Armas nuevas en simulación** (árbol integrado, semilla 1, tres rondas; una sola semilla, sirve para ver que se usan, no para comparar):
+
+| | Disparos | Runners dañados por disparo | Daño (parte del total) |
+|---|---|---|---|
+| Onda de choque | 79 | 0,60–0,84 | 4 286 PI (27 %) |
+| Misil | 47 | 0,41–0,59 | 2 400 PI (15 %) |
+| Embestida | 36 | 0,53–0,73 | 1 435 PI (9 %) |
+| Drenador | 31 | 0,13–0,47 | 251 PI (2 %) |
+| Látigo iónico | 16 | 0,89–1,00 | 300 PI (2 %) |
+
+El láser hace el 39 %. Las tres rondas dieron 8, 15 y 15 bajas, con 3, 3 y 2 bots con cuota; la referencia de antes de esta tanda (`n_s1`), 10, 12 y 15, con 3, 2 y 2. El misil hace menos daño que antes (2 400 frente a 5 600 PI): hay 12 en vez de 21 y es la última en el orden de preferencia de los bots.
+
+**Medido y descartado (no está en el código):** dentro de una sección encendida, saltar siempre en vez de tirar la agresividad del perfil. Con las semillas 1 y 2 dio 12,0 bajas y 1,8 bots con cuota por ronda.
+
+**Verificado:** `scripts/check_project.py` sobre la rama con los seis frentes integrados → 57 scripts, 497 pruebas, 11 317 aserciones, paquete aislado arranca (la entrada anterior daba 47 y 402). `scripts/check_gdscript.py` y `scripts/validate_data.py` limpios.
+- El frente de pausa no altera la simulación: con pausa y placas integradas (semilla 1, tres rondas), las líneas `SIM` y `LINK` son idénticas a las del árbol del subagente de las placas, con 0 errores.
+- HUD, opciones, espera acelerada y el ajuste de pruebas tampoco: la rama justo antes de las armas del hub (`53b179d`) da las líneas `SIM` y `LINK` idénticas a las de la medición «tanda» (semilla 1, dos rondas). La diferencia entre «tanda» y «final» es solo de las armas del hub.
+- El refactor de `BotArsenal` tampoco: con el lado de duelo estable en los dos árboles, antes y después dan las líneas `SIM` y `LINK` idénticas (semilla 1, tres rondas).
+- Por mutación: sin dibujar las torres falla la prueba nueva del plano; sin el desvío en `BotBrain` falla la del cerebro en `test_bot_plates`; sin el reparto del director o sin usar el lado en el duelo falla `test_duel_side_comes_from_bot_order_and_opens_the_close_fight`; sin actualizar las marcas en `tick`, sin quitarlas en `reset` o sin girar las chispas falla `test_status_mark`; `test_round_fast_forward` falla con seis roturas distintas (no acelerar, no subir los pasos de física, no volver a ×1 al salir, ignorar la Purga, no rearmarse por ronda, alternar con el jugador en juego). Las de `test_match_flow` dependen de las clases nuevas. Las mutaciones de `test_ram`, `test_ion_whip` y `test_drainer` las hizo el subagente de armas; no las repetí.
+- Espera acelerada en una partida real (no en prueba): tras escapar, el reloj de la ronda bajó 3,93 s en 60 fotogramas a 60 fps fijos, con `time_scale` 4 y 240 pasos de física; Espacio la devolvió a ×1 y 60. Miré las dos capturas: el aviso se lee abajo, centrado.
+- **Partida completa del menú, de punta a punta y por guion** (tres rondas reales, sin atajos de cierre: las rondas las terminan los bots): en cada ronda el HUD está a la vista, el jugador sale con su arma, al hacer la cuota el HUD avisa del portal, cruzar el portal lo saca, la espera corre a ×4 con el reloj arriba, sale el fin de ronda con la velocidad de vuelta en ×1, y Enter pasa a la ronda siguiente sin arrastrar el estado de la anterior; tras la tercera sale el resumen del Dominio (27 060 puntos, puesto 1 de 8). 0 fallos en 43 comprobaciones y 0 errores en el registro. El guion queda en `scripts/dev/full_match_check.gd` (unos 15 minutos, necesita pantalla; su cabecera dice cómo lanzarlo); no forma parte de `check_project.py`. Las bajas del jugador las puso el guion (daño directo) y el portal lo cruzó por teletransporte: no prueba la conducción ni el combate a mano.
+- El jugador sale armado en una partida real del menú: a los 20 fotogramas de empezar la ronda tiene el misil de su punto, y al reaparecer (muerte a los 15 s de ronda) lo recoge en medio segundo. Con una muerte a los 3 s reapareció sin arma: la del punto tarda 10 s en volver.
+- HUD y opciones juntos, mirando las capturas a 1280×720: el reloj de la ronda sigue arriba con la vista general de la espera, Opciones tapa el HUD sobre la pausa y la pausa se lee sobre el HUD atenuado.
+- Los ajustes del usuario no se cuelan en las pruebas: con `mercy_assist` apagado en el `user://settings.json` real, `test_bot_mercy` pasa con el gancho de `.gutconfig.json` y falla (5 de 10) sin él; el archivo real queda intacto.
+- Por mutación, lo de esta parte: con el panel de la ronda atado a la cámara, visible también en la presentación, contando el escape de cualquier Runner o sin rearmarse por ronda falla `test_player_hud`; con el lado propio en el duelo pegado o en el flanqueo contra otro bot fallan las dos pruebas nuevas de `test_bot_brain`.
+- Miré fotogramas del video del campo de armas: la cuña de la embestida, el arco del látigo, las chispas del aturdido y el aro del drenado se ven. El aro es fino (8 cm) y de lejos queda como una línea.
+
+**Pendiente o sin verificar:**
+- Las tres armas conservan sus números de diseño: sin rebalanceo y sin jugar por una persona. En el campo de armas la embestida empuja al blanco unos 23 m; puede ser demasiado.
+- El drenador de los bots rinde poco: 10 PI por disparo de 30 posibles en la medición final.
+- Los bots se matan algo menos que en `main` y más llegan a la Purga sin cuota (tabla de arriba). Sin aislar cuánto es por tener 12 misiles en vez de 21.
+- Los bots no usan las tácticas `ram` y `whip_combo` de los perfiles 4 y 5; en el Dominio 1 solo hay perfiles 1 y 2.
+- Contraseña al terminar el Dominio (va con PUR-065).
+- La espera acelerada no toca el sonido: a ×4 los efectos suenan a su tono pero cuatro veces más seguidos. Sin oír.
+- A ×4 la física da 240 pasos por segundo. En una máquina que no llegue, el motor se queda en lo que pueda (tope de 8 pasos por fotograma) y la ronda corre algo menos que ×4; sin medir en un equipo real.
+- Las armas del hub dan un arma cada 10 s a quien se quede quieto sobre un punto de aparición, dentro de la zona segura. Sin decidir si se limita.
+- Opciones: el pitido de muestra y el volumen real de cada bus, sin oír. La pantalla completa solo se probó con la ventana simulada de las pruebas.
+- Mando físico, 1920×1080 y una partida completa jugada a mano: sin probar. La partida por guion de arriba recorre las pantallas, no el manejo.
+- Que encender una sección dé ventaja al bot que la enciende: sin demostrar. Los números de `ai.antigrav` son la primera elección razonable, sin barrido.
+- Los bots no usan el supersalto para subir a los miradores: la malla de navegación no tiene enlaces de salto.
+
+## 2026-12-23 · Claude: bots que no sueltan el arma, portal 2→1 despejado, vueltas por portal y un frenazo del motor
+
+**Rama:** `claude/great-newton-8awe68`, sobre `main` (`35b1cf4`, PR #17 ya fusionado). Sin PR abierto: Karma no lo ha pedido. Tres frentes en paralelo (armado de los bots, mapa, portales), cada uno en su worktree, integrados por cherry-pick. Después se midió todo junto con cuatro semillas y se quitó lo que no aportaba.
+
+**Pedido de Karma:** «Seguir mejorando», con este alcance: bots que lleguen armados a la pelea, el portal 2→1 de la sala 2 y los rebotes por portal.
+
+**Qué hay ahora:**
+- **Bots y armas (PUR-056).** Tres arreglos en `BotBrain._seek_pickup`, `BotBrain._priority_state` y `BotScout.restore`:
+  - Un bot tocado sin orbe a su alcance soltaba el arma que perseguía cada vez que volvía a buscar orbe. Cortaba la búsqueda antes de 1 s 6,5 veces por bot y minuto; ahora 1,8.
+  - Si el pickup que perseguía ya no está, elige el siguiente en el acto en vez de esperar `rethink_s`.
+  - La retirada dura un orbe. Con lo anterior encadenaban orbes por todo el mapa (RETIRADA 16 % del tiempo en la ronda 2 frente a 11 %).
+- **Métricas nuevas de `--bots-sim`** (`ai/bot_sim_metrics.gd`): tiempo sin arma de ataque, con qué empieza cada pelea, primera arma de cada vida, puntos de arma disponibles y aciertos por secundaria. Están en la tabla de §6 de [06](06_IA.md).
+- **Portal 2→1 de la sala 2 (PUR-037).** M8 y H2 estaban a 7 m y 13 m de la boca; pasan a 26 m y 19 m. Regla nueva con prueba: ningún pickup ni placa a menos de `link_portals.pickup_clear_m` (17,5 m) de una boca.
+- **Vigilancia de bocas.** `BotBrain._avoid_mouths` y `DomainNavigation.mouth_ahead`: un bot que duela, esquiva o se desatasca ya no pisa una boca en la que su ruta no acaba.
+- **Salto por portal.** `BotBrain._on_teleported` ya no reconsidera en el acto la pelea ni el pickup al salir de la boca (se había añadido con la vigilancia): recién salido, volver por el mismo portal es el camino corto a casi todo. De ahí salía el bot que cruzó cuatro veces en 7 s.
+- **Motor.** `RunnerMotor.ground_normal`: Godot puede dar suelo sin normal durante un fotograma (pasó una vez en unas 430 rondas simuladas, en una rampa a 24 m/s) y el Runner se quedaba sin velocidad horizontal ese fotograma. Ahora usa la vertical, como en el aire.
+- **Plano.** `docs/dominios/img/01_penal_altiplano_enlaces.svg` dibuja ahora armas, defensas y orbes de salud. Las torres siguen sin dibujarse.
+
+**Medido y descartado (no está en el código):**
+- Memoria de salto: vetar 12 s o encarecer 120 m el enlace recién usado. El veto quita también las vueltas con propósito (cruzar a curarse y volver); el recargo no cambia nada.
+- Recordar las peleas ya revisadas para no cambiar de sala por una que solo se enfría (`0794630`, retirado en el commit siguiente): con la reconsideración quitada no cambia nada medible. Aplicado también dentro de la sala costaba bajas y cuota en la ronda 3.
+- Tratar como desarmado al bot que solo lleva defensas y contarle las defensas 40 m más lejos. Sobre los tres arreglos no mejora ninguna medida.
+- Llenar los huecos antes de pelear: baja «sin secundarias» a 31,5 % en la ronda 3 y cuesta bajas y cuota.
+- Un misil y una onda en la entrada de cada sala: se las llevan los que ya están dentro.
+
+**Verificado:** `scripts/check_project.py` → 47 scripts, 402 pruebas, 9 325 aserciones, paquete aislado arranca; `scripts/check_gdscript.py` y `scripts/validate_data.py` limpios. `main` daba 45 scripts y 382 pruebas. Las dos pruebas nuevas de esta tanda (`ground_normal` y el salto por portal) fallan si se deshace su arreglo. El código confirmado difiere de la variante medida solo en comentarios (`diff`).
+
+**Bots, antes y después** (`--bots-sim=6 --bots-sim-quit --bots-seed=S --link-portals-log`, semillas 1 a 4, ocho rondas por celda; «`main`» es lo fusionado en el PR #17, «sin arreglos» es esta rama con el mapa y la vigilancia pero sin los tres arreglos, «tres arreglos» los suma y «final» quita además la reconsideración al salir de un portal):
+
+| Ronda 3 | `main` | Sin arreglos | Tres arreglos | Final |
+|---|---|---|---|---|
+| Bajas por bot | 2,34 | 2,16 | 2,21 | 2,18 |
+| Bots con cuota (de 7) | 2,00 | 1,50 | 1,62 | 1,38 |
+| Sin arma de ataque | — | 62,4 % | 54,8 % | 53,9 % |
+| Armas de ataque al empezar la pelea | — | 0,86 | 1,06 | 0,97 |
+| Armas recogidas por bot | 13,0 | 13,6 | 16,8 | 14,9 |
+| Misiles y ondas disparados por bot | 9,2 | 9,0 | 11,3 | 9,9 |
+| Sin secundarias | 47,1 % | 41,2 % | 40,1 % | 40,2 % |
+| En COMBATIR | 31,1 % | 30,3 % | 26,6 % | 27,0 % |
+| Con rival a la vista | 31,0 % | 30,0 % | 26,4 % | 27,5 % |
+
+Las tres rondas y el resto de métricas, en [06 · Llegar armados](06_IA.md#llegar-armados-2026-12-22-y-23). Rondas 1 y 2, de `main` a final: bajas por bot 1,52 → 1,50 y 1,93 → 1,86; bots con cuota 4,12 → 4,00 y 2,88 → 2,62. El error típico de cada media es de 0,04–0,14 bajas por bot y 0,2–0,3 bots con cuota. En la ronda 3 el árbol final queda por debajo de `main` en bajas por bot (2,18 frente a 2,34) y en bots con cuota (1,38 frente a 2,00), a 1,5–1,7 veces el error típico: ver «Pendiente técnico».
+
+**Portales** (mismas 24 rondas): 115 saltos y 7 vueltas por el mismo enlace en menos de 10 s, sin cadenas de tres o más cruces seguidos del mismo bot (`main`: 130 y 17, con una cadena de 4 y otra de 3; con la reconsideración al salir del portal: 172 y 14, con una de 4 y dos de 3). Con la sonda, de las 7: en una el bot cruza a curarse con un orbe y vuelve, en otra recoge un arma al otro lado y en 5 no hace nada allí (vuelve a los 2,7–4,6 s): cambia de pelea nada más cruzar, porque la que perseguía dejó de contar o suena otra en la sala que dejó. Saltos no pedidos por la ruta: 2 de 80 con la vigilancia de bocas (antes, 14 de 68).
+
+**Decisiones pendientes de Karma:**
+- **Armarse o pelear.** Los bots llegan con más armas de ataque y disparan un 10–30 % más de misiles y ondas que sin los arreglos, con las mismas bajas, pero pasan 3–6 puntos menos de su tiempo en COMBATIR: ese tiempo lo gastan yendo por armas. Si se prefiere más pelea, el alcance con un rival a la vista está en `ai.pickups.combat_topup_route_m` (25 m) y `combat_unarmed_route_m` (60 m).
+- **«Sin secundarias» sigue en 40 %** (se buscaba 30 %). Lo que queda es el viaje de cada vida: 16–17 s hasta la primera arma de una vida de unos 85 s. Tres palancas de diseño, ninguna medida: conservar secundarias al reaparecer (`respawn.keep_secondaries`), armas en el hub o reaparición de armas más corta (`inventory.weapon_pickup_respawn_s`, hoy 10 s).
+- **Pickups movidos, no el portal.** M8 y H2 de la sala 2 cambiaron de sitio; el portal 2→1 sigue donde estaba. `pickup_clear_m` es 17,5 m y el pickup más cercano a una boca queda a 17,7 m (M9).
+- Siguen abiertas del relevo anterior: `max_bots_per_room` 4 y `max_bots_per_target` 3; portales apagados durante la Purga; antigravedad 15 s activa y 20 s de enfriamiento; spawns del hub a 9,5 m del centro.
+
+**Pendiente técnico:**
+- Nadie ha jugado esto con mando ni lo ha oído con altavoces: solo pruebas, simulaciones y capturas.
+- Bots y portales: quedan 5 vueltas sin provecho en 24 rondas, todas por un cambio de pelea nada más cruzar. Perilla sin medir: `ai.heat.sticky_mult` (1,5), que toca como mucho a una de las cinco.
+- Bajas frente a `main`: mover M8 y H2 baja por sí solo las bajas con autor bot un 11 % (10,6 · 13,5 · 16,4 → 9,4 · 12,2 · 14,5 por ronda; medido con `main` más solo ese cambio, cuatro semillas). Con los arreglos de los bots el árbol final queda un 4 % por debajo de `main` (10,5 · 13,0 · 15,2), a 1,7 veces el error típico. No son la causa ni la vigilancia de bocas ni la reconsideración al salir del portal, que se midieron aparte. No se ha buscado por qué pesa tanto el sitio de esos dos pickups, ni se ha medido la alternativa de dejarlos donde estaban y mover la boca del portal.
+- Los bots no pulsan a propósito las placas de antigravedad.
+- Choques entre Runners por bot y minuto, rondas 1 a 3: 2,7 · 2,2 · 2,2 en `main` y 2,7 · 2,6 · 2,0 ahora, con un error típico de 0,2–0,6. La subida de la ronda 1 que se anotó en el relevo anterior (3,4) salía de cuatro rondas; con ocho no se distingue un cambio.
+
 ## 2026-12-22 · Claude: embudo en la ronda 3, bots que van a la pelea, portales de enlace y antigravedad
 
 **Rama:** `claude/great-newton-8awe68`, sobre `main` (`16b1e4a`, PR #16 ya fusionado). Sin PR abierto: Karma no lo ha pedido. Tres frentes en paralelo (IA, portales, antigravedad), cada uno en su worktree, integrados por cherry-pick; después, arreglos de integración.

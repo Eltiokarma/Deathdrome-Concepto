@@ -387,8 +387,10 @@ func test_navigation_mesh_keeps_clear_of_every_mouth() -> void:
 	gut.p("Rutas de lado a lado comprobadas en %d de %d bocas" % [crossed, links.portals.size()])
 
 
-## El caso que lo destapó: en la sala 2 el portal hacia la 1 está entre un arma (M8) y un
-## orbe de salud (H2), en el mismo carril. Un bot que va de uno a otro no debe saltar.
+## El caso que lo destapó: en la sala 2 el portal hacia la 1 quedó entre un arma (M8) y un
+## orbe de salud (H2), en el mismo carril del muro. Los dos pickups ya no están ahí
+## (`link_portals.pickup_clear_m`, test_link_portal_clearance.gd), pero el carril sigue
+## siendo paso: un bot que lo recorre de punta a punta, rozando el aro, no debe saltar.
 func test_real_bot_driving_past_a_mouth_does_not_jump() -> void:
 	var bot: Runner = sandbox.add_bots(1)[0]
 	var brain: BotBrain = bot.controller

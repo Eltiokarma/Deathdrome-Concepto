@@ -16,13 +16,16 @@ const ROOM_GOAL_DEPTH_M := 40.0
 @export var portal_path: NodePath
 @export var player_path: NodePath
 ## PUR-054: ayuda invisible tras varias muertes seguidas del jugador sin una baja. Las
-## opciones del juego la apagan aquí; el valor inicial sale de `ai.mercy_assist_enabled`.
+## opciones del juego la apagan aquí (ajuste `mercy_assist` de UserSettings, que nace como
+## diga `ai.mercy_assist_enabled`), también a media partida.
 var mercy_assist_enabled: bool = true
 var navigation: DomainNavigation
 ## Dónde se pelea ahora: lo alimentan los hechos de combate de EventBus (ver `_on_damaged`).
 var heat := CombatHeat.new()
 ## Elección de pickups y de pelea por longitud de ruta.
 var scout := BotScout.new(self)
+## Placas de antigravedad que a un bot le conviene pisar.
+var plates := BotPlates.new(self)
 var bots: Array[Runner] = []
 var _rooms: Dictionary = {}
 var _targets: Dictionary = {}
@@ -37,7 +40,8 @@ var _player_deaths_without_kill: int = 0
 
 
 func _ready() -> void:
-	mercy_assist_enabled = Balance.get_b("ai.mercy_assist_enabled")
+	mercy_assist_enabled = UserSettings.flag(UserSettingsStore.MERCY_ASSIST)
+	UserSettings.changed.connect(_on_setting_changed)
 	EventBus.round_intro_started.connect(_on_intro)
 	EventBus.runner_destroyed.connect(_on_runner_destroyed)
 	EventBus.runner_damaged.connect(_on_damaged)
@@ -45,9 +49,15 @@ func _ready() -> void:
 	EventBus.fusion_tower_detonated.connect(_on_tower_detonated)
 
 
+func _on_setting_changed(key: StringName) -> void:
+	if key == UserSettingsStore.MERCY_ASSIST:
+		mercy_assist_enabled = UserSettings.flag(key)
+
+
 func _physics_process(delta: float) -> void:
 	heat.tick(delta)
 	scout.tick(delta)
+	plates.tick(delta)
 
 
 ## Añade `count` bots (máx. 7 en total) con Runners y dificultades variadas; hornea la navegación.
@@ -74,6 +84,7 @@ func spawn_bots(count: int, seed_value: int = 0) -> Array[Runner]:
 		brain.director = self
 		brain.difficulty = int(mix[index % mix.size()])
 		brain.rng.seed = seed_value * 101 + index
+		brain.duel_side = 1.0 if index % 2 == 0 else -1.0
 		bot.add_child(brain)
 		bot.controller = brain
 		var marker: Node3D = spawns[(index + 1) % spawns.size()]
@@ -269,6 +280,7 @@ func _on_intro(_domain: int, _round: int, _quota: int) -> void:
 	_targets.clear()
 	heat.clear()
 	scout.clear()
+	plates.clear()
 
 
 ## Ruido de combate: daño entre Runners (en el sitio de la víctima), secundarias (donde se

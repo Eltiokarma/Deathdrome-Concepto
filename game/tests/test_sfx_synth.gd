@@ -5,7 +5,8 @@ extends GutTest
 const LENGTHS: Dictionary = {
 	&"engine": 0.5, &"laser": 0.2, &"barrier_deploy": 0.35, &"barrier_hit": 0.3,
 	&"missile_launch": 0.7, &"shockwave_charge": 0.5, &"shockwave_blast": 0.9,
-	&"shockwave_cancel": 0.3, &"explosion": 1.3, &"fusion_tower": 1.83,
+	&"shockwave_cancel": 0.3,
+	&"ram_dash": 0.6, &"ion_whip": 0.35, &"drainer": 0.5, &"explosion": 1.3, &"fusion_tower": 1.83,
 	&"lock_warning": 0.08, &"purge_siren": 2.4, &"ascend": 1.6, &"link_portal": 0.35,
 	&"pickup": 0.22,
 	&"defense": 0.4, &"shield_break": 0.45, &"countdown_beep": 0.12, &"countdown_go": 0.45,

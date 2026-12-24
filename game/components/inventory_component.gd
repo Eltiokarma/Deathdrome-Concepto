@@ -1,7 +1,8 @@
 class_name InventoryComponent
 extends Node
 ## PUR-040: slots de armas secundarias. Cada pickup llena un slot libre (se pueden repetir);
-## con todos llenos no se recoge. Q/E ciclan el seleccionado. Se vacía al reaparecer.
+## con todos llenos no se recoge. Q/E ciclan el seleccionado. Se vacía al reaparecer, salvo
+## a mitad de ronda con `respawn.keep_secondaries` (RoundRespawner).
 ## Disparar la secundaria corresponde a cada arma (PUR-042 en adelante).
 
 var slots: Array[StringName] = []

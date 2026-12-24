@@ -33,6 +33,8 @@ const GROUP := &"domain_navigation"
 ## de portal, al borde del hueco que la malla deja alrededor (ver _block_link_mouths), y el
 ## horneado redondea ese borde a la celda.
 const LINK_REACH_M := 3.0
+## Holgura alrededor del cilindro de una boca al vigilar que nadie la pise sin querer.
+const MOUTH_MARGIN_M := 1.0
 const EXCLUDED_GROUPS: Array[StringName] = [&"greybox_gate", &"greybox_ceiling"]
 
 var bake_seconds: float = 0.0
@@ -148,6 +150,29 @@ func set_link_mouths(link: RID, start_mouth: Vector3, end_mouth: Vector3) -> voi
 
 func forget_link(link: RID) -> void:
 	_link_mouths.erase(link)
+
+
+## Boca de portal encendido que pisaría quien va de `from` a `from + travel` en línea recta
+## (la primera que toca, con MOUTH_MARGIN_M de holgura); Vector3.INF si ninguna. `wanted` es
+## la boca a la que sí quiere entrar (el final de su ruta) y no cuenta.
+func mouth_ahead(from: Vector3, travel: Vector3, wanted: Vector3 = Vector3.INF) -> Vector3:
+	var reach: float = Balance.get_f("link_portals.radius_m") + MOUTH_MARGIN_M
+	var start := Vector2(from.x, from.z)
+	var end := Vector2(from.x + travel.x, from.z + travel.z)
+	var found := Vector3.INF
+	var found_at: float = INF
+	for link: RID in _link_mouths:
+		if not NavigationServer3D.link_get_enabled(link):
+			continue
+		for mouth: Vector3 in _link_mouths[link]:
+			var center := Vector2(mouth.x, mouth.z)
+			if wanted != Vector3.INF and center.distance_to(Vector2(wanted.x, wanted.z)) < reach:
+				continue
+			var nearest: Vector2 = Geometry2D.get_closest_point_to_segment(center, start, end)
+			if nearest.distance_to(center) < reach and nearest.distance_to(start) < found_at:
+				found = mouth
+				found_at = nearest.distance_to(start)
+	return found
 
 
 ## Ruta cruda del servidor; deja en `_result` el tipo y el RID de cada punto.

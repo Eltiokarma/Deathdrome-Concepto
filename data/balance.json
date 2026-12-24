@@ -16,7 +16,8 @@
     "hub_safe_mode": "always",
     "hub_safe_round_start_s": 10,
     "warning_at_s": 30,
-    "clock_yellow_at_s": 60
+    "clock_yellow_at_s": 60,
+    "spectate_time_scale": 4
   },
   "portal": {"ascent_s": 3.0, "ascent_height_m": 12.0},
   "link_portals": {
@@ -26,7 +27,8 @@
     "min_exit_speed_mps": 8.0,
     "exit_offset_m": 6.0,
     "exit_clear_m": 3.0,
-    "nav_cost_m": 20.0
+    "nav_cost_m": 20.0,
+    "pickup_clear_m": 17.5
   },
   "purge": {
     "speed_mps": 10.0,
@@ -152,28 +154,34 @@
       "charge_s": 0.5
     },
     "ram": {
-      "unlock_domain": 3,
+      "unlock_domain": 1,
       "damage": 60,
       "self_damage": 5,
       "lock_time_s": 0.3,
       "lock_range_m": 25,
+      "lock_half_angle_deg": 20,
       "dash_s": 1.0,
       "dash_speed_mult": 2.2,
-      "miss_slow_s": 1.5
+      "push_mps": 14,
+      "miss_slow_s": 1.5,
+      "miss_slow_mult": 0.5
     },
     "drainer": {
-      "unlock_domain": 4,
+      "unlock_domain": 1,
       "damage_per_s": 6,
       "duration_s": 5,
+      "tick_s": 0.5,
       "drains_barrier": true,
       "barrier_block_s": 5,
       "speed_mps": 40,
-      "range_m": 50
+      "range_m": 50,
+      "aim_half_angle_deg": 10
     },
     "ion_whip": {
-      "unlock_domain": 6,
+      "unlock_domain": 1,
       "damage": 20,
       "range_m": 15,
+      "aim_half_angle_deg": 25,
       "stun_s": 1.5,
       "stun_immunity_s": 3.0
     }
@@ -248,6 +256,7 @@
     "states": { "retreat_below_frac": 0.30, "retreat_until_frac": 0.60, "hunt_timeout_s": 8, "dodge_jump_s": 0.4, "max_bots_per_room": 4, "max_bots_per_target": 3, "combat_grace_s": 0.75 },
     "heat": { "half_life_s": 5, "merge_radius_m": 40, "min_heat": 4, "per_damage": 1.0, "shot": 8, "kill": 20, "explosion": 15, "distance_bias_m": 40, "arrive_m": 20, "retarget_s": 1.0, "sticky_mult": 1.5 },
     "pickups": { "unarmed_route_m": 120, "topup_route_m": 60, "combat_unarmed_route_m": 60, "combat_unarmed_rival_mult": 2.0, "combat_topup_route_m": 25, "detour_extra_m": 60, "health_below_frac": 0.6, "health_route_m": 50, "rethink_s": 1.0, "give_up_s": 5, "give_up_ban_s": 20 },
+    "antigrav": { "route_m": 40, "combat_route_m": 20, "extra_m": 15, "fight_margin_m": 12, "give_up_s": 5, "retry_s": 20 },
     "difficulty": {
       "1": { "reaction_s": 0.60, "aim_error_deg": 18, "dodge_chance": 0.20, "aggression": 0.3, "tactics": ["barrier", "air_attack"] },
       "2": { "reaction_s": 0.45, "aim_error_deg": 12, "dodge_chance": 0.35, "aggression": 0.4, "tactics": ["flank", "barrier", "air_attack"] },
@@ -261,7 +270,9 @@
     }
   },
   "hud": {
-    "radar_range_m": 150
+    "radar_range_m": 150,
+    "integrity_ok_fraction": 0.6,
+    "integrity_critical_fraction": 0.3
   }
 }
 

@@ -273,7 +273,10 @@ Pedido de Karma (2026-12-22): «interconectar más cada área, con portales». F
 - [x] Solo cruzan Runners vivos, con corte de cámara, sonido, marca en el radar y salida sin choques. (`Runner.teleport_to`, `RunnerCamera.snap`; tres puestos de salida)
 - [x] Los bots lo usan: enlace de navegación por pareja y rutas que cuentan el salto por su coste. (`DomainNavigation.route_length`: del fondo de la sala 1 al de la 2, 658 m por el hub y 114 m por el portal)
 - [x] Los bots no saltan sin querer: la malla de navegación deja fuera las bocas y solo entra la ruta que toma el enlace. (`DomainNavigation._block_link_mouths`; antes 1 de cada 3 saltos era una vuelta por el mismo enlace en menos de 10 s; ahora 12 de 68 en doce rondas)
-- [ ] Un bot que acaba de saltar no vuelve enseguida por un cambio de decisión (hoy elige arma y pelea de nuevo cada segundo, con las dos salas igual de cerca).
+- [x] Ningún pickup ni placa a menos de `link_portals.pickup_clear_m` (17,5 m) de una boca: M8 y H2 de la sala 2 estaban a 7 m y 13 m del portal 2→1 y se movieron. (`tests/test_link_portal_clearance.gd`; el plano dibuja ahora armas, defensas y orbes)
+- [x] Los bots no pisan una boca sin querer duelando, esquivando o desatascándose. (`BotBrain._avoid_mouths`, `DomainNavigation.mouth_ahead`; con sonda, semillas 1 y 2: 2 saltos no pedidos por la ruta de 80, antes 14 de 68)
+- [x] Al salir de un portal el bot no reconsidera en el acto la pelea ni el pickup: lo hacía desde que se añadió la vigilancia y daba la mitad más de saltos y el doble de vueltas. (`BotBrain._on_teleported`, con prueba; cuatro semillas: 172 saltos y 14 vueltas en menos de 10 s → 115 y 7, sin cadenas de tres o más cruces seguidos)
+- [x] Vueltas por el mismo enlace en menos de 10 s: de 17 de 130 saltos en `main` a 7 de 115, sin cadenas de tres o más cruces seguidos del mismo bot (cuatro semillas, 24 rondas). Con sonda, de las 7: en una el bot cruza a curarse y vuelve, en otra recoge un arma al otro lado y en 5 cambia de pelea nada más cruzar, porque la que perseguía dejó de contar o suena otra en la sala que dejó. (`ai.heat.sticky_mult`, sin medir, toca como mucho a una de esas cinco)
 - [x] Plano generado con los datos del nivel. (`tools/domain_plan.tscn` → `docs/dominios/img/01_penal_altiplano_enlaces.svg`; `test_domain_plan.gd` falla si queda desfasado)
 - [ ] Probado por una persona con mando: si se lee adónde lleva cada portal, si el corte de cámara marea y si sirve demasiado bien para huir.
 
@@ -287,7 +290,7 @@ Pedido de Karma (2026-12-22): «botones de secciones antigravedad». Ficha en [d
 - [x] Dos secciones por sala, cada una con su placa: al pisarla, 15 s con la gravedad al 15 % dentro de la sección y 20 s de enfriamiento. (`entities/zones/antigrav_zone.gd`, `entities/zones/zone_button.gd`, `levels/domain_01/domain_antigrav.gd`; números en `antigrav`)
 - [x] Un salto desde la placa llega del suelo a los miradores de +6 m. (`test_antigrav.gd`, con el nivel real)
 - [x] Aviso en pantalla y sonido de encendido y apagado. (`EventBus.antigrav_started/ended`)
-- [ ] Los bots pisan las placas a propósito (hoy solo si les quedan de paso).
+- [x] Los bots pisan las placas a propósito: cuando la pelea a la que van cae en la sección y la placa les queda de camino. (`ai/bot_plates.gd`, números en `ai.antigrav`, `test_bot_plates.gd`; con las semillas 1 y 2, 1,3 placas a propósito por ronda donde antes ninguna. Sin demostrar que encenderla dé ventaja; no usan el supersalto para subir a los miradores.)
 - [ ] Probado por una persona con mando.
 
 ---
@@ -344,21 +347,21 @@ Las secundarias ya pasan por `InputFrame`, inventario, daño, puntaje y cuota. L
 **Depende de:** PUR-041
 
 **Criterios de aceptación**
-- [ ] 60 PI + empuje proporcional a la masa; 5 PI al atacante; penalización de 1.5 s al fallar.
+- [x] 60 PI + empuje proporcional a la masa; 5 PI al atacante; penalización de 1.5 s al fallar. (2026-12-23: `components/runner_status.gd` y `components/secondary_weapon.gd`; fija como el misil, con sus propios `weapons.ram.lock_*`; `tests/test_ram.gd`. Desbloqueo adelantado del Dominio 3 al 1, porque es el único que existe: decisión por revisar. Números de diseño sin rebalanceo; sin jugar por una persona.)
 
 ### PUR-046 · Drenador
 **Etiquetas:** `combat`  
 **Depende de:** PUR-040
 
 **Criterios de aceptación**
-- [ ] 6 PI/s durante 5 s; vacía y bloquea la barrera del blanco.
+- [x] 6 PI/s durante 5 s; vacía y bloquea la barrera del blanco. (2026-12-23: `entities/projectiles/drain_projectile.gd` y `RunnerStatus.drain`; proyectil recto de 40 m/s y 50 m; `tests/test_drainer.gd`. Desbloqueo adelantado del Dominio 4 al 1. En simulación los bots aciertan pocos: 0,13–0,38 Runners por disparo.)
 
 ### PUR-047 · Látigo iónico
 **Etiquetas:** `combat`  
 **Depende de:** PUR-040
 
 **Criterios de aceptación**
-- [ ] Rayo de 15 m, 20 PI, aturdimiento de 1.5 s, inmunidad de 3 s.
+- [x] Rayo de 15 m, 20 PI, aturdimiento de 1.5 s, inmunidad de 3 s. (2026-12-23: `components/ion_whip.gd`, `entities/fx/ion_arc.gd` y `RunnerStatus.stun`; aturdido conserva el impulso; `tests/test_ion_whip.gd`. Desbloqueo adelantado del Dominio 6 al 1. El Runner aturdido lleva tres chispas que giran sobre el casco y el drenado, un aro verde que se cierra sobre él, mientras dura el estado: `entities/fx/status_mark.gd`, `tests/test_status_mark.gd`.)
 
 ### PUR-048 · Ítems
 **Etiquetas:** `combat`, `good first issue`  
@@ -413,7 +416,7 @@ Objetivo: siete bots que completan rondas de forma creíble.
 **Depende de:** PUR-053
 
 **Criterios de aceptación**
-- [x] Perfiles 1–5 desde `balance.json`; reglas anti-frustración de [06 §4](06_IA.md#4-reglas-anti-frustración). (Las cuatro reglas tienen prueba; la ayuda tras tres muertes se apaga con `BotDirector.mercy_assist_enabled` / `ai.mercy_assist_enabled`. Falta llevar ese interruptor a un menú de opciones, que aún no existe.)
+- [x] Perfiles 1–5 desde `balance.json`; reglas anti-frustración de [06 §4](06_IA.md#4-reglas-anti-frustración). (Las cuatro reglas tienen prueba; la ayuda tras tres muertes se apaga con `BotDirector.mercy_assist_enabled` / `ai.mercy_assist_enabled`. Desde 2026-12-23 el interruptor está en la pantalla de opciones, «Ayuda tras tres muertes»: llega al `BotDirector` de cada partida nueva y de la que esté en curso; `test_options.gd`.)
 
 ### PUR-055 · Depuración de IA
 **Etiquetas:** `ai`, `good first issue`  
@@ -432,8 +435,9 @@ Decisión de Karma (2026-12-22): la ronda 3 se queda como embudo (cuota 4, 3 vid
 - [x] Los pickups se eligen por longitud de ruta (con los portales de enlace contados por lo que cuesta cruzarlos) y se disputan: cada uno es del bot que llega antes. (`ai/bot_scout.gd`, bloque `ai.pickups`)
 - [x] Los bots sin blanco acuden al foco de pelea con más calor por metro de ruta; sin ruido, a la sala con más rivales. (`ai/combat_heat.gd`, bloque `ai.heat`)
 - [x] Medido antes y después con semillas fijas (`--bots-seed`). Ronda 3, con portales y antigravedad: 1,32 → 2,46 bajas por bot, 0,25 → 2,00 bots con cuota, 21,9 → 30,9 % del tiempo con un rival a la vista y 19,3 → 2,9 % solo en la sala.
-- [ ] Los bots no van más armados: recogen lo mismo (12,6 armas por bot en la ronda 3) y pasan más tiempo sin secundarias (23,5 → 48,7 %). Si se quiere que lleguen armados a la pelea hace falta tocar el mapa o el reaparecer de los pickups, no la IA.
-- [ ] En la ronda 1 los choques entre Runners suben de 2,2 a 3,4 por bot y minuto.
+- [x] Los bots no sueltan el arma que persiguen y la retirada dura un orbe (2026-12-23; `BotBrain._seek_pickup`, `_priority_state`, `BotScout.restore`). Cuatro semillas, ronda 3: sin arma de ataque 62,4 → 54,8 % del tiempo, 0,86 → 1,06 armas de ataque al empezar la pelea, 9,0 → 11,3 misiles y ondas disparados por bot; bajas por bot sin cambio (2,16 → 2,21). Cuesta 4–6 puntos de tiempo en COMBATIR. Tablas en [06 · Llegar armados](06_IA.md#llegar-armados-2026-12-22-y-23).
+- [x] El tiempo sin ninguna secundaria baja del 30 % que se buscaba (2026-12-23): 23,1 ± 1,0 % con un arma sobre cada punto de aparición del hub (`PenalAltiplanoGreybox.spawn_weapons`), 34,3 ± 1,3 % sin ellas; la primera arma de cada vida llega a los 0,4 s en vez de a los 16,6 (24 rondas por lado). Las bajas y la cuota no cambian. Las otras dos palancas siguen sin activar: `respawn.keep_secondaries` (existe, en `false`) e `inventory.weapon_pickup_respawn_s`. Coste: las armas están en la zona segura; lo decide Karma. Tabla en [06](06_IA.md#llegar-armados-2026-12-22-y-23).
+- [ ] En la ronda 1 los choques entre Runners subían de 2,2 a 3,4 por bot y minuto (cuatro rondas). Con ocho rondas por celda (2026-12-23): 2,7 ± 0,6 en `main` y 2,0 ± 0,5 con los arreglos; en la ronda 3, 2,2 ± 0,2 y 3,3 ± 0,8. No se distingue un cambio; falta medirlo con más rondas. El 2026-12-23 se encontró una causa aparte: con los lados de duelo alternos, dos bots pegados se iban juntos contra la pared (4,49 ± 0,46 choques por bot y minuto en 24 rondas); con el lado por pareja, 2,58 ± 0,19. El árbol final da 3,01 ± 0,32.
 - [ ] Jugado por una persona: si los bots que acuden en grupo se sienten injustos.
 
 ---
@@ -447,14 +451,14 @@ Objetivo: el juego completo envuelto en su interfaz.
 **Depende de:** PUR-025, PUR-040
 
 **Criterios de aceptación**
-- [ ] Todos los elementos de [05 §3](05_HUD_Y_UI.md#3-elementos), teñidos con el color del Runner. (Parcial: marcador de partida, registro de bajas, mensajes centrales y radar en `ui/hud/`; la barra superior sigue siendo la etiqueta de texto del banco.)
+- [ ] Todos los elementos de [05 §3](05_HUD_Y_UI.md#3-elementos), teñidos con el color del Runner. (Parcial: marcador de partida, registro de bajas, mensajes centrales y radar en `ui/hud/`. Desde 2026-12-23 las partidas del menú llevan el HUD del jugador, `ui/hud/player_hud.gd`: reloj con sus colores y fase de Purga, bajas / cuota con aviso de portal abierto, vidas, puntos y área arriba al centro; ranuras de secundarias, integridad y barrera abajo a la izquierda, todo con el color del Runner; `test_player_hud.gd` y `test_player_hud_match.gd`. En esas partidas se ocultan el título, las ayudas de teclas y la etiqueta de depuración del banco, que sigue igual sin menú. Faltan llaves, créditos, rampa de la primaria, etiqueta ALERTA, íconos de arma y el escalado entero: lista en [05 §3](05_HUD_Y_UI.md#estado-de-la-implementación-pur-060-2026-12-23).)
 
 ### PUR-061 · Kill feed y mensajes
 **Etiquetas:** `ui`, `good first issue`  
 **Depende de:** PUR-060
 
 **Criterios de aceptación**
-- [ ] Mensajes de [05 §3](05_HUD_Y_UI.md#mensajes-centrales) con sus colores y duraciones. (Parcial: `ui/hud/center_messages.gd` muestra los que ya tienen señal en `EventBus` y `ui/hud/kill_feed.gd` lleva el registro de bajas. Pendiente de Karma: posición del registro y textos «BAJAS» / «REMATE» frente a los literales de 05.)
+- [ ] Mensajes de [05 §3](05_HUD_Y_UI.md#mensajes-centrales) con sus colores y duraciones. (Parcial: `ui/hud/center_messages.gd` muestra los que ya tienen señal en `EventBus` y `ui/hud/kill_feed.gd` lleva el registro de bajas. En las partidas del menú, sin el título del banco, marcador y registro suben al margen superior (`MatchHud.start_player_hud`). Pendiente de Karma: posición del registro y textos «BAJAS» / «REMATE» frente a los literales de 05.)
 
 ### PUR-062 · Radar
 **Etiquetas:** `ui`  
@@ -468,7 +472,7 @@ Objetivo: el juego completo envuelto en su interfaz.
 **Depende de:** PUR-002
 
 **Criterios de aceptación**
-- [ ] Flujo de [01 §3.3](01_GDD.md#33-flujo-de-pantallas) navegable con teclado, mando y ratón. (Parcial: menú principal, selección de Runner, partida contra 7 bots y pausa con salida al menú en `ui/menus/`. Faltan título, opciones, selección de Dominio y bloqueo de Runners; el mando no se probó con hardware.)
+- [ ] Flujo de [01 §3.3](01_GDD.md#33-flujo-de-pantallas) navegable con teclado, mando y ratón. (Parcial: menú principal, selección de Runner, partida contra 7 bots y pausa con salida al menú en `ui/menus/`. Desde 2026-12-23 hay pantalla de opciones desde el menú principal y desde la pausa —volumen general, de efectos y de música, pantalla completa y ayuda tras tres muertes—, guardada en `user://settings.json` con esquema versionado por el autoload `UserSettings`: `ui/menus/options_screen.gd`, `option_row.gd`, `autoload/user_settings.gd`, `test_options.gd`. Faltan título, controles, selección de Dominio y bloqueo de Runners; el mando no se probó con hardware, ni el cambio a pantalla completa en una ventana real, ni el volumen de oído.)
 - [x] Vista 3D del Runner girando con barras de stats. (`ui/menus/runner_select.gd` con la silueta de `RunnerModel`.)
 
 ### PUR-064 · Pausa, fin de ronda y fin de Dominio
@@ -476,7 +480,7 @@ Objetivo: el juego completo envuelto en su interfaz.
 **Depende de:** PUR-063, PUR-035
 
 **Criterios de aceptación**
-- [ ] Resumen con desglose de puntos; contraseña al terminar un Dominio.
+- [ ] Resumen con desglose de puntos; contraseña al terminar un Dominio. (Parcial: pausa con «Reiniciar ronda», fin de ronda con resultado, bajas frente a cuota, desglose de puntos y tabla de los 8 Runners, y resumen del Dominio tras la ronda 3, en `round/match_flow.gd`, `ui/menus/match_results_screen.gd` y `ui/menus/pause_menu.gd`; `test_match_flow.gd`. Una ronda fallida se reintenta sin límite hasta que existan los créditos. Desde 2026-12-23, con el jugador ya fuera de la ronda (escapó, sin vidas o purgado) el juego corre a `round.spectate_time_scale` = ×4 hasta que la ronda se cierra, y Espacio alterna con la velocidad normal: `round/round_fast_forward.gd`, `test_round_fast_forward.gd`. Falta la contraseña, que va con PUR-065; sin probar con mando físico ni a 1920×1080.)
 
 ### PUR-065 · Guardado, contraseñas y créditos
 **Etiquetas:** `gameplay`  
@@ -492,7 +496,7 @@ Objetivo: el juego completo envuelto en su interfaz.
 **Depende de:** PUR-060
 
 **Criterios de aceptación**
-- [ ] Opciones de [05 §5](05_HUD_Y_UI.md#5-accesibilidad-desde-m6); textos en `.csv` de traducción (ES base, EN segundo).
+- [ ] Opciones de [05 §5](05_HUD_Y_UI.md#5-accesibilidad-desde-m6); textos en `.csv` de traducción (ES base, EN segundo). (Sin empezar. La pantalla de opciones de PUR-063 ya existe y es donde irán; las cinco opciones de §5 siguen pendientes y 05 §5 dice qué le falta a cada una.)
 
 ---
 

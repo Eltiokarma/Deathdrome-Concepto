@@ -4,7 +4,8 @@ extends Node
 ## (+`respawn.mercy_kill_extra_s` si su piloto fue rematado), en un punto de aparición libre,
 ## con escudo de `respawn.spawn_shield_s`, integridad y barrera llenas. Sin reaparición
 ## durante la Purga (`purge.respawn_allowed`). Al empezar cada ronda, los caídos vuelven.
-## Los slots de secundarias se vaciarán aquí cuando exista el inventario (PUR-040).
+## Las secundarias se pierden al morir salvo con `respawn.keep_secondaries`: entonces quien
+## reaparece a mitad de ronda conserva las que llevaba (entre rondas todos empiezan vacíos).
 ## Vidas contadas: quien gastó sus `round.lives_per_round` no reaparece en esta ronda.
 
 @export var manager_path: NodePath
@@ -58,7 +59,12 @@ func respawn(runner: Runner, shield: bool) -> bool:
 		if _occupied(runner, marker):
 			continue
 		_cursor = (_cursor + attempt + 1) % spawns.size()
+		var kept: Array[StringName] = []
+		if shield and Balance.get_b("respawn.keep_secondaries"):
+			kept = runner.inventory.slots.duplicate()
 		runner.reset_at(marker.global_position + Vector3.UP * 0.1, marker.global_rotation.y)
+		for weapon: StringName in kept:
+			runner.inventory.add(weapon)
 		if shield:
 			runner.health.spawn_shield_s = Balance.get_f("respawn.spawn_shield_s")
 		EventBus.runner_respawned.emit(runner)
