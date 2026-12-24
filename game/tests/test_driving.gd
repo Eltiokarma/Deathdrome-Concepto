@@ -215,3 +215,37 @@ func test_camera_modes_and_close_offset() -> void:
 	rig.mode = 0
 	rig._apply_mode()
 	assert_true(runner.model.visible)
+
+
+func test_air_control_is_a_fifth_of_the_ground_control() -> void:
+	var frame := InputFrame.new()
+	frame.steering = 1.0
+	var before: float = runner.rotation.y
+	await _drive(frame, 6)
+	var ground: float = wrapf(runner.rotation.y - before, -PI, PI)
+	runner.reset_at(Vector3(-20, 12.0, 20))
+	await _drive(InputFrame.new(), 2)
+	assert_false(runner.is_on_floor())
+	before = runner.rotation.y
+	await _drive(frame, 6)
+	var air: float = wrapf(runner.rotation.y - before, -PI, PI)
+	assert_almost_eq(air / ground, 0.2, 0.01)
+
+
+func test_wall_hit_costs_sixty_percent_once_per_contact() -> void:
+	runner.reset_at(Vector3(-20, 0.05, -24))
+	# De refilón: la pared se come la parte frontal y el golpe, el 60 % de lo que queda.
+	runner.motor._wall_contact = false
+	_add_block(Vector3(20, 6, 1), Vector3(-20, 3, -27))
+	await wait_physics_frames(2)
+	var along: float = 0.0
+	for tick: int in 60:
+		runner.velocity = Vector3(10.0, runner.velocity.y, -10.0)
+		runner.last_input = InputFrame.new()
+		runner.motor.step(runner, runner.last_input, 1.0 / 60.0)
+		await wait_physics_frames(1)
+		if runner.motor._wall_contact:
+			along = absf(runner.velocity.x)
+			break
+	assert_true(runner.motor._wall_contact, "Llegó a la pared")
+	assert_almost_eq(along, 10.0 * 0.4, 0.8)
