@@ -19,6 +19,7 @@ var restart_button: Button
 var options_button: Button
 var menu_button: Button
 var options: OptionsScreen
+var hint: Label
 var _shown: bool = false
 
 
@@ -57,7 +58,7 @@ func _ready() -> void:
 	column.add_child(menu_button)
 	resume_button.focus_neighbor_top = resume_button.get_path_to(menu_button)
 	menu_button.focus_neighbor_bottom = menu_button.get_path_to(resume_button)
-	var hint: Label = MenuStyle.label("Esc / Start: continuar", MenuStyle.HINT_SIZE,
+	hint = MenuStyle.label("", MenuStyle.HINT_SIZE,
 			MenuStyle.DIM)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(hint)
@@ -78,6 +79,8 @@ func _process(_delta: float) -> void:
 	_shown = paused
 	panel.visible = paused
 	if paused:
+		hint.text = "%s / %s: continuar" % [ControlBindings.label(&"pause"),
+				ControlBindings.label(&"pause", ControlBindings.Device.PAD)]
 		restart_button.visible = flow != null and flow.can_restart()
 		resume_button.grab_focus()
 	else:

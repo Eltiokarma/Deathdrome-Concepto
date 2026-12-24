@@ -23,6 +23,8 @@ var column: VBoxContainer
 var access_button: Button
 ## Página de accesibilidad; solo la tiene la principal.
 var access: OptionsScreen
+var controls_button: Button
+var controls: ControlsScreen
 var _over_game: bool
 var _page: Page
 var _content: Array[CanvasItem] = []
@@ -64,6 +66,10 @@ func _ready() -> void:
 		access.name = "Access"
 		add_child(access)
 		access.closed.connect(_close_page.bind(access_button))
+		controls = ControlsScreen.new()
+		controls.name = "Controls"
+		add_child(controls)
+		controls.closed.connect(_close_page.bind(controls_button))
 
 
 func _build_access_rows() -> void:
@@ -115,6 +121,7 @@ func _build_footer() -> void:
 	column.add_child(buttons)
 	if _page == Page.MAIN:
 		access_button = _page_button(buttons, "Accesibilidad", open_access)
+		controls_button = _page_button(buttons, "Controles", open_controls)
 	rows[0].focus_neighbor_top = rows[0].get_path_to(back_button)
 	rows[-1].focus_neighbor_bottom = rows[-1].get_path_to(back_button)
 	back_button.focus_neighbor_bottom = back_button.get_path_to(rows[0])
@@ -143,6 +150,7 @@ func is_shown() -> bool:
 func open() -> void:
 	if access != null:
 		access.hide()
+		controls.hide()
 	_show_content(true)
 	for row: OptionRow in rows:
 		row.refresh()
@@ -153,6 +161,11 @@ func open() -> void:
 func open_access() -> void:
 	_show_content(false)
 	access.open()
+
+
+func open_controls() -> void:
+	_show_content(false)
+	controls.open()
 
 
 func close() -> void:

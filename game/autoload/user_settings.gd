@@ -21,6 +21,7 @@ const HUD_SCALE: StringName = &"hud_scale"
 const BLINK: StringName = &"blink"
 const RUNNER_LETTERS: StringName = &"runner_letters"
 const SUBTITLES: StringName = &"subtitles"
+const CONTROLS: StringName = &"controls"
 const HUD_SCALE_MIN: int = 75
 const HUD_SCALE_MAX: int = 150
 const VOLUME_MAX: int = 100
@@ -63,6 +64,7 @@ static func defaults() -> Dictionary:
 		BLINK: true,
 		RUNNER_LETTERS: false,
 		SUBTITLES: false,
+		CONTROLS: {},
 	}
 
 
@@ -172,6 +174,8 @@ func _apply_key(key: StringName) -> void:
 				AudioServer.set_bus_mute(index, percent <= 0)
 	elif key == FULLSCREEN:
 		window_mode_applier.call(flag(FULLSCREEN))
+	elif key == CONTROLS:
+		ControlBindings.apply(_values[CONTROLS])
 	# Los demás no tocan el motor: cada quien lee el suyo y escucha `changed`.
 
 
@@ -183,6 +187,8 @@ func _sanitize(key: StringName, value: Variant) -> Variant:
 		if key == HUD_SCALE:
 			return clampi(roundi(float(value)), HUD_SCALE_MIN, HUD_SCALE_MAX)
 		return clampi(roundi(float(value)), 0, VOLUME_MAX)
+	if key == CONTROLS:
+		return ControlBindings.sanitize(value)
 	return value if value is bool else null
 
 

@@ -91,10 +91,11 @@ func refresh() -> void:
 	hint.add_theme_font_size_override("font_size", roundi(FONT_PX * UserSettings.hud_scale()))
 	if not waiting:
 		return
+	var key: String = ControlBindings.label(&"jump")
 	if wanted:
-		hint.text = "RONDA ACELERADA ×%d · Espacio: velocidad normal" % roundi(factor)
+		hint.text = "RONDA ACELERADA ×%d · %s: velocidad normal" % [roundi(factor), key]
 	else:
-		hint.text = "LA RONDA SIGUE PARA LOS BOTS · Espacio: acelerar ×%d" % roundi(factor)
+		hint.text = "LA RONDA SIGUE PARA LOS BOTS · %s: acelerar ×%d" % [key, roundi(factor)]
 	if is_instance_valid(watched) and watched.stats != null:
 		hint.text = "MIRAS A %s · %s" % [watched.stats.display_name.to_upper(), hint.text]
 
