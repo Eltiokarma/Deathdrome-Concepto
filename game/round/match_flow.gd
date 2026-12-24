@@ -114,7 +114,17 @@ func domain_summary() -> Dictionary:
 			player_total = rows[index].total
 			place = index + 1
 	return {"domain_id": manager.domain_id, "rounds_cleared": _cleared.size(),
-			"player_total": player_total, "player_place": place, "rows": rows}
+			"player_total": player_total, "player_place": place, "rows": rows,
+			"password": _next_domain_password()}
+
+
+## Clave del Dominio siguiente (05 §4); "" tras el último. Los créditos son los de salida
+## mientras fallar una ronda no los gaste (PUR-065).
+func _next_domain_password() -> String:
+	if manager.domain_id >= RoundManager.DOMAINS:
+		return ""
+	return DomainPassword.encode(manager.domain_id + 1,
+			Balance.get_i("campaign.start_credits"))
 
 
 func _identity(runner: Runner) -> Dictionary:
