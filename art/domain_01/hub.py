@@ -77,7 +77,7 @@ def build():
 
     # Podio: tres hiladas de sillería y una corona clara.
     band(zone, podium, 0, height, 18, 1.4, False, scale=1.5)
-    ring(zone, 0.01, podium, height, 17, 1.35, scale=2.5)
+    ring(zone, 0.01, podium, height, 17, 0.75, scale=2.5)
     for ax, ay in AXES:
         zone.ramp((ax * foot, ay * foot), (-ax, -ay), half * 2, foot - podium + 0.1, height,
                   side=18, tile=4, scale=4.0)
