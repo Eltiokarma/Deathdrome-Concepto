@@ -27,11 +27,11 @@
 - Los patios de la sala 4 llevan letras (A–D), para no confundirlos con los números de sala.
 - Los reflectores no se mueven: su luz está horneada.
 
-**Verificado:** `scripts/check_project.py` → 66 scripts, 562 pruebas, 14 391 aserciones, paquete aislado arranca. Un clon limpio importa sin errores. Miré capturas de las seis zonas y una vuelta completa a la sala 1 en movimiento.
+**Verificado:** `scripts/check_project.py` → 66 scripts, 562 pruebas, 14 391 aserciones, paquete aislado arranca. Armar el nivel tarda lo mismo que antes del arte (0,07 s; las mallas y luces se leen una vez). Un clon limpio importa sin errores. Miré capturas de las seis zonas y una vuelta completa a cada sala en movimiento, con el piloto automático.
 
 **Pendiente o sin verificar:**
 - **Fps en una GPU integrada.** Aquí se dibuja por software. Las seis imágenes de luz van sin comprimir y ocupan entre 65 y 85 MB de memoria de video.
-- Nadie ha jugado con el arte puesto. Las salas 2, 3 y 4 se miraron en capturas fijas, no en movimiento.
+- Nadie ha jugado con el arte puesto.
 - Desde los patios del fondo de la sala 4 no se comprobó si se reconoce la salida.
 - Pickups, torres y portales siguen siendo formas simples.
 - `--overview-preview --purge-preview` muestra un rato la cámara bajo el suelo del hub. Con `--greybox` pasa igual: es de antes y solo afecta a esa vista de demostración.
