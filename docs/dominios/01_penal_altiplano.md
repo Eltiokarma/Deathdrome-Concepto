@@ -51,6 +51,37 @@ Interior de la sala 1, en coordenadas locales (u = X del mundo, d = metros desde
 - disparo saltando sobre el podio;
 - torres reales, bots y rendimiento con ocho Runners en salas de 216 m.
 
+## Patios (2026-12-25, pedido de Karma)
+
+![Plano con salas, patios y enlaces](img/01_penal_altiplano_enlaces.svg)
+
+Cuatro patios de 128 × 128 m, uno por esquina, cierran la cruz en un anillo. Suman un tercio más de piso y llevan el Dominio de cinco lugares a nueve.
+
+**Por qué sumar lugares y no estirar salas.** Cruzar una sala ya toma unos 9 s. Con ocho motos, más metros en la misma sala la dejan más vacía. Lo que faltaba era por dónde ir: pasar de una sala a la vecina obligaba a volver por el hub (unos 550 m, 22 s) o a usar el portal del fondo. Por el patio son unos 160 m, 6 o 7 s. Los portales unen los fondos; los patios, los frentes.
+
+| Patio | Une | Aquí… | Qué se hace | Hito |
+|---|---|---|---|---|
+| 5 · Cancha | 1–2 | juegan cuando los dejan | Saltar de campo a campo sobre el muro de media cancha; tribuna a +3 | Torre de luz y marcador |
+| 6 · Tanque | 2–3 | se reparte el agua | Pasar por debajo del tanque y del acueducto; ir por encima a +3 | Tanque de agua |
+| 7 · Horno | 3–4 | se quema lo que sobra | Derrapar alrededor de la chimenea | Chimenea de 37 m, con humo |
+| 8 · Andenes | 4–1 | siembran para comer | Subir terrazas de +3 y +6 | Chullpa |
+
+- **Apertura:** un patio está abierto si lo están sus dos salas. Ronda 1, el 5; ronda 2, también el 6; ronda 3, los cuatro. No hay número nuevo en el balance.
+- **Puertas:** de 16 × 8 m, con el número de la sala de destino encima. En la sala 1 se pasa también por la pasarela. Un deflector y dos alas de 12 m evitan que una recta cruce dos salas.
+- **Cada patio lleva** 2 torres, 4 puntos de arma y 1 orbe de salud.
+- **Purga:** el frente del patio es una escuadra que llega a cada puerta a la vez que el de esa sala.
+- **Techo:** se dibuja el cielo, pero la colisión sigue a 12 m, como en la sala 4.
+- **Salas:** cambiaron los muros laterales (puerta), las pasarelas laterales de la sala 1 (pasan por encima del vano), unas pantallas junto a las puertas en las salas 1, 3 y 4 y un pilar de la 4.
+- **Datos:** `game/levels/domain_01/domain_patios.gd`.
+
+**Huida de la Purga** (`test_domain_escape.gd`): un piloto parado, de espaldas a la salida, arranca a 10 s de la sirena, cuando ya perdió 20 s de aviso. Conduce con la física del juego.
+
+| Desde | Llega al hub en | Ventaja mínima sobre el frente |
+|---|---:|---:|
+| Fondo de la sala 4, izquierda / derecha | 14,3 / 14,5 s | 20 / 14 m |
+| Fondo de las salas 1, 2 y 3 | 8–12 s | más de 100 m |
+| Rincón de cada patio | 9–10 s | más de 140 m |
+
 ## Arte (2026-12-25)
 
 Va encima de la planta sin cambiar medidas, colisiones, rampas, reservas ni navegación. Lo que cuenta cada zona y cómo se hace está en [09 §3.1](../09_ARTE_Y_AUDIO.md#31-cómo-se-hace-el-arte-de-un-dominio). `--greybox` enseña las cajas.
@@ -59,14 +90,15 @@ Va encima de la planta sin cambiar medidas, colisiones, rampas, reservas ni nave
 |---|---:|---|
 | Hub | 3 056 | Óculo escalonado sobre el portal; avenidas de losas con chakana y filo verde; portadas de huaca |
 | Corredor (×4) | 248 | Pórticos cada 12 m y greca |
-| Sala 1 | 2 992 | Columnas numeradas del 01 al 48, celdas en dos pisos y panel de conteo sobre la tarima |
-| Sala 2 | 3 212 | Telar gigante dentro del anillo: bobinas de pie, urdimbre en el techo, caldera al fondo, techo de sierra |
-| Sala 3 | 3 908 | Nave con siete pórticos escalonados, rendija de cielo y celdas con mantas |
-| Sala 4 | 8 098 | Cielo abierto con nevados, torre panóptica con ventanas cálidas y reflectores, patios A–D |
+| Sala 1 | 3 144 | Columnas numeradas del 01 al 48, celdas en dos pisos y panel de conteo sobre la tarima |
+| Sala 2 | 3 302 | Telar gigante dentro del anillo: bobinas de pie, urdimbre en el techo, caldera al fondo, techo de sierra |
+| Sala 3 | 4 048 | Nave con siete pórticos escalonados, rendija de cielo y celdas con mantas |
+| Sala 4 | 8 398 | Cielo abierto con nevados, torre panóptica con ventanas cálidas y reflectores, patios A–D |
+| Patios 5, 6, 7 y 8 | 2 320 · 2 624 · 2 434 · 2 260 | Ver [Patios](#patios-2026-12-25-pedido-de-karma) |
 
 El techo sigue chocando a 12 m en todas las salas. La sierra, la bóveda, el cielo y la corona de la torre pasan de ahí, pero son solo dibujo. El supersalto más alto llega a 8 m, así que en juego normal nadie los toca.
 
-Antes y después desde las mismas cámaras (`art/domain_01/cameras.json`): [hub](img/01_arte_hub.jpg) · [sala 1](img/01_arte_sala1.jpg) · [sala 2](img/01_arte_sala2.jpg) · [sala 3](img/01_arte_sala3.jpg) · [sala 4](img/01_arte_sala4.jpg).
+Antes y después desde las mismas cámaras (`art/domain_01/cameras.json`): [hub](img/01_arte_hub.jpg) · [sala 1](img/01_arte_sala1.jpg) · [sala 2](img/01_arte_sala2.jpg) · [sala 3](img/01_arte_sala3.jpg) · [sala 4](img/01_arte_sala4.jpg) · [puertas a los patios](img/01_puertas_patios.jpg) · [cajas, torre y portales](img/01_props.jpg) · [todo el Dominio](img/01_ampliacion.jpg). Los patios son nuevos: [así se ven](img/01_arte_patios.jpg).
 
 ## Salas 2–4 (escala oficial, 2026-11-06)
 

@@ -62,6 +62,10 @@ El nivel de cajas (`PenalAltiplanoGreybox`) sigue mandando en medidas, colisione
 | Sala 2 · Taller | Aquí trabajan: telares que nunca se apagan |
 | Sala 3 · Galería | Aquí duermen: una calle de celdas como una nave |
 | Sala 4 · Patio de vigilancia | Aquí los miran: cuatro patios a cielo abierto bajo una torre |
+| Patio 5 · Cancha | Aquí juegan cuando los dejan: una torre de luz y un marcador en cero |
+| Patio 6 · Tanque | Aquí se reparte el agua: todo pasa por debajo |
+| Patio 7 · Horno | Aquí se quema lo que sobra: una chimenea que no para |
+| Patio 8 · Andenes | Aquí siembran para comer: terrazas hasta una chullpa |
 
 ## 4. Paletas por Dominio
 
