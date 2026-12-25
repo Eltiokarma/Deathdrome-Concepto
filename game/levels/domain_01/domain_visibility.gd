@@ -85,11 +85,12 @@ func _sees(eye: Vector3, area: int, low: bool, prop: Dictionary) -> bool:
 	if area < 0:
 		return true
 	if low:
-		# Pasado el deflector de una sala, tampoco se ven el hub ni el resto del arte.
+		# Pasado el deflector de una sala, tampoco se ven el hub ni el resto del arte. Una
+		# bóveda que pasa del muro solo tiene cara por dentro: desde otra sala se vería rota.
 		var deep: bool = area > 0 and (
 				eye.dot(_greybox.GATES[area]) > _greybox.corridor_end + SHIELD_END_M)
 		if prop.room < 0:
-			return not deep or prop.near[area] or prop.tall
+			return not deep or prop.near[area]
 		return not deep if prop.room == 0 else prop.room == area
 	if prop.room < 0 or prop.room == area:
 		return true
@@ -164,7 +165,7 @@ func _add(node: Node3D, room: int) -> void:
 					or box.grow(1.0).has_point(axis * (_greybox.corridor_end + 5.0)))
 	_props.append({
 		"node": node, "room": room, "visuals": visuals, "layers": layers, "points": points,
-		"near": near, "tall": top > _greybox.room_ceiling + LOW_MARGIN_M, "shown": true,
+		"near": near, "shown": true,
 	})
 
 
