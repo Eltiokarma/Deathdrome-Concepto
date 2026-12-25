@@ -19,7 +19,7 @@ VAULT = [(14.0, 18.0, 15.0, 11.0), (10.0, 14.0, 17.0, 13.0), (6.5, 10.0, 19.0, 1
          (3.0, 6.5, 21.0, 17.4)]
 SLIT, SLIT_TOP = 3.0, 23.0
 TRIBUNE = 9.05  # canto bajo de las dos plantas de celdas que cuelgan sobre la nave
-SOFFIT = 9.2  # techo bajo de los canales
+SOFFIT = 10.6  # techo bajo de los canales
 
 
 class Wall:
@@ -350,7 +350,7 @@ def arch(zone, y0, y1):
 
 
 def aisles(zone):
-    """Techo de los lados: plano a 12 m con vigas; sobre los canales baja a 9,2 m."""
+    """Techo de los lados: plano a 12 m con vigas; sobre los canales baja a 10,6 m."""
     for sign in (-1, 1):
         x = lambda u: sign * u
         zone.quad([(x(22), 0, TOP), (x(100), 0, TOP), (x(100), SIZE, TOP), (x(22), SIZE, TOP)],
@@ -372,13 +372,13 @@ def lights(zone):
     for sign in (-1, 1):
         for y in (27, 77, 102, 127, 177):  # naves laterales, entre vigas
             a, b = sorted((sign * 58, sign * 64))
-            zone.lamp(a, b, y - 0.6, y + 0.6, TOP - 0.04, 12, 150, SKY, tint=0.7)
+            zone.lamp(a, b, y - 0.6, y + 0.6, TOP - 0.04, 12, 380, SKY, tint=0.7)
         for y in (52, 102, 152, 202):  # tras los pilares
             a, b = sorted((sign * 29, sign * 33))
-            zone.lamp(a, b, y - 0.5, y + 0.5, TOP - 0.04, 12, 330, SKY, tint=0.6)
+            zone.lamp(a, b, y - 0.5, y + 0.5, TOP - 0.04, 12, 480, SKY, tint=0.6)
         for y in (96, 122):  # miradores
             a, b = sorted((sign * 90, sign * 93))
-            zone.lamp(a, b, y - 0.5, y + 0.5, TOP - 0.04, 12, 70, SKY, tint=0.6)
+            zone.lamp(a, b, y - 0.5, y + 0.5, TOP - 0.04, 12, 170, SKY, tint=0.6)
         for y in range(18, 216, 36):  # canales: pocas y frías
             a, b = sorted((sign * 103.2, sign * 104.8))
             zone.lamp(a, b, y - 0.6, y + 0.6, SOFFIT - 0.04, 12, 200, (0.7, 0.86, 1.0),
@@ -386,4 +386,4 @@ def lights(zone):
     zone.part = "base"
 
 
-BAKE = {"size": 2048, "ambient": (0.21, 0.25, 0.31), "target": 0.34}
+BAKE = {"size": 2048, "ambient": (0.25, 0.29, 0.35), "target": 0.34}
