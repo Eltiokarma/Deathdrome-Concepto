@@ -28,8 +28,9 @@ Referencias de *sensación* (no de copia): arcades 3D de mediados de los 90, la 
 |---|---|---|---|
 | Runner | 600–1 200 | 256×256 | Contorno de color por shader o *inverted hull* |
 | Piloto | ≤ 200 | 64×64 | — |
-| Pickup | ≤ 150 | 64×64 | Gira y flota; emisivo |
-| Torre de fusión | ≤ 100 | 64×64 | Emisivo cuando está cargada |
+| Pickup | ≤ 250 | Color por vértice | Gira y flota; una silueta por arma y defensa, una superficie ([art/props](../art/props/README.md)) |
+| Torre de fusión | ≤ 500 | Color por vértice | Cargada: núcleo encendido y remate arriba. Descargada: apagada y con el remate caído |
+| Portal de ascenso o de enlace | ≤ 1 200 | Color por vértice | Dos llamadas como mucho: aro, y reja o luz |
 | Módulo de kit (4×4 m) | ≤ 300 | atlas 512×512 por Dominio | — |
 | Sala completa | ≤ 25 k | — | — |
 | Efectos | Sprites billboard animados de 64×64 o 128×128, 8–16 frames | — | Fuego, explosión, chispas, humo |
