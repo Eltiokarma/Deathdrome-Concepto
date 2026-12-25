@@ -103,6 +103,19 @@ func _update_fronts() -> void:
 		_update_patio_front(patio, along)
 
 
+## Brazos a la vista de los frentes de los patios, como pares [desde, hasta]: para el radar.
+func patio_lines() -> Array:
+	var result: Array = []
+	for pair: Array in _patio_fronts.values():
+		for front: MeshInstance3D in pair:
+			if front.visible:
+				var along := Vector3(front.scale.x, 0, 0)
+				if front.scale.z > front.scale.x:
+					along = Vector3(0, 0, front.scale.z)
+				result.append([front.position - along * 0.5, front.position + along * 0.5])
+	return result
+
+
 func _update_patio_front(patio: int, along: float) -> void:
 	var near: float = DomainPatios.near(layout)
 	var reach: float = along - near
