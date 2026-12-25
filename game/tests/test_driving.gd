@@ -42,6 +42,22 @@ func test_jump_apex_and_cooldown() -> void:
 	assert_almost_eq(runner.position.y, origin, 0.02)
 
 
+func test_falls_faster_than_it_rises() -> void:
+	var frame := InputFrame.new()
+	frame.jump = true
+	await _drive(frame, 1)
+	frame.jump = false
+	var up: int = 1
+	while runner.velocity.y > 0.0 and up < 90:
+		await _drive(frame, 1)
+		up += 1
+	var down: int = 0
+	while not runner.is_on_floor() and down < 90:
+		await _drive(frame, 1)
+		down += 1
+	assert_between(float(down) / up, 0.7, 0.95, "Sube en %d pasos y cae en %d" % [up, down])
+
+
 func test_airborne_jump_does_not_double_jump() -> void:
 	var frame := InputFrame.new()
 	frame.jump = true

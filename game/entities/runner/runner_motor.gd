@@ -80,11 +80,18 @@ func step(body: Runner, frame: InputFrame, delta: float) -> void:
 			var glide_gravity: float = gravity * Balance.get_f("movement.glide.gravity_mult")
 			body.velocity.y = maxf(body.velocity.y - glide_gravity * delta, fall_limit)
 	else:
+		# Se cae más rápido de lo que se sube: el salto llega igual de alto y no flota. En una
+		# sección antigravedad, no: ahí flotar es lo que se compra.
+		if not grounded and body.velocity.y < 0.0 and antigrav >= 1.0:
+			gravity *= Balance.get_f("movement.fall_gravity_mult")
 		body.velocity.y -= gravity * delta
 	impact_velocity = body.velocity
 	body.move_and_slide()
 	var touching_wall: bool = body.is_on_wall()
+	if not grounded and body.is_on_floor():
+		bumped.emit(-impact_velocity.y)
 	if touching_wall and not _wall_contact:
+		bumped.emit(absf(impact_velocity.dot(body.get_wall_normal())))
 		var retained: float = 1.0 - Balance.get_f("movement.wall_hit_speed_loss")
 		body.velocity.x *= retained
 		body.velocity.z *= retained

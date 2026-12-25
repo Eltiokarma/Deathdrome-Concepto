@@ -35,6 +35,7 @@ No se cambian las estadísticas originales ni el salto de 2,5 m, recarga 1,2 s y
 | Ruta en Balance | Valor inicial |
 |---|---:|
 | movement.gravity_mps2 | 20 |
+| movement.fall_gravity_mult | 1,4 (solo al caer, sin planeo ni antigravedad) |
 | movement.brake_mult | 2,5 |
 | movement.coast_mult | 0,35 |
 | movement.grip_damping | 10 |
