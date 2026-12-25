@@ -6,6 +6,8 @@ extends Node3D
 @export var height: float = 12.0
 @export var manager_path: NodePath
 @export_enum("balance", "always", "round_start", "off") var policy: String = "balance"
+## Fuerza del disco de color sobre el suelo: en un nivel con arte basta un velo.
+@export_range(0.0, 1.0) var floor_alpha: float = 0.25
 var manager: RoundManager
 var _material := StandardMaterial3D.new()
 
@@ -55,7 +57,8 @@ func protects_point(world_point: Vector3) -> bool:
 
 func _process(_delta: float) -> void:
 	var enabled: bool = active()
-	_material.albedo_color = Color(0.1, 0.8, 0.65, 0.25) if enabled else Color(0.4, 0.4, 0.4, 0.12)
+	_material.albedo_color = (Color(0.1, 0.8, 0.65, floor_alpha) if enabled
+			else Color(0.4, 0.4, 0.4, floor_alpha * 0.5))
 	$Label.text = "ZONA FRANCA" if enabled else "ZONA FRANCA / INACTIVA"
 
 

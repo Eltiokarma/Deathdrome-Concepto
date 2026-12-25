@@ -299,6 +299,8 @@ func _ready() -> void:
 		_build_room_1()
 	_build_spawns()
 	_build_reserves()
+	if is_large():
+		DomainArt.dress(self)
 
 
 ## Posición y orientación (yaw) de los ocho spawns, mirando hacia afuera.

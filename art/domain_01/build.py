@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+"""Hace el arte del Dominio 1. Requiere `pip install bpy numpy pillow` (Blender 5.x).
+
+    python3 art/domain_01/build.py [zonas…] [--draft]
+
+Zonas: hub corridor room1 room2 room3 room4 (todas si no se dice). `--draft` hornea en
+segundos para mirar la composición; lo que se sube va sin él.
+"""
+import importlib
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import atlas  # noqa: E402
+
+ZONES = ["hub", "corridor", "room1", "room2", "room3", "room4"]
+
+
+def main():
+    draft = "--draft" in sys.argv
+    names = [arg for arg in sys.argv[1:] if not arg.startswith("-")] or ZONES
+    made = atlas.tiles()
+    atlas.write(made)
+    bounce = atlas.bounce_colors(made)
+    for name in names:
+        module = importlib.import_module(name)
+        settings = dict(getattr(module, "BAKE", {}))
+        if draft:
+            settings["size"] = settings.get("size", 1024) // 2
+            settings["samples"] = 8
+        module.build().build(bounce, **settings)
+
+
+if __name__ == "__main__":
+    main()
