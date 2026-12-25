@@ -51,6 +51,15 @@ func test_one_shots_start_and_end_at_zero_and_loops_join_without_click() -> void
 				"El empalme de %s no salta más que el propio sonido" % id)
 
 
+## Sin esta copia, el reproductor de Godot interpola contra la nada y hace un clic por vuelta.
+func test_loops_carry_their_start_behind_the_end() -> void:
+	for sound: AudioStreamWAV in [SfxSynth.stream(SfxSynth.LASER), SfxSynth.stream(SfxSynth.ENGINE)]:
+		var data: PackedByteArray = sound.data
+		assert_eq(data.size() / 2, sound.loop_end + SfxSynth.LOOP_GUARD)
+		for index: int in range(SfxSynth.LOOP_GUARD):
+			assert_eq(data.decode_s16((sound.loop_end + index) * 2), data.decode_s16(index * 2))
+
+
 func test_sounds_are_distinct_and_cached() -> void:
 	assert_same(SfxSynth.stream(&"explosion"), SfxSynth.stream(&"explosion"), "Caché")
 	assert_null(SfxSynth.stream(&"unknown_sound"))

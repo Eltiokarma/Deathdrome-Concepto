@@ -9,6 +9,9 @@ enum Wave { SINE, SQUARE, SAW, TRIANGLE }
 const MIX_RATE := 22050
 ## Pico de cada sonido tras normalizar (≈ -1,6 dBFS): la mezcla la decide AudioDirector.
 const PEAK := 0.83
+## Al dar la vuelta, Godot interpola con las muestras que siguen al final del bucle. Sin nada
+## detrás, cada vuelta hacía un clic (medido): se repite ahí el principio.
+const LOOP_GUARD := 8
 const ATTACK_S := 0.004
 const RELEASE_S := 0.012
 
@@ -82,9 +85,12 @@ static func render(id: StringName) -> PackedFloat32Array:
 
 static func to_stream(samples: PackedFloat32Array, looped: bool = false) -> AudioStreamWAV:
 	var data := PackedByteArray()
-	data.resize(samples.size() * 2)
+	var guard: int = mini(LOOP_GUARD, samples.size()) if looped else 0
+	data.resize((samples.size() + guard) * 2)
 	for index: int in range(samples.size()):
 		data.encode_s16(index * 2, int(round(clampf(samples[index], -1.0, 1.0) * 32767.0)))
+	for index: int in range(guard):
+		data.encode_s16((samples.size() + index) * 2, data.decode_s16(index * 2))
 	var sound := AudioStreamWAV.new()
 	sound.format = AudioStreamWAV.FORMAT_16_BITS
 	sound.mix_rate = MIX_RATE
@@ -97,12 +103,16 @@ static func to_stream(samples: PackedFloat32Array, looped: bool = false) -> Audi
 	return sound
 
 
-## Muestras (-1..1) de un AudioStreamWAV mono de 16 bits: sirve para medir y para pruebas.
+## Muestras (-1..1) de un AudioStreamWAV mono de 16 bits, sin la guarda del bucle: sirve para
+## medir y para pruebas.
 static func samples_of(sound: AudioStreamWAV) -> PackedFloat32Array:
+	# `sound.data` copia el búfer entero en cada lectura: se pide una sola vez.
+	var data: PackedByteArray = sound.data
 	var samples := PackedFloat32Array()
-	samples.resize(sound.data.size() / 2)
+	var looped: bool = sound.loop_mode == AudioStreamWAV.LOOP_FORWARD
+	samples.resize(sound.loop_end if looped else data.size() / 2)
 	for index: int in range(samples.size()):
-		samples[index] = sound.data.decode_s16(index * 2) / 32768.0
+		samples[index] = data.decode_s16(index * 2) / 32768.0
 	return samples
 
 
