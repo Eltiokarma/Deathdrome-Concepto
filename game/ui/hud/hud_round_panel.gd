@@ -23,6 +23,8 @@ const LIVES_X := 180.0
 const SCORE_X := 292.0
 const ROUND_TEXT := "RONDA %d"
 const AREA_TEXT := " · ÁREA %d"
+## En un patio se dice qué salas une: su número suelto no está pintado en ningún lado.
+const PATIO_TEXT := " · PATIO %d–%d"
 const WARNING_TEXT := "PURGA INMINENTE"
 const PURGE_TEXT := "PURGA"
 const KILLS_LABEL := "BAJAS"
@@ -89,7 +91,13 @@ func caption_text() -> String:
 		return tr(WARNING_TEXT)
 	# Quien ya escapó no está en ningún área.
 	var placed: bool = _area >= 0 and not _escaped
-	return tr(ROUND_TEXT) % manager.round_index + (tr(AREA_TEXT) % _area if placed else "")
+	return tr(ROUND_TEXT) % manager.round_index + (_area_text() if placed else "")
+
+
+func _area_text() -> String:
+	if DomainPatios.is_patio(_area):
+		return tr(PATIO_TEXT) % DomainPatios.rooms_of(_area)
+	return tr(AREA_TEXT) % _area
 
 
 func kills_text() -> String:

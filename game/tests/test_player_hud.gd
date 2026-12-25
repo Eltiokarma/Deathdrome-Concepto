@@ -244,6 +244,9 @@ func test_area_follows_the_players_crossings_only() -> void:
 	assert_eq(panel.caption_text(), HudRoundPanel.ROUND_TEXT % 1)
 	EventBus.area_changed.emit(player, 2)
 	assert_eq(panel.caption_text(), "RONDA 1 · ÁREA 2")
+	panel._area = 8
+	assert_eq(panel.caption_text(), "RONDA 1 · PATIO 4–1")
+	panel._area = 2
 
 
 func test_score_groups_thousands() -> void:
