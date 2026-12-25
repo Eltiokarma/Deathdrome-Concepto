@@ -18,6 +18,7 @@ func _ready() -> void:
 	_yaw = runner.rotation.y
 	arm.add_excluded_object(runner.get_rid())
 	_apply_mode()
+	add_child(ImpactFeedback.new())
 
 
 func _physics_process(delta: float) -> void:

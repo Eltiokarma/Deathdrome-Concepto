@@ -1,5 +1,7 @@
 class_name RunnerMotor
 extends Node
+## Golpe contra el suelo o un muro, con la velocidad (m/s) que se perdió en él.
+signal bumped(speed: float)
 ## CharacterBody3D conserva la colisión; cuatro sondas suavizan la pose visual.
 
 var jump_cooldown: float = 0.0

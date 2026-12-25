@@ -21,6 +21,8 @@ const HUD_SCALE: StringName = &"hud_scale"
 const BLINK: StringName = &"blink"
 const RUNNER_LETTERS: StringName = &"runner_letters"
 const SUBTITLES: StringName = &"subtitles"
+const VIBRATION: StringName = &"vibration"
+const CAMERA_SHAKE: StringName = &"camera_shake"
 const CONTROLS: StringName = &"controls"
 ## Idiomas con textos: el español es la base (sus frases son las claves de la tabla
 ## `locale/purga.csv`) y nace elegido; el inglés, el segundo.
@@ -72,6 +74,8 @@ static func defaults() -> Dictionary:
 		BLINK: true,
 		RUNNER_LETTERS: false,
 		SUBTITLES: false,
+		VIBRATION: true,
+		CAMERA_SHAKE: true,
 		CONTROLS: {},
 		LANGUAGE: "es",
 	}

@@ -81,6 +81,10 @@ func _build_access_rows() -> void:
 			"La inicial de cada Runner, sobre él y en el radar, para no depender del color.")
 	_row(UserSettingsStore.BLINK, "Parpadeo de avisos", OptionRow.Kind.TOGGLE,
 			"Desactivado, los avisos urgentes se quedan fijos en pantalla.")
+	_row(UserSettingsStore.CAMERA_SHAKE, "Sacudida de cámara", OptionRow.Kind.TOGGLE,
+			"Un temblor corto al chocar, caer fuerte o recibir daño.")
+	_row(UserSettingsStore.VIBRATION, "Vibración del mando", OptionRow.Kind.TOGGLE,
+			"Fuerte en choques y caídas, fina en derrapes.")
 	_section("SONIDO")
 	_row(UserSettingsStore.SUBTITLES, "Subtítulos de avisos", OptionRow.Kind.TOGGLE,
 			"Escribe en pantalla los avisos sonoros: fijación, cuota, sirena y cuenta atrás.")
