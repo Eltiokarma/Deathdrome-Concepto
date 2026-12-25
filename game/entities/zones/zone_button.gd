@@ -15,6 +15,8 @@ const PLATE_HEIGHT_M := 0.06
 const BEACON_HEIGHT_M := 4.0
 const BEACON_RADIUS_M := 0.18
 const LABEL_Y_M := 4.6
+## Más lejos el rótulo mide menos de 4 px; la baliza se ve igual.
+const LABEL_RANGE_M := 90.0
 ## Alto de la pisada: quien pasa volando por encima no pulsa.
 const PRESS_HEIGHT_M := 1.2
 const READY_TEXT := "ANTIGRAV"
@@ -61,6 +63,7 @@ func _ready() -> void:
 	_label.pixel_size = 0.015
 	_label.outline_size = 12
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_label.visibility_range_end = LABEL_RANGE_M
 	add_child(_label)
 	EventBus.round_intro_started.connect(_on_round_intro)
 	_update_visual()

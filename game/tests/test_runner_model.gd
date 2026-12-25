@@ -73,7 +73,14 @@ func test_color_comes_from_stats_and_monochrome_drops_it() -> void:
 	var model: Node3D = autofree(RunnerModel.build(&"wikuna"))
 	var mesh: Mesh = (model.get_node(RunnerModel.MESH_NODE) as MeshInstance3D).mesh
 	var body := mesh.surface_get_material(0) as StandardMaterial3D
-	assert_eq(body.albedo_color, stats.color)
+	assert_eq(mesh.get_surface_count(), 1, "Un Runner es un solo dibujo, más el contorno")
+	var palette: Image = body.albedo_texture.get_image()
+	assert_eq(palette.get_pixel(RunnerMeshKit.Part.BODY, 0).to_html(), stats.color.to_html())
+	assert_eq(palette.get_pixel(RunnerMeshKit.Part.DARK, 0).to_html(),
+			RunnerModel.DARK_COLOR.to_html())
+	var glow: Image = body.emission_texture.get_image()
+	assert_eq(glow.get_pixel(RunnerMeshKit.Part.GLOW, 0).to_html(), stats.color.to_html())
+	assert_eq(glow.get_pixel(RunnerMeshKit.Part.BODY, 0), Color.BLACK, "El casco no brilla")
 	var outline := body.next_pass as ShaderMaterial
 	assert_not_null(outline, "El contorno es una segunda pasada del material")
 	assert_eq(outline.get_shader_parameter(&"outline_color"), stats.color)

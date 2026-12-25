@@ -5,6 +5,8 @@ extends StaticBody3D
 const BODY_RADIUS_M := 0.8
 const BODY_HEIGHT_M := 1.6
 const CONTACT_MARGIN_M := 0.05
+## Más lejos el rótulo mide menos de 2 px; el estado se lee en el color del cuerpo.
+const LABEL_RANGE_M := 40.0
 var charged: bool = true
 var recharge_left: float = 0.0
 var enabled: bool = true:
@@ -58,6 +60,7 @@ func _ready() -> void:
 	_label.position.y = BODY_HEIGHT_M + 0.6
 	_label.font_size = 32
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_label.visibility_range_end = LABEL_RANGE_M
 	add_child(_label)
 	_update_visual()
 

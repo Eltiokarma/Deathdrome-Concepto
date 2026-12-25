@@ -157,27 +157,33 @@ func triangle_count() -> int:
 	return total
 
 
-## Hornea las superficies no vacías. El color de vértice guarda la normal soldada por
-## posición, que usa el sombreador del contorno para inflar la malla sin abrir las aristas.
-func bake(materials: Array[Material]) -> ArrayMesh:
+## Hornea todo en una sola superficie: un Runner es un dibujo (más el del contorno) y no uno
+## por color. La coordenada U dice de qué pieza es cada vértice, para la paleta. El color de
+## vértice guarda la normal soldada por posición, que usa el sombreador del contorno para
+## inflar la malla sin abrir las aristas.
+func bake(material: Material) -> ArrayMesh:
 	var welded: Dictionary = _welded_normals()
-	var mesh := ArrayMesh.new()
+	var verts := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var colors := PackedColorArray()
+	var uvs := PackedVector2Array()
 	for part: int in PART_COUNT:
-		if _verts[part].is_empty():
-			continue
-		var colors := PackedColorArray()
+		verts.append_array(_verts[part])
+		normals.append_array(_normals[part])
 		for vertex: Vector3 in _verts[part]:
 			var smooth: Vector3 = (welded[_weld_key(vertex)] as Vector3).normalized()
-			colors.append(Color(smooth.x * 0.5 + 0.5, smooth.y * 0.5 + 0.5, smooth.z * 0.5 + 0.5))
-		var arrays: Array = []
-		arrays.resize(Mesh.ARRAY_MAX)
-		arrays[Mesh.ARRAY_VERTEX] = _verts[part]
-		arrays[Mesh.ARRAY_NORMAL] = _normals[part]
-		arrays[Mesh.ARRAY_COLOR] = colors
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		var surface: int = mesh.get_surface_count() - 1
-		mesh.surface_set_name(surface, Part.keys()[part])
-		mesh.surface_set_material(surface, materials[part])
+			smooth = smooth * 0.5 + Vector3.ONE * 0.5
+			colors.append(Color(smooth.x, smooth.y, smooth.z))
+			uvs.append(Vector2((part + 0.5) / PART_COUNT, 0.5))
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.surface_set_material(0, material)
 	return mesh
 
 

@@ -1,0 +1,33 @@
+# Arte del Dominio 1 en Blender
+
+El nivel (`PenalAltiplanoGreybox`) manda en medidas, colisiones, rampas, navegación y reservas. Aquí se hace lo que se ve encima: una malla por zona con su luz horneada, hecha por código con Blender (`bpy`), y un atlas de 512 × 512.
+
+```bash
+pip install bpy numpy pillow                      # Blender 5.x como módulo de Python
+godot --headless --path game res://tools/export_domain_layout.tscn   # si cambió la planta
+python3 art/domain_01/build.py room2 --draft      # segundos: para componer
+python3 art/domain_01/build.py room2              # lo que se sube
+godot --path game res://tools/domain_shots.tscn -- --out=/tmp/fotos --zone=2   # cámaras fijas
+```
+
+Jugar o capturar con `--greybox` enseña las cajas de antes.
+
+| Archivo | Qué hace |
+|---|---|
+| `layout.json` | Planta exportada del nivel. No se edita a mano |
+| `kit.py` | Piezas (`quad`, `box`, `ramp`, `lamp`, `frieze`, `stepped_gate`…), luces, horneado y salida |
+| `shell.py` | La planta de una sala vestida con losetas: todo lo que choca sale de aquí |
+| `tiles_common.py`, `tiles_room<N>.py` | Losetas de 64 × 64: 0–31 comunes, 32–39 sala 1, 40–47 sala 2, 48–55 sala 3, 56–63 sala 4 |
+| `hub.py`, `corridor.py`, `room<N>.py` | Una zona cada uno: `build()` y `BAKE` |
+
+## Reglas
+
+1. **Una frase por zona antes de modelar:** «aquí pasa X». Lo que no ayuda a la frase sale.
+2. **Orden: gris, luz, losetas, señales de uso,** mirando las capturas en cada paso.
+3. **Una zona manda en cada vista:** es la más clara, medida y no a ojo. Ambiente frío y un punto cálido donde va la mirada. Las potencias solo cuentan entre ellas; `target` pone la exposición.
+4. **Fondo oscuro, actores brillantes** ([docs/09 §2](../../docs/09_ARTE_Y_AUDIO.md)). El suelo tiene que dejar ver a un Runner a 100 m; sin ruido fuerte ni manchas del tamaño de una moto.
+5. **Colores con dueño:** rojo con blanco es torre; amarillo con negro, rampa; naranja con flechas, rampa de salto; rojo pulsante, la Purga; los colores vivos, Runners y armas. El escenario vive en azul acero, gris y verde apagado, con sodio cálido en poca cantidad.
+6. **El dibujo no miente sobre la colisión.** Lo que se pisa o frena va exacto. Un relieve sobresale 0,25 m como mucho hasta 9 m de altura. Por encima de 9 m es libre. Un bulto que no choca no puede estar donde se conduce.
+7. **Nada en el mismo plano:** dos caras encimadas parpadean. Un adorno plano va a 0,02 m o más de la cara de abajo.
+8. **Presupuesto:** sala ≤ 12 000 triángulos (el resto de los 25 000 de docs/09 es de lo que se mueve), dos mallas por zona (`base` y `ceiling`), un material.
+9. **Marcas de lugar:** desde cualquier punto de la sala se sabe hacia dónde está la salida al hub.

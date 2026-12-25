@@ -175,6 +175,8 @@ func _ready() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	_overview_requested = "--overview-preview" in args
 	$SafeZone.radius = greybox.hub_radius
+	if greybox.has_node("Art"):
+		$SafeZone.floor_alpha = 0.03
 	progress.register(runner)
 	_setup_match_hud()
 	_setup_match_flow()

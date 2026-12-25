@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://levels/domain_01/penal_altiplano_sandbox.gd" id="1"]
 [ext_resource type="Script" path="res://levels/domain_01/penal_altiplano_greybox.gd" id="2"]
@@ -16,13 +16,31 @@
 [ext_resource type="Script" path="res://round/round_resolution.gd" id="14"]
 [ext_resource type="Script" path="res://ui/menus/pause_menu.gd" id="15"]
 
+[ext_resource type="Shader" path="res://levels/domain_01/art/domain_sky.gdshader" id="16"]
+
+[sub_resource type="ShaderMaterial" id="SkyMaterial"]
+shader = ExtResource("16")
+
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("SkyMaterial")
+radiance_size = 0
+
 [sub_resource type="Environment" id="Env"]
-background_mode = 1
+background_mode = 2
 background_color = Color(0.055, 0.075, 0.1, 1)
+sky = SubResource("Sky")
 ambient_light_source = 2
 ambient_light_color = Color(0.65, 0.75, 0.9, 1)
 ambient_light_energy = 0.7
 tonemap_mode = 0
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.075, 0.13, 0.19, 1)
+fog_light_energy = 1.0
+fog_density = 0.55
+fog_sky_affect = 0.0
+fog_depth_begin = 60.0
+fog_depth_end = 330.0
 
 [node name="PenalAltiplanoSandbox" type="Node3D"]
 process_mode = 3
@@ -34,6 +52,7 @@ environment = SubResource("Env")
 [node name="Sun" type="DirectionalLight3D" parent="."]
 transform = Transform3D(0.866, -0.354, 0.354, 0, 0.707, 0.707, -0.5, -0.612, 0.612, 0, 30, 0)
 light_energy = 0.9
+light_cull_mask = 4294967293
 
 [node name="Greybox" type="Node3D" parent="."]
 script = ExtResource("2")
@@ -103,7 +122,7 @@ offset_left = 24.0
 offset_top = 18.0
 theme_override_colors/font_color = Color(1, 0.8, 0.35, 1)
 theme_override_font_sizes/font_size = 24
-text = "PENAL ALTIPLANO · GREYBOX DEL DOMINIO 1"
+text = "PENAL ALTIPLANO · DOMINIO 1"
 
 [node name="Help" type="Label" parent="UI"]
 offset_left = 26.0
