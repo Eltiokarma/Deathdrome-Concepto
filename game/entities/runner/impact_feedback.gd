@@ -71,7 +71,7 @@ func _on_bumped(speed: float) -> void:
 
 
 func _on_damaged(victim: Runner, info: DamageInfo, _remaining: float) -> void:
-	if victim == _view.runner:
+	if victim == _view.runner and info != null:
 		hit(info.amount / HEAVY_DAMAGE)
 
 

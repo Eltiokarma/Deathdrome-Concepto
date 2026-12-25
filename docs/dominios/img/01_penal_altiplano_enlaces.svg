@@ -370,8 +370,8 @@
 <circle cx="286.1" cy="779.7" r="2.6" fill="#ff6b3a" stroke="#101c28" stroke-width="1"/>
 <circle cx="302.0" cy="376.9" r="9.1" fill="#ff6b3a" fill-opacity="0.16" stroke="#ff6b3a" stroke-width="1.5" class="tower"/>
 <circle cx="302.0" cy="376.9" r="2.6" fill="#ff6b3a" stroke="#101c28" stroke-width="1"/>
-<circle cx="331.4" cy="315.8" r="9.1" fill="#ff6b3a" fill-opacity="0.16" stroke="#ff6b3a" stroke-width="1.5" class="tower"/>
-<circle cx="331.4" cy="315.8" r="2.6" fill="#ff6b3a" stroke="#101c28" stroke-width="1"/>
+<circle cx="335.9" cy="293.1" r="9.1" fill="#ff6b3a" fill-opacity="0.16" stroke="#ff6b3a" stroke-width="1.5" class="tower"/>
+<circle cx="335.9" cy="293.1" r="2.6" fill="#ff6b3a" stroke="#101c28" stroke-width="1"/>
 <path d="M384.6 245.3 l5.2 9.0 l-10.4 0.0 Z" fill="#ffc94d" stroke="#101c28" stroke-width="1.5" stroke-linejoin="round" class="pickup-attack"/>
 <path d="M615.4 200.0 l5.2 9.0 l-10.4 0.0 Z" fill="#ffc94d" stroke="#101c28" stroke-width="1.5" stroke-linejoin="round" class="pickup-attack"/>
 <path d="M500.0 255.4 l5.2 9.0 l-10.4 0.0 Z" fill="#ffc94d" stroke="#101c28" stroke-width="1.5" stroke-linejoin="round" class="pickup-attack"/>
