@@ -99,21 +99,21 @@ def kicker():
 
 def metal_deck():
     """Chapa estriada: lo que se pisa a +3 y +6."""
-    img = fill("#5b7084", 0.015, 8, 2)
+    img = fill("#4c5c6b", 0.015, 8, 2)
     a = ((X + Y) % 16 < 2) & ((X - Y) % 16 < 8)
     b = ((X - Y) % 16 < 2) & ((X + Y) % 16 >= 8)
-    shade(img, a | b, 1.4)
-    bevel(img, 0, 0, 64, 64, 1.4, 0.5)
+    shade(img, a | b, 1.18)
+    bevel(img, 0, 0, 64, 64, 1.25, 0.55)
     return img, dark()
 
 
 def metal_panel():
-    img = fill("#33506b", 0.015, 9, 2)
+    img = fill("#364a5c", 0.015, 9, 2)
     bevel(img, 0, 0, 64, 64, 1.5, 0.45)
     bevel(img, 4, 4, 60, 60, 0.7, 1.3)
     for cx in (8, 32, 56):
         for cy in (8, 56):
-            paint(img, (abs(X - cx) <= 1) & (abs(Y - cy) <= 1), "#7d9ab5")
+            paint(img, (abs(X - cx) <= 1) & (abs(Y - cy) <= 1), "#6f8496")
     return img, dark()
 
 

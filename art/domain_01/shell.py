@@ -103,3 +103,13 @@ def walls(zone, tile, tint):
     zone.quad([(-GATE_HALF, -1, GATE_TOP), (GATE_HALF, -1, GATE_TOP), (GATE_HALF, 0, GATE_TOP),
                (-GATE_HALF, 0, GATE_TOP)], tile, tint, (0, 0, -1))
     zone.floor(-GATE_HALF, GATE_HALF, -1, 0, 0, 3)
+
+
+def exit_sign(zone, energy=700):
+    """El deflector tapa la compuerta: un neón verde en su cara de sala dice «por aquí se
+    sale». Verde en neón es la salida al hub en las cuatro salas."""
+    for x in (-5, 5):
+        zone.quad([(x - 3, 10.04, 5.6), (x + 3, 10.04, 5.6), (x + 3, 10.04, 6.1),
+                   (x - 3, 10.04, 6.1)], 11, 1.0, (0, 1, 0),
+                  uv=[(0, 0.68), (5, 0.68), (5, 0.32), (0, 0.32)])
+    zone.area(0, 11.5, 5.9, 14, 0.6, energy, (0.45, 1.0, 0.62), direction=(0, 0.4, -1))
