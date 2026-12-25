@@ -60,7 +60,7 @@ static func build_with_color(id: StringName, color: Color, monochrome: bool = fa
 	root.set_meta(&"color", color)
 	var hull := MeshInstance3D.new()
 	hull.name = MESH_NODE
-	hull.mesh = kit.bake(_materials(color, monochrome))
+	hull.mesh = kit.bake(_material(color, monochrome))
 	root.add_child(hull)
 	for anchor: StringName in ANCHORS:
 		var marker := Marker3D.new()
@@ -105,24 +105,34 @@ static func _shape(kit: RunnerMeshKit, id: StringName) -> void:
 			_amaru(kit)
 
 
-static func _materials(color: Color, monochrome: bool) -> Array[Material]:
-	var tints: Array[Color] = [color, color.darkened(SHADE_AMOUNT), DARK_COLOR, color]
-	var outline: ShaderMaterial = null
-	if not monochrome:
-		tints[P.GLOW] = color.lightened(GLOW_LIGHTEN)
-		outline = _outline_material(color)
-	var materials: Array[Material] = []
-	for part: int in RunnerMeshKit.PART_COUNT:
-		var material := StandardMaterial3D.new()
-		material.albedo_color = color if monochrome else tints[part]
-		material.roughness = ROUGHNESS
-		if part == P.GLOW and not monochrome:
-			material.emission_enabled = true
-			material.emission = color
-			material.emission_energy_multiplier = GLOW_ENERGY
-		material.next_pass = outline
-		materials.append(material)
-	return materials
+## Un material para todo el casco: los colores de las piezas salen de una paleta de cuatro
+## téxeles (uno por `Part`). El monocromo es un color liso.
+static func _material(color: Color, monochrome: bool) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.roughness = ROUGHNESS
+	if monochrome:
+		material.albedo_color = color
+		return material
+	var glow: Array[Color] = [Color.BLACK, Color.BLACK, Color.BLACK, Color.BLACK]
+	glow[P.GLOW] = color
+	material.albedo_texture = _palette([
+		color, color.darkened(SHADE_AMOUNT), DARK_COLOR, color.lightened(GLOW_LIGHTEN)])
+	material.emission_enabled = true
+	material.emission = Color.BLACK
+	material.emission_texture = _palette(glow)
+	material.emission_energy_multiplier = GLOW_ENERGY
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	material.next_pass = _outline_material(color)
+	return material
+
+
+static func _palette(colors: Array[Color]) -> ImageTexture:
+	var image := Image.create_empty(colors.size(), 1, false, Image.FORMAT_RGB8)
+	for index: int in colors.size():
+		# `set_pixel` trunca; así cada canal queda en el valor de 8 bits más cercano.
+		var half := Color(0.5, 0.5, 0.5) / 255.0
+		image.set_pixel(index, 0, (colors[index] + half).clamp())
+	return ImageTexture.create_from_image(image)
 
 
 static func _outline_material(color: Color) -> ShaderMaterial:
