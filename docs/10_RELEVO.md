@@ -35,7 +35,6 @@
 - Nadie ha jugado con el arte puesto.
 - Desde los patios del fondo de la sala 4 no se comprobó si se reconoce la salida.
 - Pickups, torres y portales siguen siendo formas simples.
-- El cartel del portal dice siempre «PORTAL / CUMPLE TU CUOTA», incluso con la cuota cumplida, y de lejos se encima con «ÁREA 0» (`round_portal.tscn`).
 - `--overview-preview --purge-preview` muestra un rato la cámara bajo el suelo del hub. Con `--greybox` pasa igual: es de antes y solo afecta a esa vista de demostración.
 
 ## 2026-12-24 · Claude (segunda tanda): la espera sigue a un bot, partida guardada, accesibilidad, inglés y benchmark

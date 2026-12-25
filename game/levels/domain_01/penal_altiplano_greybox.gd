@@ -578,7 +578,6 @@ func _build_hub() -> void:
 	var oculus := _cylinder(ceiling, "Oculus", OCULUS_RADIUS, 0.7, "ceiling", false)
 	oculus.position.y = HUB_CEILING + 0.25
 	oculus.operation = CSGShape3D.OPERATION_SUBTRACTION
-	_label(hub, "ÁREA 0", Vector3(0, PODIUM_HEIGHT + 3.0, 0), 96)
 
 
 func _build_podium() -> void:

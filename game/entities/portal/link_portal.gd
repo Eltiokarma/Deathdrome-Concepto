@@ -18,9 +18,11 @@ extends Node3D
 const EXIT_SLOTS := 3
 const OFF_COLOR := Color(0.24, 0.26, 0.3)
 const TUBE_M := 0.35
-const RING_STEPS: int = 64
-const TUBE_STEPS: int = 12
-const LABEL_GAP_M := 1.6
+## Radio con el que está hecho el modelo (`art/props/portals.py`).
+const MODEL_RADIUS_M := 3.0
+const RING_GLOW := 0.9
+## Deja libre la clave de piedra, que llega a 6,76 m.
+const LABEL_GAP_M := 2.4
 const LIGHT_ENERGY := 4.0
 const LIGHT_RANGE_M := 18.0
 
@@ -35,7 +37,7 @@ var manager: RoundManager
 ## Segundos de enfriamiento por Runner (id de instancia); compartido por toda la red.
 var cooldowns: Dictionary = {}
 var _lit: bool = false
-var _material := StandardMaterial3D.new()
+var _material: ShaderMaterial = PropModels.own(OFF_COLOR, RING_GLOW)
 var _veil_material := StandardMaterial3D.new()
 var _veil: MeshInstance3D
 var _label: Label3D
@@ -164,21 +166,13 @@ func label_text() -> String:
 
 func _build_visual() -> void:
 	var radius: float = Balance.get_f("link_portals.radius_m")
-	for material: StandardMaterial3D in [_material, _veil_material]:
-		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_veil_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_veil_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_veil_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	# Aro vertical apoyado en el suelo y aro tumbado que marca el cilindro de entrada.
-	# Van en una sola malla: comparten material y se dibujan de una vez.
-	var tool := SurfaceTool.new()
-	tool.append_from(_torus(radius, TUBE_M), 0, Transform3D(
-			Basis(Vector3.RIGHT, PI / 2.0), Vector3.UP * radius))
-	tool.append_from(_torus(radius, TUBE_M * 0.5), 0, Transform3D(
-			Basis.from_scale(Vector3(1.0, 0.2, 1.0)), Vector3.UP * 0.04))
-	var ring := MeshInstance3D.new()
+	# Aro con su marco y, en el piso, el círculo del cilindro de entrada: una sola malla.
+	var ring: MeshInstance3D = PropModels.instance("portals", &"link_ring", _material)
 	ring.name = "Ring"
-	ring.mesh = tool.commit()
-	ring.material_override = _material
+	ring.scale = Vector3.ONE * radius / MODEL_RADIUS_M
 	add_child(ring)
 	_veil = MeshInstance3D.new()
 	_veil.name = "Veil"
@@ -186,6 +180,8 @@ func _build_visual() -> void:
 	disc.top_radius = radius - TUBE_M
 	disc.bottom_radius = radius - TUBE_M
 	disc.height = 0.05
+	disc.radial_segments = 40
+	disc.rings = 0
 	_veil.mesh = disc
 	_veil.material_override = _veil_material
 	_veil.rotation.x = PI / 2.0
@@ -207,18 +203,10 @@ func _build_visual() -> void:
 	add_child(_light)
 
 
-func _torus(radius: float, tube: float) -> TorusMesh:
-	var torus := TorusMesh.new()
-	torus.inner_radius = radius - tube
-	torus.outer_radius = radius
-	torus.rings = RING_STEPS
-	torus.ring_segments = TUBE_STEPS
-	return torus
-
-
 func _apply_state(lit: bool) -> void:
 	_lit = lit
-	_material.albedo_color = color if lit else OFF_COLOR
+	_material.set_shader_parameter(&"accent", color if lit else OFF_COLOR)
+	_material.set_shader_parameter(&"glow", RING_GLOW if lit else 0.0)
 	_veil_material.albedo_color = Color(color.r, color.g, color.b, 0.4)
 	_veil.visible = lit
 	_light.visible = lit
