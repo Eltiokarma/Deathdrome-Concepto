@@ -372,18 +372,18 @@ def lights(zone):
     for sign in (-1, 1):
         for y in (27, 77, 102, 127, 177):  # naves laterales, entre vigas
             a, b = sorted((sign * 58, sign * 64))
-            zone.lamp(a, b, y - 0.6, y + 0.6, TOP - 0.04, 12, 380, SKY, tint=0.7)
+            zone.lamp(a, b, y - 0.6, y + 0.6, TOP - 0.04, 12, 900, SKY, tint=0.7)
         for y in (52, 102, 152, 202):  # tras los pilares
             a, b = sorted((sign * 29, sign * 33))
-            zone.lamp(a, b, y - 0.5, y + 0.5, TOP - 0.04, 12, 480, SKY, tint=0.6)
+            zone.lamp(a, b, y - 0.5, y + 0.5, TOP - 0.04, 12, 800, SKY, tint=0.6)
         for y in (96, 122):  # miradores
             a, b = sorted((sign * 90, sign * 93))
-            zone.lamp(a, b, y - 0.5, y + 0.5, TOP - 0.04, 12, 170, SKY, tint=0.6)
+            zone.lamp(a, b, y - 0.5, y + 0.5, TOP - 0.04, 12, 380, SKY, tint=0.6)
         for y in range(18, 216, 36):  # canales: pocas y frías
             a, b = sorted((sign * 103.2, sign * 104.8))
-            zone.lamp(a, b, y - 0.6, y + 0.6, SOFFIT - 0.04, 12, 200, (0.7, 0.86, 1.0),
+            zone.lamp(a, b, y - 0.6, y + 0.6, SOFFIT - 0.04, 12, 460, (0.7, 0.86, 1.0),
                       tint=0.6)
     zone.part = "base"
 
 
-BAKE = {"size": 2048, "ambient": (0.25, 0.29, 0.35), "target": 0.34}
+BAKE = {"size": 2048, "ambient": (0.36, 0.41, 0.48), "target": 0.46}
