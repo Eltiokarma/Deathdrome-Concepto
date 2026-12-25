@@ -190,6 +190,12 @@ func mouth_ahead(from: Vector3, travel: Vector3, wanted: Vector3 = Vector3.INF) 
 ## Ruta cruda del servidor; deja en `_result` el tipo y el RID de cada punto.
 func _query_route(from: Vector3, to: Vector3) -> PackedVector3Array:
 	_sync_doors()
+	# Un patio cerrado es una isla: pedirle una ruta al servidor da error, no un rodeo.
+	if _greybox != null and _greybox.is_large():
+		var areas: Array = [from, to].map(func(at: Vector3) -> int: return _greybox.area_at(at))
+		if areas[0] != areas[1] and areas.any(func(area: int) -> bool: return (
+				DomainPatios.is_patio(area) and not _greybox.is_gate_open(area))):
+			return PackedVector3Array()
 	_query.map = _map
 	_query.start_position = from
 	_query.target_position = to

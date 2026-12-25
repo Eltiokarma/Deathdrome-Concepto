@@ -103,6 +103,9 @@ func test_routes_cross_a_patio_only_while_it_is_open() -> void:
 		greybox.set_gate_open(rooms[1], false)
 		assert_gt(navigation.route_length(from, to), short + 100.0, "Patio %d cerrado" % patio)
 		assert_false(_crosses(navigation.path(from, to), patio))
+		var inside: Vector2 = greybox.room_point(-20, 88, patio)
+		assert_eq(navigation.route_length(from, Vector3(inside.x, 0, inside.y)), INF,
+				"Un patio cerrado no es destino")
 		greybox.set_gate_open(rooms[1], true)
 		assert_almost_eq(navigation.route_length(from, to), short, 1.0, "Y vuelve a abrirse")
 
