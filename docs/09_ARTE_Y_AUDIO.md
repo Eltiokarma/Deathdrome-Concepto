@@ -78,15 +78,51 @@ El nivel de cajas (`PenalAltiplanoGreybox`) sigue mandando en medidas, colisione
 
 ## 5. Audio
 
+Todo se sintetiza en código (`game/audio/`); no hay ningún archivo de sonido en el repositorio.
+
 | Categoría | Lineamiento |
 |---|---|
-| Motores | Un loop por Runner con pitch según la velocidad; distintos por clase (ligero, medio, pesado) |
+| Motores | Tres capas (ralentí, medio, alto) que se cruzan según las revoluciones y cinco marchas: el tono sube, cae al cambiar y vuelve a subir; en el aire se suelta. Más grave cuanto más pesado el Runner. Más de la mitad de la energía va sobre 250 Hz, para oírse en un portátil (`EngineSynth`) |
+| Golpes | Material (chapa, piedra, tierra, energía) y fuerza, que sale del daño o de la velocidad del choque; cuatro versiones por caso y tono variable, nunca dos iguales seguidas (`ImpactSynth`). También suenan los choques contra muros (desde 6 m/s) y las caídas (desde 5 m/s). Un golpe cerca del jugador aparta los motores 0,2 s |
+| Lejanía | A más de 35 m las explosiones y disparos grandes suenan en su versión lejana: menos agudos, comienzo blando y más sala (`SfxSynth.FAR_IDS`) |
 | Armas | Cada arma reconocible a ciegas; el láser sube de tono con la rampa |
 | Avisos | Fijación (pitido acelerado), integridad baja, Purga, cuota cumplida: siempre audibles por encima de la música |
-| Música | Electrónica rápida (breakbeat, techno, cumbia electrónica); temas propios con licencia clara |
-| Música del jugador | Carpeta `user://music/` (homenaje a cuando el original tocaba el CD que pusieras) |
-| Mezcla | Buses: Master → Música, SFX, Avisos, UI; los avisos ducken la música |
+| Música | Tema propio de cuatro compases, re menor pentatónico, galope de huayno a 112 pulsos por minuto; da cuatro vueltas y en cada una cambia una sola cosa, los acordes o el final (`ThemeSynth`). Capas según la partida, en la tabla de abajo (`ThemePlayer`) |
+| Música del jugador | Carpeta `user://music/` (homenaje a cuando el original tocaba el CD que pusieras). Si hay alguna pista legible, la música propia calla |
+| Ambiente | Un bucle de 8 s por área, con fundido de 1,2 s al cruzar (`AmbienceSynth`, `AmbiencePlayer`); tabla de abajo |
+| Mezcla | Buses: Master → Música, SFX, Avisos, UI; los avisos ducken la música. Motor, golpes y ambiente van a SFX, que tiene limitador |
+| Generación | `SoundBank` escribe todo en un hilo al arrancar y `SoundCache` lo guarda; lo que se pida antes se fabrica en el acto. La música y el ambiente esperan callados a estar listos |
+| Bucles | Llevan repetidas detrás del final sus 8 primeras muestras (`SfxSynth.LOOP_GUARD`): sin ellas Godot hacía un clic por vuelta |
 | Espera acelerada (×4) | Los sonidos duran lo mismo y a su tono, 8 dB más bajos, y el mismo no se repite antes de 0,3 s; avisos e interfaz no cambian (`AudioDirector.FAST_*`, 2026-12-24; valores sin oír por una persona). Los sonidos del mundo se cortan a 85–200 m, así que la cámara sigue de cerca a un bot (`MatchSpectator`): grabación de −32 dB de media, antes silencio |
+
+**Tabla de arreglo.** Crecer es sumar a alguien, no subir el volumen: el nivel de cada capa es fijo. En el peor momento se quita el ritmo.
+
+| Capa | Calma (menú, presentación, resultados) | Cuenta atrás | Ronda | Pelea | Cuota | Cuota y pelea | Destruido | Purga |
+|---|---|---|---|---|---|---|---|---|
+| Zampoñas graves | x | x | x | | x | | x | |
+| Quena (el tema) | x | x | | x | | x | | |
+| Quena lejana | | | | | | | x | x |
+| Charango | | x | x | x | x | x | | |
+| Bombo | | | x | x | x | x | | |
+| Bajo electrónico | | | | x | | x | | |
+| Zampoñas que contestan | | | | | x | x | | |
+| Nota larga | | | | | | | | x |
+
+La pelea dura en la música 7 s desde el último golpe dado o recibido.
+
+| Área | Rasgo del ambiente |
+|---|---|
+| 0 Hub | El óculo sopla como la boca de una botella |
+| 1 Patio de ingreso | Tubos de luz y el panel que cuenta, un clic por segundo |
+| 2 Taller | Telares que no paran |
+| 3 Galería | Rejas y cadenas lejos, con eco de nave |
+| 4 Patio de vigilancia | Viento y el motor del reflector, que va y vuelve |
+| 5 Cancha | Viento; la malla y los fierros del arco tintinean |
+| 6 Tanque de agua | Viento; gotas dentro de la chapa |
+| 7 Chimenea | Viento; el tiro canta grave, con su quinta |
+| 8 Andenes | Viento; el ichu silba en agudo |
+
+Niveles y timbres están medidos (2026-12-25), no oídos: falta que una persona los escuche.
 
 ## 6. Licencias de assets
 

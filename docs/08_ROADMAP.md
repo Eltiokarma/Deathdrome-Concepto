@@ -531,7 +531,7 @@ Objetivo: **una demo pública** de un Dominio completo con arte, audio y bots.
 
 **Criterios de aceptación**
 - [x] SFX de motor, láser, barrera, misil, explosión, aviso de fijación, sirena, Purga, ascenso. (Sintetizados por código en `audio/sfx_synth.gd`, sin archivos de audio; los reproduce el autoload `GameAudio`. Nadie los ha oído aún con altavoces: solo se midió el volumen de la pista.)
-- [ ] Carpeta `user://music/` para la música del jugador (OGG/MP3), además de la propia. (Parcial: `audio/music_player.gd` reproduce la carpeta; no hay música propia.)
+- [x] Carpeta `user://music/` para la música del jugador (OGG/MP3), además de la propia. (`audio/music_player.gd` reproduce la carpeta; la propia es `audio/theme_synth.gd`.)
 
 ### PUR-074 · Benchmark y optimización
 **Etiquetas:** `infra`  
