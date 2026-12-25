@@ -6,6 +6,9 @@ extends Node3D
 ## RenderingServer (Godot avisa con CSG) y no entran losas de compuerta, techos, pickups ni el
 ## Gate del portal (que no cuelga del greybox).
 ##
+## Puertas de los patios: van tapiadas en la malla y se cruzan por enlaces que solo están
+## encendidos con el patio abierto; si no, la ruta más corta podía pasar por uno cerrado.
+##
 ## Compuertas: se hornea una sola región con todas abiertas. Los bots solo deben elegir
 ## destinos dentro de áreas con `is_gate_open(gate)` verdadero (o el hub); una ruta hacia un
 ## área cerrada existe en la malla pero acaba contra la losa.
@@ -35,6 +38,10 @@ const GROUP := &"domain_navigation"
 const LINK_REACH_M := 3.0
 ## Holgura alrededor del cilindro de una boca al vigilar que nadie la pise sin querer.
 const MOUTH_MARGIN_M := 1.0
+## Enlaces por puerta de patio: repartidos en su ancho, para no pasar todos por el mismo punto.
+const DOOR_LINKS := 4
+## Del centro del muro a cada extremo del enlace: medio muro, el radio y una celda.
+const DOOR_LINK_REACH_M := 3.5
 const EXCLUDED_GROUPS: Array[StringName] = [&"greybox_gate", &"greybox_ceiling"]
 
 var bake_seconds: float = 0.0
@@ -47,6 +54,9 @@ var _query := NavigationPathQueryParameters3D.new()
 var _result := NavigationPathQueryResult3D.new()
 ## Bocas de cada enlace (RID → [boca del inicio, boca del final]); ver set_link_mouths.
 var _link_mouths: Dictionary = {}
+## Por patio, sus enlaces de puerta y si están encendidos.
+var _door_links: Dictionary = {}
+var _doors_open: Dictionary = {}
 
 
 func _enter_tree() -> void:
@@ -100,6 +110,8 @@ func bake_from(greybox: Node3D) -> void:
 	NavigationServer3D.region_set_transform(_region, global_transform)
 	NavigationServer3D.region_set_navigation_mesh(_region, mesh)
 	NavigationServer3D.map_set_active(_map, true)
+	if _greybox != null and _greybox.is_large():
+		_link_doors()
 	NavigationServer3D.map_force_update(_map)
 	bake_seconds = (Time.get_ticks_usec() - started) / 1_000_000.0
 
@@ -177,6 +189,7 @@ func mouth_ahead(from: Vector3, travel: Vector3, wanted: Vector3 = Vector3.INF) 
 
 ## Ruta cruda del servidor; deja en `_result` el tipo y el RID de cada punto.
 func _query_route(from: Vector3, to: Vector3) -> PackedVector3Array:
+	_sync_doors()
 	_query.map = _map
 	_query.start_position = from
 	_query.target_position = to
@@ -184,6 +197,49 @@ func _query_route(from: Vector3, to: Vector3) -> PackedVector3Array:
 			| NavigationPathQueryParameters3D.PATH_METADATA_INCLUDE_RIDS)
 	NavigationServer3D.query_path(_query, _result)
 	return _result.path
+
+
+func _link_doors() -> void:
+	for patio: int in DomainPatios.LAYOUTS:
+		_door_links[patio] = []
+		_doors_open[patio] = _greybox.is_gate_open(patio)
+		for room: int in DomainPatios.rooms_of(patio):
+			var side: float = 1.0 if DomainPatios.beside(room, 1.0) == patio else -1.0
+			var door: Array = DomainPatios.DOORS[room]
+			var wall: float = _greybox.room_half + PenalAltiplanoGreybox.WALL / 2.0
+			for index: int in DOOR_LINKS:
+				var d: float = lerpf(door[0] + AGENT_RADIUS, door[1] - AGENT_RADIUS,
+						index / float(DOOR_LINKS - 1))
+				_door_links[patio].append(_make_door_link(
+						_greybox.room_point(side * (wall - DOOR_LINK_REACH_M), d, room),
+						_greybox.room_point(side * (wall + DOOR_LINK_REACH_M), d, room),
+						_doors_open[patio]))
+
+
+func _make_door_link(start: Vector2, end: Vector2, enabled: bool) -> RID:
+	var link: RID = NavigationServer3D.link_create()
+	NavigationServer3D.link_set_map(link, _map)
+	NavigationServer3D.link_set_bidirectional(link, true)
+	NavigationServer3D.link_set_start_position(link, _greybox.to_global(
+			Vector3(start.x, 0, start.y)))
+	NavigationServer3D.link_set_end_position(link, _greybox.to_global(Vector3(end.x, 0, end.y)))
+	NavigationServer3D.link_set_enabled(link, enabled)
+	return link
+
+
+## Enciende o apaga los enlaces de cada patio si cambió desde la última consulta.
+func _sync_doors() -> void:
+	var changed: bool = false
+	for patio: int in _door_links:
+		var open: bool = _greybox.is_gate_open(patio)
+		if open == _doors_open[patio]:
+			continue
+		_doors_open[patio] = open
+		changed = true
+		for link: RID in _door_links[patio]:
+			NavigationServer3D.link_set_enabled(link, open)
+	if changed:
+		NavigationServer3D.map_force_update(_map)
 
 
 ## Corta la ruta en el primer enlace con bocas y la termina dentro de la boca por la que
@@ -217,6 +273,9 @@ func _reaches(points: PackedVector3Array, to: Vector3) -> bool:
 func _collect(
 	node: Node, source: NavigationMeshSourceGeometryData3D, to_local: Transform3D,
 ) -> void:
+	if node.name.begins_with("PatioGate"):
+		_add_shape(node.get_node("Collision"), source, to_local)
+		return
 	for group: StringName in EXCLUDED_GROUPS:
 		if node.is_in_group(group):
 			return
@@ -357,6 +416,10 @@ func _add_column(
 
 func _free_rids() -> void:
 	_link_mouths.clear()
+	for links: Array in _door_links.values():
+		for link: RID in links:
+			NavigationServer3D.free_rid(link)
+	_door_links.clear()
 	if _region.is_valid():
 		NavigationServer3D.free_rid(_region)
 		_region = RID()

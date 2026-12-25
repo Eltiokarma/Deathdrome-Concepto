@@ -88,6 +88,29 @@ func test_every_room_has_a_reachable_pickup() -> void:
 		assert_true(reached.has(gate), "Sala %d: al menos un pickup alcanzable" % gate)
 
 
+## Entre dos salas vecinas se va por el patio si está abierto, y nunca por uno cerrado.
+func test_routes_cross_a_patio_only_while_it_is_open() -> void:
+	navigation.bake_from(greybox)
+	for patio: int in DomainPatios.LAYOUTS:
+		var rooms: Array[int] = DomainPatios.rooms_of(patio)
+		var a: Vector2 = greybox.room_point(90, 28, rooms[0])
+		var b: Vector2 = greybox.room_point(-90, 28, rooms[1])
+		var from := Vector3(a.x, 0, a.y)
+		var to := Vector3(b.x, 0, b.y)
+		var short: float = navigation.route_length(from, to)
+		assert_between(short, 100.0, 320.0, "Patio %d" % patio)
+		assert_true(_crosses(navigation.path(from, to), patio))
+		greybox.set_gate_open(rooms[1], false)
+		assert_gt(navigation.route_length(from, to), short + 100.0, "Patio %d cerrado" % patio)
+		assert_false(_crosses(navigation.path(from, to), patio))
+		greybox.set_gate_open(rooms[1], true)
+		assert_almost_eq(navigation.route_length(from, to), short, 1.0, "Y vuelve a abrirse")
+
+
+func _crosses(path: PackedVector3Array, patio: int) -> bool:
+	return Array(path).any(func(point: Vector3) -> bool: return greybox.area_at(point) == patio)
+
+
 func test_closed_gate_slab_is_not_baked_in() -> void:
 	# Una sola región con todas las compuertas abiertas: cerrar una no cambia la malla, la
 	# elección de destino (solo áreas abiertas) es responsabilidad del bot.
