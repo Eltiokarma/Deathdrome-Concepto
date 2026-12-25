@@ -6,7 +6,7 @@ letra y su dibujo de formación; la salida es la portada verde que asoma sobre e
 """
 import numpy as np
 
-from shell import GATE_HALF, GATE_TOP, HALF, LEDGE, SIZE, TOP, layout, shell
+from shell import GATE_HALF, GATE_TOP, HALF, LEDGE, SIZE, TOP, layout, patio_doors, shell
 
 LETTER, PAINT, WINDOW, GUARD, EXIT, TRUSS, FLOOD, DADO = range(56, 64)
 CX, CY, BODY = 0.0, 108.0, 12.0  # centro y medio lado de la torre
@@ -455,6 +455,7 @@ def build():
     exit_gate(zone)
     tower(zone)
     net(zone)
+    patio_doors(zone, 4, energy=5000)
     split(zone)
     # La luna: alta, fría, desde la izquierda de la entrada; y el cielo, muy suave.
     zone.spot(-190, -70, 300, 1.7e6, (190, 178, -300), 60, COLD, 5.0)

@@ -35,6 +35,7 @@ static func dress(greybox: PenalAltiplanoGreybox) -> DomainArt:
 		var turn := Basis(axis.cross(Vector3.UP), Vector3.UP, -axis)
 		var at: Vector2 = greybox.room_point(0, 0, patio)
 		art._place("patio%d" % patio, patio, Transform3D(turn, Vector3(at.x, 0, at.y)))
+	art._add_smoke()
 	_hide_boxes(greybox)
 	return art
 
@@ -60,6 +61,47 @@ func _place(zone: String, area: int, at: Transform3D) -> void:
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if mesh.name.begins_with("ceiling"):
 			mesh.add_to_group(&"greybox_ceiling")
+
+
+## Humo de la chimenea del patio 7: se ve moverse desde las salas 3 y 4.
+func _add_smoke() -> void:
+	var patio: Node3D = get_node_or_null("Patio7")
+	if patio == null:
+		return
+	var smoke := CPUParticles3D.new()
+	smoke.name = "Smoke"
+	smoke.position = Vector3(0, 37.5, -64)
+	smoke.amount = 14
+	smoke.lifetime = 7.0
+	smoke.preprocess = 7.0
+	smoke.direction = Vector3(0.35, 1, 0)
+	smoke.spread = 9.0
+	smoke.gravity = Vector3(0.25, 0, 0)
+	smoke.initial_velocity_min = 2.4
+	smoke.initial_velocity_max = 3.2
+	smoke.angle_max = 90.0
+	var grow := Curve.new()
+	grow.max_value = 4.0
+	grow.add_point(Vector2(0, 1.0))
+	grow.add_point(Vector2(1, 4.0))
+	smoke.scale_amount_curve = grow
+	var fade := Gradient.new()
+	fade.set_color(0, Color(0.42, 0.36, 0.33, 0.55))
+	fade.set_color(1, Color(0.20, 0.25, 0.31, 0.0))
+	smoke.color_ramp = fade
+	var puff := QuadMesh.new()
+	puff.size = Vector2(2.4, 2.4)
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	material.vertex_color_use_as_albedo = true
+	puff.material = material
+	smoke.mesh = puff
+	smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	smoke.visibility_aabb = AABB(Vector3(-8, -2, -8), Vector3(26, 32, 16))
+	smoke.layers = RENDER_LAYER
+	patio.add_child(smoke)
 
 
 static func _loaded(path: String) -> Resource:

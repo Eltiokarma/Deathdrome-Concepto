@@ -6,7 +6,7 @@ cálido grande. El resto es luz fría de claraboya.
 """
 import numpy as np
 
-from shell import GATE_TOP, HALF, LEDGE, SIZE, TOP, exit_sign, layout, shell
+from shell import GATE_TOP, HALF, LEDGE, SIZE, TOP, exit_sign, layout, patio_doors, shell
 
 WARM = (1.0, 0.64, 0.30)
 COLD = (0.80, 0.90, 1.0)
@@ -67,7 +67,7 @@ def ledge_cells(zone):
     """Calabozos en el canto de las pasarelas: 3 m de alto, a ras."""
     for side in (-1, 1):
         for y in range(45, 200, 12):
-            if abs(y - 110) < 10:  # ahí llegan las rampas laterales
+            if abs(y - 110) < 10 or 68 < y < 88:  # rampas laterales; puertas de los patios
                 continue
             x = side * (96 - 0.04)
             zone.quad([(x, y - 1.3, 0.1), (x, y + 1.3, 0.1), (x, y + 1.3, 2.7), (x, y - 1.3, 2.7)],
@@ -139,6 +139,7 @@ def build():
     counter(zone)
     way_out(zone)
     exit_sign(zone)
+    patio_doors(zone, 1)
     return zone
 
 

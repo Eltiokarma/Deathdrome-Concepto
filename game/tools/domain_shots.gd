@@ -39,6 +39,7 @@ func _run() -> void:
 		camera.global_position = _world(greybox, shot.zone, shot.at)
 		camera.look_at(_world(greybox, shot.zone, shot.to))
 		camera.make_current()
+		_aerial(level, greybox, camera, shot.get("aerial", false))
 		for _frame: int in 3:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
@@ -47,6 +48,14 @@ func _run() -> void:
 				Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 				Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
 	get_tree().quit()
+
+
+## Vista de todo el Dominio: sin techos ni niebla.
+func _aerial(level: Node, greybox: PenalAltiplanoGreybox, camera: Camera3D, on: bool) -> void:
+	greybox.set_ceilings_visible(not on)
+	camera.far = 1600.0 if on else 600.0
+	for world: Node in level.find_children("*", "WorldEnvironment", true, false):
+		(world as WorldEnvironment).environment.fog_enabled = not on
 
 
 ## [u, d, altura] en la sala `zone`; en el hub (0), [x, z, altura].

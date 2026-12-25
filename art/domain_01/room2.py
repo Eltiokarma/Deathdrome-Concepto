@@ -8,7 +8,7 @@ import math
 
 import numpy as np
 
-from shell import GATE_HALF, GATE_TOP, HALF, LEDGE, SIZE, TOP, layout, shell
+from shell import GATE_HALF, GATE_TOP, HALF, LEDGE, SIZE, TOP, layout, patio_doors, shell
 
 MACHINE, BOBBINS, YARN, CLOTH, GLASS, FIRE, WHEEL, SHEET = range(40, 48)
 SODIUM = (1.0, 0.70, 0.38)
@@ -365,7 +365,8 @@ def build():
                  (-88, 118), (96, 52), (-40, 206), (44, 206)):
         zone.lamp(x - 2, x + 2, y - 0.7, y + 0.7, 11.2, 12, 1500, tint=0.8)
     zone.part = "base"
+    patio_doors(zone, 2)
     return zone
 
 
-BAKE = {"size": 2048, "ambient": (0.18, 0.22, 0.27), "target": 0.5}
+BAKE = {"size": 2048, "ambient": (0.24, 0.28, 0.34), "target": 0.5}

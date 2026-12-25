@@ -48,6 +48,18 @@ def shell(room, floor=(3, 0.9), patches=(), wall=(0, 1.0), pillar=(0, 1.0), bloc
     zone = Zone(f"room{room}")
     floor_patches(zone, (-HALF, HALF, 0, SIZE), floor[0], floor[1], patches)
     walls(zone, *wall)
+    interior(zone, data, pillar, block, low, ledge, ledge_top, deck, slab, ramp_side, skip_pillars)
+    if ceiling:
+        zone.part = "ceiling"
+        zone.quad([(-HALF, 0, TOP), (HALF, 0, TOP), (HALF, SIZE, TOP), (-HALF, SIZE, TOP)],
+                  ceiling[0], ceiling[1], (0, 0, -1))
+        zone.part = "base"
+    return zone
+
+
+def interior(zone, data, pillar, block, low, ledge, ledge_top, deck, slab, ramp_side,
+             skip_pillars=False):
+    """Lo que choca dentro de una sala o de un patio, con las cotas de `data`."""
     for index, item in enumerate(data["blocks"]):
         x0, x1, y0, y1, height = item
         look = low if height > 0 else block
@@ -76,12 +88,94 @@ def shell(room, floor=(3, 0.9), patches=(), wall=(0, 1.0), pillar=(0, 1.0), bloc
         for x, y, half in data["pillars"]:
             zone.box(x - half, x + half, y - half, y + half, 0, TOP, pillar[0], tint=pillar[1],
                      skip="bt")
-    if ceiling:
-        zone.part = "ceiling"
-        zone.quad([(-HALF, 0, TOP), (HALF, 0, TOP), (HALF, SIZE, TOP), (-HALF, SIZE, TOP)],
-                  ceiling[0], ceiling[1], (0, 0, -1))
-        zone.part = "base"
-    return zone
+
+
+# --- Puertas a los patios ---------------------------------------------------------------------
+DOOR_TOP = LAYOUT["patio"]["door_height"]
+FRAME = {"steps": 3, "step": 0.9, "depth": 0.25}  # la misma portada por los dos lados
+
+
+def cut(face, low, high):
+    """Quita de una cara plana el rectángulo que va de `low` a `high` en (y, z), con su uv y su
+    sitio en el mapa de luz. Devuelve los trozos que quedan."""
+    def clip(points, axis, value, keep_above):
+        done = []
+        for a, b in zip(points, points[1:] + points[:1]):
+            da, db = ((p[axis] - value) * (1 if keep_above else -1) for p in (a, b))
+            if da >= 0:
+                done.append(a)
+            if da * db < 0:
+                done.append(a + (b - a) * da / (da - db))
+        return done
+
+    def solid(points):
+        return len(points) >= 3 and max(np.ptp([p[k] for p in points]) for k in range(3)) > 1e-4
+
+    whole = [np.concatenate([p, uv, flat]) for p, uv, flat in
+             zip(face["p"], face["uv"], face["flat"])]
+    if (max(p[1] for p in whole) <= low[0] + 1e-6 or min(p[1] for p in whole) >= high[0] - 1e-6
+            or max(p[2] for p in whole) <= low[1] + 1e-6
+            or min(p[2] for p in whole) >= high[1] - 1e-6):
+        return [face]
+    pieces = [clip(whole, 1, low[0], False), clip(whole, 1, high[0], True)]
+    middle = clip(clip(whole, 1, low[0], True), 1, high[0], False)
+    pieces += [clip(middle, 2, high[1], True), clip(middle, 2, low[1], False)]
+    done = []
+    for piece in pieces:
+        if not solid(piece) or np.ptp([p[5:] for p in piece], axis=0).min() < 1e-4:
+            continue
+        flat = np.array([p[5:] for p in piece])
+        flat = flat - flat.min(0)
+        done.append({**face, "p": [p[:3] for p in piece], "uv": [tuple(p[3:5]) for p in piece],
+                     "flat": [tuple(q) for q in flat], "size": tuple(flat.max(0))})
+    return done
+
+
+def patio_doors(zone, room, tile=0, tint=1.0, energy=1500):
+    """Abre en los dos muros laterales la puerta del patio: vano, grueso del muro, portada y,
+    encima, el número de la sala a la que se llega cruzándolo. Va al final: también recorta los
+    relieves que la sala puso en ese muro."""
+    d0, d1 = LAYOUT["doors"][str(room)]
+    margin = FRAME["steps"] * FRAME["step"]
+    faces = []
+    for face in zone.faces:
+        depth = min(abs(p[0]) for p in face["p"])
+        same_side = abs(sum(np.sign(p[0]) for p in face["p"])) == len(face["p"])
+        if not same_side or depth < HALF - 0.6 or max(abs(p[0]) for p in face["p"]) > HALF + 0.01:
+            faces.append(face)
+        elif depth > HALF - 0.005:
+            faces += cut(face, (d0, 0), (d1, DOOR_TOP))
+        else:
+            faces += cut(face, (d0 - margin, 0), (d1 + margin, DOOR_TOP + margin))
+    zone.faces = faces
+    wall = LAYOUT["room"]["wall"]
+    for side in (-1, 1):
+        inner, outer = side * HALF, side * (HALF + wall)
+        for y, out in ((d0, 1), (d1, -1)):
+            zone.quad([(inner, y, 0), (outer, y, 0), (outer, y, DOOR_TOP), (inner, y, DOOR_TOP)],
+                      tile, tint, (0, out, 0))
+        zone.quad([(inner, d0, DOOR_TOP), (outer, d0, DOOR_TOP), (outer, d1, DOOR_TOP),
+                   (inner, d1, DOOR_TOP)], tile, tint, (0, 0, -1))
+        zone.floor(min(inner, outer), max(inner, outer), d0, d1, 0, 3)
+        beyond = room % 4 + 1 if side > 0 else (room + 2) % 4 + 1
+        door(zone, (inner, (d0 + d1) / 2), (-side, 0), d1 - d0, beyond, energy)
+
+
+def door(zone, at, out, width, number, energy):
+    """Portada de huaca con su número y una luz cálida: igual por los dos lados del muro."""
+    n = np.array([*out, 0.0])
+    right = np.cross([0, 0, 1], n)
+    zone.stepped_gate(*at, out, width, DOOR_TOP, tint=1.25, **FRAME)
+    center = np.array([*at, DOOR_TOP + 1.35]) + n * 0.3
+    column, row = number % 4, number // 4
+    u0, u1 = column / 4 + 0.02, (column + 1) / 4 - 0.02
+    v0, v1 = row / 4 + 0.005, (row + 1) / 4 - 0.005
+    r, u = right * 0.9, np.array([0, 0, 1.12])
+    zone.quad([center - r - u, center + r - u, center + r + u, center - r + u], 33, 1.0, n,
+              uv=[(u0, v1), (u1, v1), (u1, v0), (u0, v0)])
+    x, y = np.array(at) + np.array(out) * 1.4
+    size = (1.0, width * 0.7) if out[0] else (width * 0.7, 1.0)
+    zone.area(x, y, DOOR_TOP - 0.3, *size, energy, (1.0, 0.72, 0.42), (out[0] * 0.5, out[1] * 0.5, -1))
 
 
 def walls(zone, tile, tint):

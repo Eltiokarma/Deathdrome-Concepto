@@ -19,6 +19,7 @@ Jugar o capturar con `--greybox` enseña las cajas de antes.
 | `shell.py` | La planta de una sala vestida con losetas: todo lo que choca sale de aquí |
 | `tiles_common.py`, `tiles_room<N>.py` | Losetas de 64 × 64: 0–31 comunes, 32–39 sala 1, 40–47 sala 2, 48–55 sala 3, 56–63 sala 4 |
 | `hub.py`, `corridor.py`, `room<N>.py` | Una zona cada uno: `build()` y `BAKE` |
+| `patios.py`, `tiles_patios.py` | Los cuatro patios (`patio5()`…`patio8()`), lo que comparten y sus losetas 19–25 |
 
 ## Reglas
 

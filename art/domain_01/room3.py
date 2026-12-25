@@ -6,7 +6,7 @@ siguen despiertas. La salida al hub es lo único verde: la chakana sobre la puer
 """
 import numpy as np
 
-from shell import DECK, HALF, LEDGE, SIZE, TOP, layout, shell
+from shell import DECK, HALF, LEDGE, SIZE, TOP, layout, patio_doors, shell
 
 DARK, LIT, RAIL, SHAFT, SIGN, NAVE, COURSE, ODD = range(48, 56)
 STOREY = 3.0  # alto de una planta de celdas
@@ -131,6 +131,7 @@ def build():
     aisles(zone)
     zone.part = "base"
     lights(zone)
+    patio_doors(zone, 3, tile=18)
     return zone
 
 

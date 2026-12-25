@@ -2,7 +2,8 @@ extends GutTest
 ## PUR-072: el arte va encima del greybox sin tocar planta, colisión ni compuertas.
 
 const SANDBOX := preload("res://levels/domain_01/penal_altiplano_sandbox.tscn")
-const ZONES: Array[String] = ["hub", "corridor", "room1", "room2", "room3", "room4"]
+const ZONES: Array[String] = ["hub", "corridor", "room1", "room2", "room3", "room4",
+		"patio5", "patio6", "patio7", "patio8"]
 const MAX_TRIANGLES: int = 12000
 
 var _level: Node
@@ -36,11 +37,16 @@ func test_every_zone_has_mesh_and_baked_light() -> void:
 func test_art_is_placed_over_the_greybox() -> void:
 	var art: Node = _greybox.get_node_or_null("Art")
 	assert_not_null(art)
-	assert_eq(art.get_child_count(), 9, "Hub, cuatro corredores y cuatro salas")
+	assert_eq(art.get_child_count(), 13, "Hub, cuatro corredores, cuatro salas y cuatro patios")
 	for mesh: MeshInstance3D in art.find_children("*", "MeshInstance3D", true, false):
 		var bounds: AABB = mesh.get_aabb()
 		assert_lt(bounds.size.y, 40.0, "%s: hasta el mástil de la sala 4" % mesh.get_path())
 		assert_eq(mesh.layers, DomainArt.RENDER_LAYER)
+	for patio: int in DomainPatios.LAYOUTS:
+		var yard: Node3D = art.get_node("Patio%d" % patio)
+		var corner: Vector2 = _greybox.room_point(DomainPatios.HALF, DomainPatios.SIZE, patio)
+		assert_almost_eq(yard.transform * Vector3(DomainPatios.HALF, 0, -DomainPatios.SIZE),
+				Vector3(corner.x, 0, corner.y), Vector3.ONE * 0.01, "Patio %d" % patio)
 	for gate: int in _greybox.GATES:
 		var axis: Vector3 = _greybox.GATES[gate]
 		var room: Node3D = art.get_child(gate * 2)
