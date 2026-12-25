@@ -29,7 +29,10 @@ static var _zones: Array[AntigravZone] = []
 @export var size := Vector3(12.0, 6.0, 12.0)
 var active: bool = false
 var time_left: float = 0.0
-var _edge_material := StandardMaterial3D.new()
+## Marca del suelo y sus cuatro filos en una malla por estado: un solo dibujo.
+var _mark := MeshInstance3D.new()
+var _mark_idle: ArrayMesh
+var _mark_active: ArrayMesh
 var _volume: MeshInstance3D
 var _motes: CPUParticles3D
 
@@ -105,15 +108,11 @@ func _on_round_intro(_domain: int, _round: int, _quota: int) -> void:
 
 
 func _build_visual() -> void:
-	_edge_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_edge_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	var mark := _slab(Vector3(size.x, 0.02, size.z), _flat_material(MARK_ALPHA))
-	mark.position.y = MARK_Y_M
-	for side: float in [-1.0, 1.0]:
-		var across := _slab(Vector3(size.x, 0.04, EDGE_WIDTH_M), _edge_material)
-		across.position = Vector3(0, MARK_Y_M, side * (size.z - EDGE_WIDTH_M) * 0.5)
-		var along := _slab(Vector3(EDGE_WIDTH_M, 0.04, size.z), _edge_material)
-		along.position = Vector3(side * (size.x - EDGE_WIDTH_M) * 0.5, MARK_Y_M, 0)
+	_mark_idle = _mark_mesh(EDGE_IDLE_ALPHA)
+	_mark_active = _mark_mesh(EDGE_ACTIVE_ALPHA)
+	_mark.name = "Mark"
+	_mark.position.y = MARK_Y_M
+	add_child(_mark)
 	var volume_material: StandardMaterial3D = _flat_material(VOLUME_ALPHA)
 	volume_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	# Despegado del suelo: una cara coplanaria con el piso parpadea.
@@ -142,10 +141,35 @@ func _build_visual() -> void:
 func _update_visual() -> void:
 	if _volume == null:
 		return
-	_edge_material.albedo_color = Color(COLOR, EDGE_ACTIVE_ALPHA if active else EDGE_IDLE_ALPHA)
+	_mark.mesh = _mark_active if active else _mark_idle
 	_volume.visible = active
 	_motes.emitting = active
 	_motes.visible = active
+
+
+func _mark_mesh(edge_alpha: float) -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_append_box(tool, Vector3(size.x, 0.02, size.z), Vector3.ZERO, MARK_ALPHA)
+	for side: float in [-1.0, 1.0]:
+		_append_box(tool, Vector3(size.x, 0.04, EDGE_WIDTH_M),
+				Vector3(0, 0, side * (size.z - EDGE_WIDTH_M) * 0.5), edge_alpha)
+		_append_box(tool, Vector3(EDGE_WIDTH_M, 0.04, size.z),
+				Vector3(side * (size.x - EDGE_WIDTH_M) * 0.5, 0, 0), edge_alpha)
+	var material: StandardMaterial3D = _flat_material(1.0)
+	material.vertex_color_use_as_albedo = true
+	tool.set_material(material)
+	return tool.commit()
+
+
+## La opacidad va en el color de vértice; el tono, en el material.
+func _append_box(tool: SurfaceTool, box_size: Vector3, center: Vector3, alpha: float) -> void:
+	var box := BoxMesh.new()
+	box.size = box_size
+	var arrays: Array = box.get_mesh_arrays()
+	tool.set_color(Color(1, 1, 1, alpha))
+	for index: int in arrays[Mesh.ARRAY_INDEX]:
+		tool.add_vertex(arrays[Mesh.ARRAY_VERTEX][index] + center)
 
 
 func _flat_material(alpha: float) -> StandardMaterial3D:

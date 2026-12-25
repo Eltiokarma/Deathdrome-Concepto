@@ -46,6 +46,9 @@ func _ready() -> void:
 		var orb := SphereMesh.new()
 		orb.radius = 0.45
 		orb.height = 0.9
+		# La esfera de serie trae 4 224 triángulos para 0,9 m.
+		orb.radial_segments = 24
+		orb.rings = 12
 		material.albedo_color = Color(0.4, 1.0, 0.45)
 		orb.material = material
 		mesh.mesh = orb

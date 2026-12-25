@@ -18,6 +18,8 @@ extends Node3D
 const EXIT_SLOTS := 3
 const OFF_COLOR := Color(0.24, 0.26, 0.3)
 const TUBE_M := 0.35
+const RING_STEPS: int = 64
+const TUBE_STEPS: int = 12
 const LABEL_GAP_M := 1.6
 const LIGHT_ENERGY := 4.0
 const LIGHT_RANGE_M := 18.0
@@ -167,26 +169,17 @@ func _build_visual() -> void:
 	_veil_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_veil_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	# Aro vertical apoyado en el suelo y aro tumbado que marca el cilindro de entrada.
+	# Van en una sola malla: comparten material y se dibujan de una vez.
+	var tool := SurfaceTool.new()
+	tool.append_from(_torus(radius, TUBE_M), 0, Transform3D(
+			Basis(Vector3.RIGHT, PI / 2.0), Vector3.UP * radius))
+	tool.append_from(_torus(radius, TUBE_M * 0.5), 0, Transform3D(
+			Basis.from_scale(Vector3(1.0, 0.2, 1.0)), Vector3.UP * 0.04))
 	var ring := MeshInstance3D.new()
 	ring.name = "Ring"
-	var torus := TorusMesh.new()
-	torus.inner_radius = radius - TUBE_M
-	torus.outer_radius = radius
-	ring.mesh = torus
+	ring.mesh = tool.commit()
 	ring.material_override = _material
-	ring.rotation.x = PI / 2.0
-	ring.position.y = radius
 	add_child(ring)
-	var footprint := MeshInstance3D.new()
-	footprint.name = "Footprint"
-	var flat := TorusMesh.new()
-	flat.inner_radius = radius - TUBE_M * 0.5
-	flat.outer_radius = radius
-	footprint.mesh = flat
-	footprint.material_override = _material
-	footprint.scale.y = 0.2
-	footprint.position.y = 0.04
-	add_child(footprint)
 	_veil = MeshInstance3D.new()
 	_veil.name = "Veil"
 	var disc := CylinderMesh.new()
@@ -212,6 +205,15 @@ func _build_visual() -> void:
 	_light.omni_range = LIGHT_RANGE_M
 	_light.position = Vector3(0, radius, -1.0)
 	add_child(_light)
+
+
+func _torus(radius: float, tube: float) -> TorusMesh:
+	var torus := TorusMesh.new()
+	torus.inner_radius = radius - tube
+	torus.outer_radius = radius
+	torus.rings = RING_STEPS
+	torus.ring_segments = TUBE_STEPS
+	return torus
 
 
 func _apply_state(lit: bool) -> void:
