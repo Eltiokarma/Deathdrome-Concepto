@@ -198,7 +198,7 @@ func test_simulation_feeds_metrics_from_real_bots() -> void:
 	var entry: Dictionary = simulation.rounds[0]
 	var report: Dictionary = entry.metrics
 	assert_eq(entry.bots, 7)
-	assert_eq(entry.open_rooms.size(), 2, "La ronda 1 abre dos salas")
+	assert_eq(entry.open_rooms.size(), 3, "La ronda 1 abre dos salas y su patio")
 	assert_almost_eq(report.alive_bot_s, 42.0, 1.0, "Siete bots vivos seis segundos")
 	var zones: Dictionary = report.zone_frac
 	assert_almost_eq(zones.hub + zones.corridor + zones.room, 1.0, 0.01)
@@ -206,7 +206,7 @@ func test_simulation_feeds_metrics_from_real_bots() -> void:
 	assert_almost_eq(report.hub_idle_frac, 0.0, 0.001, "Aún dentro del plazo de salida")
 	assert_true(simulation.summary().by_round_index.has("1"))
 	assert_almost_eq(report.weapon_available_frac, 1.0, 0.1, "Casi todas las armas en su sitio")
-	assert_eq(report.weapon_available_by_area.size(), 2, "Solo las dos salas abiertas")
+	assert_eq(report.weapon_available_by_area.size(), 3, "Solo lo que está abierto")
 	assert_lt(report.slots_frac.get("0", 0.0), 0.35,
 			"Salen del hub con el arma de su punto de aparición")
 
