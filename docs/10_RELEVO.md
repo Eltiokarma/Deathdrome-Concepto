@@ -34,7 +34,6 @@
 - **Fps en una GPU integrada.** Aquí se dibuja por software. Las seis imágenes de luz van sin comprimir y ocupan entre 65 y 85 MB de memoria de video.
 - Nadie ha jugado con el arte puesto.
 - Desde los patios del fondo de la sala 4 no se comprobó si se reconoce la salida.
-- Pickups, torres y portales siguen siendo formas simples.
 - `--overview-preview --purge-preview` muestra un rato la cámara bajo el suelo del hub. Con `--greybox` pasa igual: es de antes y solo afecta a esa vista de demostración.
 
 ## 2026-12-24 · Claude (segunda tanda): la espera sigue a un bot, partida guardada, accesibilidad, inglés y benchmark
