@@ -96,6 +96,8 @@ func bake_from(greybox: Node3D) -> void:
 	mesh.filter_baking_aabb = AABB(Vector3(-reach, MIN_Y, -reach),
 			Vector3(2.0 * reach, MAX_Y - MIN_Y, 2.0 * reach))
 	NavigationServer3D.bake_from_source_geometry_data(mesh, source)
+	if _greybox != null and _greybox.is_large():
+		_drop_sealed_floors(mesh)
 	_free_rids()
 	polygon_count = mesh.get_polygon_count()
 	_map = NavigationServer3D.map_create()
@@ -203,6 +205,58 @@ func _query_route(from: Vector3, to: Vector3) -> PackedVector3Array:
 			| NavigationPathQueryParameters3D.PATH_METADATA_INCLUDE_RIDS)
 	NavigationServer3D.query_path(_query, _result)
 	return _result.path
+
+
+## Quita el suelo encerrado dentro de bloques y tarimas macizas. Quien roza un muro grueso
+## tiene ese suelo tan cerca como el de fuera, y desde ahí no sale ninguna ruta.
+func _drop_sealed_floors(mesh: NavigationMesh) -> void:
+	var vertices: PackedVector3Array = mesh.get_vertices()
+	var by_edge: Dictionary = {}
+	for polygon: int in mesh.get_polygon_count():
+		for edge: Vector2i in _edges(mesh.get_polygon(polygon)):
+			by_edge.get_or_add(edge, []).append(polygon)
+	var seeds: Array[Vector2] = [Vector2(0, _greybox.hub_radius - 2.0 * AGENT_RADIUS)]
+	for patio: int in DomainPatios.LAYOUTS:
+		var room: int = DomainPatios.rooms_of(patio)[0]
+		var door: Array = DomainPatios.DOORS[room]
+		var side: float = 1.0 if DomainPatios.beside(room, 1.0) == patio else -1.0
+		seeds.append(_greybox.room_point(side * (_greybox.room_half + PenalAltiplanoGreybox.WALL
+				+ 2.0 * AGENT_RADIUS), (door[0] + door[1]) / 2.0, room))
+	var pending: Array[int] = []
+	for seed_point: Vector2 in seeds:
+		pending.append(_floor_under(mesh, vertices, seed_point))
+	var kept: Dictionary = {}
+	while not pending.is_empty():
+		var polygon: int = pending.pop_back()
+		if polygon < 0 or kept.has(polygon):
+			continue
+		kept[polygon] = mesh.get_polygon(polygon)
+		for edge: Vector2i in _edges(kept[polygon]):
+			pending.append_array(by_edge[edge])
+	mesh.clear_polygons()
+	for polygon: PackedInt32Array in kept.values():
+		mesh.add_polygon(polygon)
+
+
+func _edges(polygon: PackedInt32Array) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	for index: int in polygon.size():
+		var next: int = polygon[(index + 1) % polygon.size()]
+		result.append(Vector2i(mini(polygon[index], next), maxi(polygon[index], next)))
+	return result
+
+
+## Polígono a ras de suelo que contiene el punto del plano; -1 si ninguno.
+func _floor_under(mesh: NavigationMesh, vertices: PackedVector3Array, point: Vector2) -> int:
+	for polygon: int in mesh.get_polygon_count():
+		var outline := PackedVector2Array()
+		var top: float = -INF
+		for index: int in mesh.get_polygon(polygon):
+			outline.append(Vector2(vertices[index].x, vertices[index].z))
+			top = maxf(top, vertices[index].y)
+		if top < 1.0 and Geometry2D.is_point_in_polygon(point, outline):
+			return polygon
+	return -1
 
 
 func _link_doors() -> void:

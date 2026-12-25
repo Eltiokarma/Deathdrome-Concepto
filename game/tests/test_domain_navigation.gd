@@ -130,3 +130,15 @@ func test_rebake_replaces_previous_map() -> void:
 	navigation.bake_from(greybox)
 	assert_ne(navigation.get_map(), first)
 	assert_true(navigation.is_ready())
+
+
+func test_floor_sealed_inside_solid_blocks_is_not_navigable() -> void:
+	navigation.bake_from(greybox)
+	for gate: int in greybox.GATES:
+		greybox.set_gate_open(gate, true)
+	# Dentro de la plataforma de la sala 1 y de la terraza alta del patio 8.
+	var platform: Vector2 = greybox.room_point(0, 114, 1)
+	for inside: Vector3 in [Vector3(platform.x, 0.5, platform.y), Vector3(-224.5, 0.5, -197.5)]:
+		assert_gt(navigation.closest_point(inside).distance_to(inside), 2.0)
+		assert_lt(navigation.route_length(inside, Vector3(0, 0, -100)), INF,
+				"Pegado a un bloque macizo sigue habiendo ruta de salida")
