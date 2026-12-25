@@ -35,8 +35,32 @@ Referencias de *sensación* (no de copia): arcades 3D de mediados de los 90, la 
 | Efectos | Sprites billboard animados de 64×64 o 128×128, 8–16 frames | — | Fuego, explosión, chispas, humo |
 
 - Filtrado de texturas: *nearest* (pixelado).
-- Iluminación: horneada (`LightmapGI`) + luces emisivas; máximo 4 luces dinámicas a la vez.
+- Iluminación: horneada en Blender (Dominio 1, ver [§3.1](#31-cómo-se-hace-el-arte-de-un-dominio)) + luces emisivas; máximo 4 luces dinámicas a la vez.
 - Niebla de distancia por Dominio para ocultar el fin del dibujado y dar atmósfera.
+
+### 3.1 Cómo se hace el arte de un Dominio
+
+El nivel de cajas (`PenalAltiplanoGreybox`) sigue mandando en medidas, colisiones, navegación y reservas; el arte solo se dibuja encima. Todo sale por código de [`art/domain_01/`](../art/domain_01/README.md) con Blender como módulo de Python, sin archivos `.blend` ni programas de pago:
+
+| Pieza | Qué es |
+|---|---|
+| Malla por zona | Hub, corredor (una, repetida en los cuatro) y cada sala; una parte `base` y otra `ceiling`, que se quita en las vistas aéreas |
+| Atlas de 512 × 512 | 64 losetas de 64 × 64 px a 16 px por metro; el alfa dice qué píxeles alumbran solos |
+| Luz horneada | Una imagen por zona, calculada con Cycles; en el juego no cuesta luces |
+| `domain_surface.gdshader` | Loseta × luz horneada. El sol de la escena no lo toca; explosiones y portales, sí |
+| `DomainArt` | Coloca las mallas y deja de dibujar las cajas, que siguen chocando |
+
+`--greybox` después de `--` (o `PURGA_GREYBOX=1`) enseña las cajas de antes. `tests/test_domain_art.gd` avisa si la planta cambia y el arte no se volvió a hornear.
+
+**Verde neón es la salida al hub** en las cuatro salas: el deflector tapa la compuerta y hay que verla desde lejos.
+
+| Zona del Dominio 1 | Lo que cuenta |
+|---|---|
+| Hub | Aquí esperan todos bajo una sola luz: el óculo sobre el portal |
+| Sala 1 · Patio de ingreso | Aquí los cuentan: columnas numeradas y el panel con la cuenta |
+| Sala 2 · Taller | Aquí trabajan: telares que nunca se apagan |
+| Sala 3 · Galería | Aquí duermen: una calle de celdas como una nave |
+| Sala 4 · Patio de vigilancia | Aquí los miran: cuatro patios a cielo abierto bajo una torre |
 
 ## 4. Paletas por Dominio
 

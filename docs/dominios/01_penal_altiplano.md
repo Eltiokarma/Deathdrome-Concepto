@@ -51,6 +51,23 @@ Interior de la sala 1, en coordenadas locales (u = X del mundo, d = metros desde
 - disparo saltando sobre el podio;
 - torres reales, bots y rendimiento con ocho Runners en salas de 216 m.
 
+## Arte (2026-12-25)
+
+Va encima de la planta sin cambiar medidas, colisiones, rampas, reservas ni navegación. Lo que cuenta cada zona y cómo se hace está en [09 §3.1](../09_ARTE_Y_AUDIO.md#31-cómo-se-hace-el-arte-de-un-dominio). `--greybox` enseña las cajas.
+
+| Zona | Triángulos | Motivo |
+|---|---:|---|
+| Hub | 3 056 | Óculo escalonado sobre el portal; avenidas de losas con chakana y filo verde; portadas de huaca |
+| Corredor (×4) | 248 | Pórticos cada 12 m y greca |
+| Sala 1 | 2 992 | Columnas numeradas del 01 al 48, celdas en dos pisos y panel de conteo sobre la tarima |
+| Sala 2 | 3 212 | Telar gigante dentro del anillo: bobinas de pie, urdimbre en el techo, caldera al fondo, techo de sierra |
+| Sala 3 | 3 908 | Nave con siete pórticos escalonados, rendija de cielo y celdas con mantas |
+| Sala 4 | 8 098 | Cielo abierto con nevados, torre panóptica con ventanas cálidas y reflectores, patios A–D |
+
+El techo sigue chocando a 12 m en todas las salas. La sierra, la bóveda, el cielo y la corona de la torre pasan de ahí, pero son solo dibujo. El supersalto más alto llega a 8 m, así que en juego normal nadie los toca.
+
+Antes y después desde las mismas cámaras (`art/domain_01/cameras.json`): [hub](img/01_arte_hub.jpg) · [sala 1](img/01_arte_sala1.jpg) · [sala 2](img/01_arte_sala2.jpg) · [sala 3](img/01_arte_sala3.jpg) · [sala 4](img/01_arte_sala4.jpg).
+
 ## Salas 2–4 (escala oficial, 2026-11-06)
 
 Mismo formato que la sala 1: 216 × 216 m, techo de 12 m, deflector de 18 × 2 m a 8 m de la entrada, plataformas a +3 m con rampas de 9 m (18.4°). Coordenadas locales: u a la derecha mirando desde el hub, d desde la entrada. Las listas exactas están en `LARGE_ROOMS` de `penal_altiplano_greybox.gd`. Las compuertas por ronda (R1: 1–2 / R2: +3 / R3: +4) todavía no existen (PUR-036): en el greybox las cuatro salas están abiertas.
