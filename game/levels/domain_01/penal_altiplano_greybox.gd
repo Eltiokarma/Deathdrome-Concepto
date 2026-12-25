@@ -301,6 +301,9 @@ func _ready() -> void:
 	_build_reserves()
 	if is_large():
 		DomainArt.dress(self)
+		var visibility := DomainVisibility.new()
+		visibility.name = "Visibility"
+		add_child(visibility)
 
 
 ## Posición y orientación (yaw) de los ocho spawns, mirando hacia afuera.
@@ -710,6 +713,7 @@ func _build_large_room(gate: int) -> void:
 	var exit_label := _label(room, "SALIDA ↓ 0", Vector3(exit_point.x, 7.0, exit_point.y), 96,
 			false)
 	exit_label.rotation.y = atan2(axis.x, axis.z)
+	exit_label.add_to_group(DomainVisibility.LABEL_GROUP)
 
 
 ## Caja en coordenadas locales de sala: rect = [u0, u1, d0, d1].
@@ -805,7 +809,9 @@ func _build_reserves() -> void:
 		tower.position = entry[1]
 		tower.add_to_group(&"design_reserve")
 		reserves.add_child(tower)
-		_label(tower, entry[0], Vector3(0, 2.4, 0), 40)
+		# Id de la reserva: solo para revisar el greybox.
+		if not DomainArt.wanted():
+			_label(tower, entry[0], Vector3(0, 2.4, 0), 40)
 
 
 func _box(
