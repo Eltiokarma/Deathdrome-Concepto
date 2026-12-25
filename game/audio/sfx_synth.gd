@@ -2,7 +2,8 @@ class_name SfxSynth
 extends RefCounted
 ## PUR-073: todo el sonido del juego se sintetiza aquí (osciladores, barridos, ruido filtrado
 ## y envolventes). Ningún archivo de audio externo: cada sonido es una receta en código que
-## se genera una vez como PCM mono de 16 bits y queda en caché.
+## se genera una vez como PCM mono de 16 bits y queda en caché (SoundCache). El motor, los
+## golpes, la música y el ambiente tienen su propio sintetizador al lado.
 
 enum Wave { SINE, SQUARE, SAW, TRIANGLE }
 
@@ -15,7 +16,6 @@ const LOOP_GUARD := 8
 const ATTACK_S := 0.004
 const RELEASE_S := 0.012
 
-const ENGINE: StringName = &"engine"
 const LASER: StringName = &"laser"
 const BARRIER_DEPLOY: StringName = &"barrier_deploy"
 const BARRIER_HIT: StringName = &"barrier_hit"
@@ -40,39 +40,53 @@ const SHIELD_BREAK: StringName = &"shield_break"
 const COUNTDOWN_BEEP: StringName = &"countdown_beep"
 const COUNTDOWN_GO: StringName = &"countdown_go"
 const QUOTA_REACHED: StringName = &"quota_reached"
-const IMPACT: StringName = &"impact"
 
-const LOOPS: Array[StringName] = [ENGINE, LASER]
+const LOOPS: Array[StringName] = [LASER]
 const IDS: Array[StringName] = [
-	ENGINE, LASER, BARRIER_DEPLOY, BARRIER_HIT, MISSILE_LAUNCH, SHOCKWAVE_CHARGE,
+	LASER, BARRIER_DEPLOY, BARRIER_HIT, MISSILE_LAUNCH, SHOCKWAVE_CHARGE,
 	SHOCKWAVE_BLAST, SHOCKWAVE_CANCEL, RAM_DASH, ION_WHIP, DRAINER,
 	EXPLOSION, FUSION_TOWER, ANTIGRAV_ON, ANTIGRAV_OFF,
 	LOCK_WARNING, PURGE_SIREN,
 	ASCEND, LINK_PORTAL, PICKUP, DEFENSE, SHIELD_BREAK, COUNTDOWN_BEEP, COUNTDOWN_GO,
-	QUOTA_REACHED, IMPACT,
+	QUOTA_REACHED,
 ]
-
-static var _cache: Dictionary = {}
+## Sonidos grandes con versión lejana (docs/09 §5): lejos es menos agudos, comienzo más blando
+## y más sala, no solo menos volumen.
+const FAR_IDS: Array[StringName] = [
+	EXPLOSION, MISSILE_LAUNCH, SHOCKWAVE_BLAST, FUSION_TOWER, SHIELD_BREAK,
+]
+const FAR_CUTOFF_HZ := 1100.0
+const FAR_ATTACK_S := 0.03
+## Eco de la sala: [retraso en s, nivel]. Tiempos sin relación entre sí, para que no canten.
+const FAR_TAPS: Array[Vector2] = [
+	Vector2(0.0, 0.7), Vector2(0.083, 0.5), Vector2(0.151, 0.42), Vector2(0.263, 0.32),
+	Vector2(0.397, 0.22), Vector2(0.571, 0.13),
+]
 
 
 ## Sonido listo para reproducir; se genera la primera vez y después sale de la caché.
 static func stream(id: StringName) -> AudioStreamWAV:
-	if _cache.has(id):
-		return _cache[id]
-	var samples: PackedFloat32Array = render(id)
-	if samples.is_empty():
-		return null
-	var sound: AudioStreamWAV = to_stream(samples, is_loop(id))
-	_cache[id] = sound
-	return sound
+	return SoundCache.fetch(id, func() -> AudioStreamWAV:
+		var samples: PackedFloat32Array = render(id)
+		return null if samples.is_empty() else to_stream(samples, is_loop(id)))
+
+
+## Versión lejana de uno de FAR_IDS.
+static func far_stream(id: StringName) -> AudioStreamWAV:
+	return SoundCache.fetch(StringName("far_%s" % id), func() -> AudioStreamWAV:
+		return to_stream(render_far(id)))
+
+
+static func render_far(id: StringName) -> PackedFloat32Array:
+	var near: PackedFloat32Array = shape(low_pass(_recipe(id), FAR_CUTOFF_HZ), FAR_ATTACK_S, 0.0)
+	var samples := PackedFloat32Array()
+	for tap: Vector2 in FAR_TAPS:
+		mix(samples, near, tap.y, tap.x)
+	return normalize(shape(samples, ATTACK_S, 0.0, 0.1), PEAK)
 
 
 static func is_loop(id: StringName) -> bool:
 	return id in LOOPS
-
-
-static func clear_cache() -> void:
-	_cache.clear()
 
 
 ## Muestras normalizadas (-1..1) de la receta `id`; vacío si el id no existe.
@@ -227,6 +241,15 @@ static func loop_low_pass(samples: PackedFloat32Array, cutoff_hz: float) -> Pack
 	return samples
 
 
+static func low_pass(samples: PackedFloat32Array, cutoff_hz: float) -> PackedFloat32Array:
+	var alpha: float = 1.0 - exp(-TAU * cutoff_hz / MIX_RATE)
+	var low: float = 0.0
+	for index: int in range(samples.size()):
+		low += alpha * (samples[index] - low)
+		samples[index] = low
+	return samples
+
+
 static func _wave(wave: Wave, phase: float) -> float:
 	var turn: float = phase - floorf(phase)
 	match wave:
@@ -253,8 +276,6 @@ static func _note(base: PackedFloat32Array, offset_s: float, seconds: float, hz:
 
 static func _recipe(id: StringName) -> PackedFloat32Array:
 	match id:
-		ENGINE:
-			return _engine()
 		LASER:
 			return _laser()
 		BARRIER_DEPLOY:
@@ -310,21 +331,7 @@ static func _interface_recipe(id: StringName) -> PackedFloat32Array:
 					0.004, 1.2, 0.03)
 		QUOTA_REACHED:
 			return _quota_reached()
-		IMPACT:
-			return shape(mix(noise(0.16, 1400.0, 200.0, 41), tone(0.16, 170.0, 55.0), 0.9),
-					0.002, 1.6)
 	return PackedFloat32Array()
-
-
-## Motor: medio segundo con fundamental a 60 Hz, quinta y subgrave, con un latido de 10 Hz.
-## El director sube `pitch_scale` con la velocidad.
-static func _engine() -> PackedFloat32Array:
-	var samples: PackedFloat32Array = _silence(0.5)
-	loop_layer(samples, Wave.SAW, 30, 0.5, 5, 0.12)
-	loop_layer(samples, Wave.TRIANGLE, 45, 0.3)
-	loop_layer(samples, Wave.SINE, 15, 0.45)
-	loop_layer(samples, Wave.SQUARE, 60, 0.12, 5, 0.2)
-	return loop_low_pass(samples, 1100.0)
 
 
 ## Láser: zumbido agudo y trémulo; el director sube el tono con la rampa de daño.

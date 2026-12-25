@@ -1,8 +1,8 @@
 class_name MusicPlayer
 extends AudioStreamPlayer
 ## PUR-073: música del jugador. Reproduce en bucle, en orden aleatorio, los OGG y MP3 que el
-## jugador ponga en `user://music/`. El juego no trae música propia todavía: sin archivos,
-## calla. Ningún archivo de audio se incluye en el repositorio.
+## jugador ponga en `user://music/`. Sin archivos calla, y entonces toca la música propia del
+## juego (ThemePlayer). Ningún archivo de audio se incluye en el repositorio.
 
 const MUSIC_DIR := "user://music"
 const EXTENSIONS: Array[String] = ["ogg", "mp3"]
@@ -44,11 +44,17 @@ static func load_track(path: String) -> AudioStream:
 ## Baraja las pistas de `directory` y empieza por la primera. Devuelve cuántas encontró.
 func start(directory: String) -> int:
 	stop()
+	stream = null
 	tracks = list_tracks(directory)
 	tracks.shuffle()
 	_next = 0
 	play_next()
 	return tracks.size()
+
+
+## Hay música del jugador que de verdad se pudo leer: la del juego se calla.
+func has_tracks() -> bool:
+	return stream != null
 
 
 ## Pasa a la pista siguiente; una pista ilegible se salta sin detener la lista.

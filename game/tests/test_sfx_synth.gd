@@ -3,14 +3,14 @@ extends GutTest
 
 ## Duración esperada de cada sonido en segundos (los bucles, la del búfer).
 const LENGTHS: Dictionary = {
-	&"engine": 0.5, &"laser": 0.2, &"barrier_deploy": 0.35, &"barrier_hit": 0.3,
+	&"laser": 0.2, &"barrier_deploy": 0.35, &"barrier_hit": 0.3,
 	&"missile_launch": 0.7, &"shockwave_charge": 0.5, &"shockwave_blast": 0.9,
 	&"shockwave_cancel": 0.3,
 	&"ram_dash": 0.6, &"ion_whip": 0.35, &"drainer": 0.5, &"explosion": 1.3, &"fusion_tower": 1.83,
 	&"lock_warning": 0.08, &"purge_siren": 2.4, &"ascend": 1.6, &"link_portal": 0.35,
 	&"pickup": 0.22,
 	&"defense": 0.4, &"shield_break": 0.45, &"countdown_beep": 0.12, &"countdown_go": 0.45,
-	&"quota_reached": 0.6, &"impact": 0.16, &"antigrav_on": 0.6, &"antigrav_off": 0.6,
+	&"quota_reached": 0.6, &"antigrav_on": 0.6, &"antigrav_off": 0.6,
 }
 
 
@@ -53,7 +53,7 @@ func test_one_shots_start_and_end_at_zero_and_loops_join_without_click() -> void
 
 ## Sin esta copia, el reproductor de Godot interpola contra la nada y hace un clic por vuelta.
 func test_loops_carry_their_start_behind_the_end() -> void:
-	for sound: AudioStreamWAV in [SfxSynth.stream(SfxSynth.LASER), SfxSynth.stream(SfxSynth.ENGINE)]:
+	for sound: AudioStreamWAV in [SfxSynth.stream(SfxSynth.LASER), EngineSynth.layer(0)]:
 		var data: PackedByteArray = sound.data
 		assert_eq(data.size() / 2, sound.loop_end + SfxSynth.LOOP_GUARD)
 		for index: int in range(SfxSynth.LOOP_GUARD):
@@ -68,6 +68,25 @@ func test_sounds_are_distinct_and_cached() -> void:
 		var digest: int = hash(SfxSynth.stream(id).data)
 		assert_false(seen.has(digest), "%s no repite otro sonido" % id)
 		seen[digest] = id
+
+
+func test_far_versions_are_darker_softer_and_longer() -> void:
+	for id: StringName in SfxSynth.FAR_IDS:
+		var near: PackedFloat32Array = SfxSynth.samples_of(SfxSynth.stream(id))
+		var far: PackedFloat32Array = SfxSynth.samples_of(SfxSynth.far_stream(id))
+		assert_gt(far.size(), near.size() + SfxSynth.MIX_RATE / 2, "%s: queda sala" % id)
+		assert_lt(_roughness(far), _roughness(near), "%s: menos agudos" % id)
+		assert_lt(SfxSynth.peak_of(far.slice(0, 220)), SfxSynth.peak_of(near.slice(0, 220)),
+				"%s: comienzo más blando" % id)
+		assert_lt(SfxSynth.peak_of(far), 0.9)
+
+
+## Cuánto cambia de una muestra a la siguiente para su volumen: crece con los agudos.
+func _roughness(samples: PackedFloat32Array) -> float:
+	var steps := PackedFloat32Array()
+	for index: int in range(samples.size() - 1):
+		steps.append(samples[index + 1] - samples[index])
+	return SfxSynth.rms_of(steps) / SfxSynth.rms_of(samples)
 
 
 func test_synth_primitives() -> void:

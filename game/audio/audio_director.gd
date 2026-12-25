@@ -36,18 +36,23 @@ const UI_DB := -9.0
 const WARNING_DB := -7.0
 const SIREN_DB := -5.0
 
-## Motores: tono según velocidad y masa (los pesados suenan más graves).
-const ENGINE_IDLE_PITCH := 0.8
-const ENGINE_TOP_PITCH := 2.0
-const ENGINE_MASS_PITCH_MIN := 0.8
-const ENGINE_MASS_PITCH_MAX := 1.2
-const ENGINE_OVERSPEED := 1.25
-const ENGINE_LOCAL_IDLE_GAIN := 0.1
-const ENGINE_LOCAL_TOP_GAIN := 0.24
-const ENGINE_REMOTE_IDLE_GAIN := 0.05
-const ENGINE_REMOTE_TOP_GAIN := 0.14
+## Motores: el tono lo decide EngineSynth (marchas y masa); aquí, cuánto suenan.
+const ENGINE_LOCAL_IDLE_GAIN := 0.07
+const ENGINE_LOCAL_TOP_GAIN := 0.18
+const ENGINE_REMOTE_IDLE_GAIN := 0.035
+const ENGINE_REMOTE_TOP_GAIN := 0.1
 const ENGINE_UNIT_SIZE_M := 4.0
 const ENGINE_MAX_DISTANCE_M := 45.0
+## Sin gas el motor afloja; en el corte de un cambio de marcha, más.
+const ENGINE_COAST_GAIN := 0.75
+const ENGINE_SHIFT_GAIN := 0.5
+## Un golpe cerca del jugador aparta los motores este rato (docs/09 §5).
+const ENGINE_HIT_GAIN := 0.35
+const ENGINE_HIT_S := 0.2
+const ENGINE_HIT_FADE_S := 0.015
+const BLAST_NEAR_M := 30.0
+## Desde esta distancia, los sonidos grandes suenan en su versión lejana.
+const FAR_FROM_M := 35.0
 ## Motores ajenos audibles a la vez: los más cercanos al oyente.
 const MAX_REMOTE_ENGINES := 3
 const LASER_LOCAL_GAIN := 0.2
@@ -65,6 +70,16 @@ const LOCK_BEEP_FAST_S := 0.11
 const FINAL_SECONDS := 5
 const BARRIER_DEPLOY_GAP_S := 0.6
 const HIT_GAP_S := 0.14
+## Fuerza de los golpes (0..1): daño y velocidad que cuentan como golpe a fondo.
+const HIT_FULL_DAMAGE := 40.0
+const HIT_FULL_MPS := 28.0
+## Por debajo de estas velocidades, apoyarse en un muro o posarse no suena.
+const WALL_MIN_MPS := 6.0
+const LAND_MIN_MPS := 5.0
+const CRASH_GAP_S := 0.25
+const CRASH_DB := -12.0
+## Los sonidos de armas y explosiones cambian un poco de tono: nunca dos iguales.
+const PITCH_SPREAD := 0.06
 const CHARGE_PITCH_MIN := 0.5
 const CHARGE_PITCH_MAX := 2.0
 ## Los avisos bajan la música mientras suenan (docs/09 §5).
@@ -84,6 +99,10 @@ const EXIT_DRAIN_POLL_MS := 5
 var player: Runner
 ## Reproductor de `user://music/`; solo lo lleva el director global (autoload).
 var music: MusicPlayer
+## Música propia, ambiente por área e hilo que los escribe; también solo en el global.
+var theme: ThemePlayer
+var ambience: AmbiencePlayer
+var bank: SoundBank
 var _world_voices: Array[AudioStreamPlayer3D] = []
 var _ui_voices: Array[AudioStreamPlayer] = []
 var _runner_voices: Dictionary = {}
@@ -92,6 +111,10 @@ var _lockers: Dictionary = {}
 var _lock_beep_left: float = 0.0
 var _countdown_left: float = -1.0
 var _last_clock_second: int = -1
+var _engine_hit_s: float = 0.0
+var _engine_hit_gain: float = 1.0
+## Azar propio: usar el global cambiaría las simulaciones de bots con semilla.
+var _rng := RandomNumberGenerator.new()
 ## Con el juego acelerado: segundos que faltan para poder repetir cada sonido del mundo.
 var _fast_gaps: Dictionary = {}
 
@@ -101,6 +124,10 @@ class RunnerVoice:
 	extends RefCounted
 	var runner: Runner
 	var engine: AudioStreamPlayer3D
+	var gearbox := EngineSynth.Gearbox.new()
+	var on_wall: bool = false
+	var fall_mps: float = 0.0
+	var crash_gap_s: float = 0.0
 	var laser: AudioStreamPlayer3D
 	var engine_gain: float = 0.0
 	var laser_gain: float = 0.0
@@ -122,6 +149,14 @@ func _ready() -> void:
 		music = MusicPlayer.new()
 		music.name = "MusicPlayer"
 		add_child(music)
+		theme = ThemePlayer.new()
+		theme.name = "ThemePlayer"
+		add_child(theme)
+		ambience = AmbiencePlayer.new()
+		ambience.name = "AmbiencePlayer"
+		add_child(ambience)
+		bank = SoundBank.new()
+		bank.start(not music.has_tracks())
 	EventBus.secondary_fired.connect(_on_secondary_fired)
 	EventBus.shockwave_canceled.connect(_on_shockwave_canceled)
 	EventBus.runner_destroyed.connect(_on_runner_destroyed)
@@ -150,6 +185,8 @@ func _process(delta: float) -> void:
 ## Al cerrar se apaga todo: un sonido en marcha deja su reproducción viva en la mezcla
 ## y Godot avisa de instancias sin liberar.
 func _exit_tree() -> void:
+	if bank != null:
+		bank.stop()
 	for node: Node in find_children("*", "", true, false):
 		if node is AudioStreamPlayer or node is AudioStreamPlayer3D:
 			node.stop()
@@ -184,14 +221,6 @@ static func ensure_buses() -> void:
 			AudioServer.add_bus_effect(index, limiter)
 
 
-## Tono del motor: sube con la velocidad y baja con la masa del Runner.
-static func engine_pitch(ratio: float, mass: float) -> float:
-	var weight: float = clampf(sqrt(1.0 / maxf(mass, 0.01)),
-			ENGINE_MASS_PITCH_MIN, ENGINE_MASS_PITCH_MAX)
-	return weight * lerpf(ENGINE_IDLE_PITCH, ENGINE_TOP_PITCH,
-			clampf(ratio, 0.0, ENGINE_OVERSPEED))
-
-
 static func speed_ratio(runner: Runner) -> float:
 	var speed: float = Vector2(runner.velocity.x, runner.velocity.z).length()
 	return speed / maxf(runner.stats.max_speed_mps, 0.01)
@@ -212,8 +241,12 @@ func tick(delta: float) -> void:
 	_expire(_world_voices, real_s)
 	_expire(_ui_voices, real_s)
 	_tick_fast_gaps(real_s)
-	_update_runner_voices(real_s)
+	var listener: Runner = listener_runner()
+	_update_runner_voices(real_s, listener)
 	_duck_music(real_s)
+	if theme != null:
+		theme.tick(real_s, listener, music.has_tracks())
+		ambience.tick(real_s, listener)
 	if get_tree().paused:
 		return
 	_tick_lock_warning(real_s)
@@ -227,11 +260,19 @@ func _tick_fast_gaps(real_s: float) -> void:
 			_fast_gaps.erase(id)
 
 
-## Sonido suelto en un punto del mundo. Devuelve el reproductor o null si no hay sonido o,
-## con el juego acelerado, si el mismo acaba de sonar.
+## Sonido suelto en un punto del mundo; lejos suena su versión lejana, si tiene.
+## Devuelve el reproductor, o null si no hay sonido o si, con el juego acelerado, el mismo
+## acaba de sonar.
 func play_at(id: StringName, point: Vector3, volume_db: float = WORLD_DB,
 		pitch: float = 1.0, max_distance_m: float = WORLD_MAX_DISTANCE_M) -> AudioStreamPlayer3D:
 	var sound: AudioStreamWAV = SfxSynth.stream(id)
+	if id in SfxSynth.FAR_IDS and _ear_distance(point) > FAR_FROM_M:
+		sound = SfxSynth.far_stream(id)
+	return _start_world(id, sound, point, volume_db, pitch, max_distance_m)
+
+
+func _start_world(id: StringName, sound: AudioStreamWAV, point: Vector3, volume_db: float,
+		pitch: float, max_distance_m: float = WORLD_MAX_DISTANCE_M) -> AudioStreamPlayer3D:
 	if sound == null or not is_inside_tree():
 		return null
 	if is_fast():
@@ -259,7 +300,11 @@ func play_at(id: StringName, point: Vector3, volume_db: float = WORLD_DB,
 ## Sonido de interfaz o aviso: sin posición, siempre audible.
 func play_ui(id: StringName, bus: StringName = BUS_UI,
 		volume_db: float = UI_DB) -> AudioStreamPlayer:
-	var sound: AudioStreamWAV = SfxSynth.stream(id)
+	return _start_ui(id, SfxSynth.stream(id), bus, volume_db)
+
+
+func _start_ui(id: StringName, sound: AudioStreamWAV, bus: StringName, volume_db: float,
+		pitch: float = 1.0) -> AudioStreamPlayer:
 	if sound == null or not is_inside_tree():
 		return null
 	while _ui_voices.size() >= MAX_UI_VOICES:
@@ -268,7 +313,8 @@ func play_ui(id: StringName, bus: StringName = BUS_UI,
 	voice.stream = sound
 	voice.bus = bus
 	voice.volume_db = volume_db
-	voice.set_meta(&"left_s", sound.get_length() + VOICE_MARGIN_S)
+	voice.pitch_scale = pitch
+	voice.set_meta(&"left_s", sound.get_length() / pitch + VOICE_MARGIN_S)
 	add_child(voice)
 	voice.finished.connect(_release.bind(_ui_voices, voice))
 	_ui_voices.append(voice)
@@ -286,6 +332,34 @@ func _duck_music(delta: float) -> void:
 		if voice.bus == BUS_WARNINGS:
 			target = MusicPlayer.MUSIC_DB + MUSIC_DUCK_DB
 	music.volume_db = lerpf(music.volume_db, target, 1.0 - exp(-delta / MUSIC_DUCK_FADE_S))
+	theme.volume_db = music.volume_db
+
+
+func _ear() -> Vector3:
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	return camera.global_position if camera != null else Vector3.ZERO
+
+
+func _ear_distance(point: Vector3) -> float:
+	return _ear().distance_to(point)
+
+
+## Tono de un sonido suelto, un poco distinto cada vez.
+func _vary() -> float:
+	return 1.0 + _rng.randf_range(-PITCH_SPREAD, PITCH_SPREAD)
+
+
+## Golpe de `surface` con `strength` 0..1. Los que oye el jugador en su moto (`local`) van sin
+## posición y apartan los motores.
+func play_impact(surface: ImpactSynth.Surface, strength: float, point: Vector3, local: bool,
+		volume_db: float = IMPACT_DB) -> Node:
+	var sound: AudioStreamWAV = ImpactSynth.pick(surface, strength, _rng)
+	var pitch: float = ImpactSynth.pitch(strength, _rng)
+	var level_db: float = volume_db + ImpactSynth.gain_db(strength)
+	if not local:
+		return _start_world(&"impact", sound, point, level_db, pitch)
+	_engine_hit_s = ENGINE_HIT_S
+	return _start_ui(&"impact", sound, BUS_SFX, level_db, pitch)
 
 
 func world_voice_count() -> int:
@@ -345,11 +419,13 @@ func _expire(voices: Array, delta: float) -> void:
 			_release(voices, voice)
 
 
-func _update_runner_voices(delta: float) -> void:
+func _update_runner_voices(delta: float, local: Runner) -> void:
 	var runners: Array[Runner] = _runners()
-	var local: Runner = listener_runner()
 	var audible: Dictionary = _audible_remotes(runners, local)
 	var seen: Dictionary = {}
+	_engine_hit_s = maxf(0.0, _engine_hit_s - delta)
+	_engine_hit_gain = lerpf(_engine_hit_gain, ENGINE_HIT_GAIN if _engine_hit_s > 0.0 else 1.0,
+			1.0 - exp(-delta / ENGINE_HIT_FADE_S))
 	for runner: Runner in runners:
 		var id: int = runner.get_instance_id()
 		seen[id] = true
@@ -359,6 +435,7 @@ func _update_runner_voices(delta: float) -> void:
 		_configure(voice, runner == local)
 		_update_loops(voice, delta, audible.has(id))
 		_watch_weapons(voice, delta)
+		_watch_crashes(voice, delta, audible.has(id))
 	for id: int in _runner_voices.keys():
 		if not seen.has(id):
 			var gone: RunnerVoice = _runner_voices[id]
@@ -369,8 +446,7 @@ func _update_runner_voices(delta: float) -> void:
 
 ## Runners ajenos cuyo motor se oye: los MAX_REMOTE_ENGINES más cercanos al oyente.
 func _audible_remotes(runners: Array[Runner], local: Runner) -> Dictionary:
-	var camera: Camera3D = get_viewport().get_camera_3d()
-	var ear: Vector3 = camera.global_position if camera != null else Vector3.ZERO
+	var ear: Vector3 = _ear()
 	var remotes: Array[Runner] = []
 	for runner: Runner in runners:
 		if runner != local and not runner.health.destroyed:
@@ -387,15 +463,16 @@ func _audible_remotes(runners: Array[Runner], local: Runner) -> Dictionary:
 func _make_runner_voice(runner: Runner) -> RunnerVoice:
 	var voice := RunnerVoice.new()
 	voice.runner = runner
-	voice.engine = _make_loop(SfxSynth.ENGINE, ENGINE_UNIT_SIZE_M, ENGINE_MAX_DISTANCE_M)
-	voice.laser = _make_loop(SfxSynth.LASER, LASER_UNIT_SIZE_M, LASER_MAX_DISTANCE_M)
+	voice.engine = _make_loop(EngineSynth.make_stream(), ENGINE_UNIT_SIZE_M, ENGINE_MAX_DISTANCE_M)
+	voice.laser = _make_loop(SfxSynth.stream(SfxSynth.LASER), LASER_UNIT_SIZE_M, LASER_MAX_DISTANCE_M)
 	voice.charging = runner.secondary.is_charging()
 	return voice
 
 
-func _make_loop(id: StringName, unit_size_m: float, max_distance_m: float) -> AudioStreamPlayer3D:
+func _make_loop(sound: AudioStream, unit_size_m: float,
+		max_distance_m: float) -> AudioStreamPlayer3D:
 	var loop := AudioStreamPlayer3D.new()
-	loop.stream = SfxSynth.stream(id)
+	loop.stream = sound
 	loop.bus = BUS_SFX
 	loop.volume_db = SILENT_DB
 	loop.unit_size = unit_size_m
@@ -436,9 +513,15 @@ func _update_loops(voice: RunnerVoice, delta: float, audible: bool) -> void:
 	var weight: float = 1.0 - exp(-delta / LOOP_FADE_S)
 	voice.engine_gain = lerpf(voice.engine_gain, engine_target, weight)
 	voice.laser_gain = lerpf(voice.laser_gain, laser_target, weight)
-	voice.engine.pitch_scale = engine_pitch(ratio, runner.stats.mass)
+	var throttle: float = runner.last_input.throttle
+	voice.gearbox.step(ratio, throttle, not runner.is_on_floor(), delta)
+	voice.engine.pitch_scale = EngineSynth.pitch(voice.gearbox.rpm, runner.stats.mass)
+	EngineSynth.apply(voice.engine.stream, voice.gearbox.rpm)
+	var effort: float = lerpf(ENGINE_COAST_GAIN, 1.0, throttle) * _engine_hit_gain
+	if voice.gearbox.cut_s > 0.0:
+		effort *= ENGINE_SHIFT_GAIN
 	voice.laser.pitch_scale = lerpf(1.0, LASER_RAMP_PITCH, voice.ramp_s / ramp_limit)
-	_apply_loop(voice.engine, voice.engine_gain, runner.global_position)
+	_apply_loop(voice.engine, voice.engine_gain * effort, runner.global_position)
 	_apply_loop(voice.laser, voice.laser_gain, runner.global_position)
 
 
@@ -470,8 +553,47 @@ func _watch_weapons(voice: RunnerVoice, delta: float) -> void:
 	voice.drawing = drawing
 	var charging: bool = runner.secondary.is_charging()
 	if voice.charging and not charging and not runner.health.destroyed:
-		play_at(SfxSynth.SHOCKWAVE_BLAST, runner.global_position, EXPLOSION_DB)
+		_play_blast(SfxSynth.SHOCKWAVE_BLAST, runner.global_position, EXPLOSION_DB)
 	voice.charging = charging
+
+
+## Muros y caídas no tienen señal propia: se leen del contacto y de la velocidad que el
+## Runner traía justo antes de chocar.
+func _watch_crashes(voice: RunnerVoice, delta: float, audible: bool) -> void:
+	var runner: Runner = voice.runner
+	voice.crash_gap_s = maxf(0.0, voice.crash_gap_s - delta)
+	if get_tree().paused:
+		return
+	if runner.health.destroyed:
+		voice.fall_mps = 0.0
+		voice.on_wall = false
+		return
+	var grounded: bool = runner.is_on_floor()
+	var fell_mps: float = voice.fall_mps if grounded else 0.0
+	voice.fall_mps = 0.0 if grounded else maxf(voice.fall_mps, -runner.velocity.y)
+	var touching: bool = runner.is_on_wall()
+	var hit_mps: float = 0.0
+	if touching and not voice.on_wall and not _on_barrier(runner):
+		hit_mps = -runner.motor.impact_velocity.dot(runner.get_wall_normal())
+	voice.on_wall = touching
+	if voice.crash_gap_s > 0.0 or not (voice.local or audible):
+		return
+	var surface: ImpactSynth.Surface = ImpactSynth.Surface.STONE
+	if hit_mps < WALL_MIN_MPS:
+		if fell_mps < LAND_MIN_MPS:
+			return
+		surface = ImpactSynth.Surface.EARTH
+		hit_mps = fell_mps
+	voice.crash_gap_s = CRASH_GAP_S
+	play_impact(surface, hit_mps / HIT_FULL_MPS, runner.global_position, voice.local, CRASH_DB)
+
+
+## El muro de energía ya suena como barrera.
+func _on_barrier(runner: Runner) -> bool:
+	for index: int in range(runner.get_slide_collision_count()):
+		if runner.get_slide_collision(index).get_collider() is BarrierSegment:
+			return true
+	return false
 
 
 func _tick_lock_warning(delta: float) -> void:
@@ -498,6 +620,14 @@ func _tick_countdown(delta: float) -> void:
 	_countdown_left -= delta
 	if _countdown_left > 0.0 and ceili(_countdown_left) < before:
 		play_ui(SfxSynth.COUNTDOWN_BEEP)
+
+
+## Explosión: cerca del oído también aparta los motores.
+func _play_blast(id: StringName, point: Vector3, volume_db: float,
+		max_distance_m: float = WORLD_MAX_DISTANCE_M) -> void:
+	if _ear_distance(point) < BLAST_NEAR_M:
+		_engine_hit_s = ENGINE_HIT_S
+	play_at(id, point, volume_db, _vary(), max_distance_m)
 
 
 func _in_world(node: Node3D) -> bool:
@@ -530,17 +660,17 @@ func _on_secondary_fired(runner: Runner, weapon_id: StringName) -> void:
 		return
 	var point: Vector3 = runner.global_position
 	if weapon_id == &"missile":
-		play_at(SfxSynth.MISSILE_LAUNCH, point)
+		play_at(SfxSynth.MISSILE_LAUNCH, point, WORLD_DB, _vary())
 	elif weapon_id == &"ram":
-		play_at(SfxSynth.RAM_DASH, point)
+		play_at(SfxSynth.RAM_DASH, point, WORLD_DB, _vary())
 	elif weapon_id == &"ion_whip":
-		play_at(SfxSynth.ION_WHIP, point)
+		play_at(SfxSynth.ION_WHIP, point, WORLD_DB, _vary())
 	elif weapon_id == &"drainer":
-		play_at(SfxSynth.DRAINER, point)
+		play_at(SfxSynth.DRAINER, point, WORLD_DB, _vary())
 	elif weapon_id == &"shockwave":
 		var charge_s: float = Balance.get_f("weapons.shockwave.charge_s")
 		if charge_s <= 0.0:
-			play_at(SfxSynth.SHOCKWAVE_BLAST, point, EXPLOSION_DB)
+			_play_blast(SfxSynth.SHOCKWAVE_BLAST, point, EXPLOSION_DB)
 			return
 		# La carga dura lo que diga el balance: se estira o encoge con el tono.
 		var length: float = SfxSynth.stream(SfxSynth.SHOCKWAVE_CHARGE).get_length()
@@ -565,7 +695,7 @@ func _on_shockwave_canceled(runner: Runner) -> void:
 
 func _on_runner_destroyed(victim: Runner, _killer: Runner, _weapon_id: StringName) -> void:
 	if _in_world(victim):
-		play_at(SfxSynth.EXPLOSION, victim.global_position, EXPLOSION_DB)
+		_play_blast(SfxSynth.EXPLOSION, victim.global_position, EXPLOSION_DB)
 	_forget_locker(victim)
 
 
@@ -573,17 +703,36 @@ func _on_runner_destroyed(victim: Runner, _killer: Runner, _weapon_id: StringNam
 func _on_runner_damaged(victim: Runner, info: DamageInfo, _remaining: float) -> void:
 	if not _in_world(victim) or info == null:
 		return
+	var local: bool = victim == listener_runner()
+	if theme != null and (local or (is_instance_valid(info.source)
+			and info.source == listener_runner())):
+		theme.note_fight()
 	var voice: RunnerVoice = _voice_of(victim)
 	if voice != null:
 		if voice.hit_gap_s > 0.0:
 			return
 		voice.hit_gap_s = HIT_GAP_S
+	var point: Vector3 = victim.global_position
+	var strength: float = hit_strength(victim, info)
 	if info.type == Enums.DamageType.BARRIER:
-		play_at(SfxSynth.BARRIER_HIT, victim.global_position, BARRIER_DB)
-	elif victim == listener_runner():
-		play_ui(SfxSynth.IMPACT, BUS_UI, IMPACT_DB)
-	elif info.type != Enums.DamageType.LASER:
-		play_at(SfxSynth.IMPACT, victim.global_position, IMPACT_DB)
+		if local:
+			_engine_hit_s = ENGINE_HIT_S
+		play_at(SfxSynth.BARRIER_HIT, point, BARRIER_DB + ImpactSynth.gain_db(strength),
+				ImpactSynth.pitch(strength, _rng))
+	elif local or info.type != Enums.DamageType.LASER:
+		play_impact(ImpactSynth.surface_of(info.type), strength, point, local)
+
+
+## Fuerza 0..1 de un golpe: la del daño y, en choques entre motos o contra la barrera, la de la
+## velocidad con que se encontraron, si es mayor.
+static func hit_strength(victim: Runner, info: DamageInfo) -> float:
+	var strength: float = info.amount / HIT_FULL_DAMAGE
+	if info.type in [Enums.DamageType.RAM, Enums.DamageType.BARRIER]:
+		var closing: Vector3 = victim.motor.impact_velocity
+		if info.type == Enums.DamageType.RAM and is_instance_valid(info.source):
+			closing -= info.source.motor.impact_velocity
+		strength = maxf(strength, closing.length() / HIT_FULL_MPS)
+	return clampf(strength, 0.0, 1.0)
 
 
 func _on_pickup_collected(runner: Runner, _pickup_id: StringName) -> void:
@@ -607,6 +756,8 @@ func _on_purge_started() -> void:
 
 func _on_quota_reached(runner: Runner) -> void:
 	if is_instance_valid(runner) and runner == listener_runner():
+		if theme != null:
+			theme.has_quota = true
 		play_ui(SfxSynth.QUOTA_REACHED, BUS_WARNINGS, WARNING_DB)
 
 
@@ -622,7 +773,7 @@ func _on_runner_teleported(runner: Runner, _from_room: int, _to_room: int) -> vo
 
 func _on_fusion_tower_detonated(tower: Node3D, _trigger: Runner) -> void:
 	if _in_world(tower):
-		play_at(SfxSynth.FUSION_TOWER, tower.global_position, FUSION_TOWER_DB, 1.0,
+		_play_blast(SfxSynth.FUSION_TOWER, tower.global_position, FUSION_TOWER_DB,
 				FAR_MAX_DISTANCE_M)
 
 
@@ -647,6 +798,8 @@ func _on_shield_broken(runner: Runner) -> void:
 func _on_round_state_changed(state: int) -> void:
 	_countdown_left = -1.0
 	_last_clock_second = -1
+	if theme != null:
+		theme.note_round_state(state)
 	if state == RoundManager.State.COUNTDOWN:
 		_countdown_left = Balance.get_f("round.countdown_s")
 		play_ui(SfxSynth.COUNTDOWN_BEEP)

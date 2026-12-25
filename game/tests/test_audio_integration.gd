@@ -92,3 +92,46 @@ func test_music_stays_silent_without_tracks() -> void:
 	DirAccess.make_dir_recursive_absolute(TRACKS_DIR)
 	assert_eq(music.start(TRACKS_DIR), 0)
 	assert_false(music.playing, "Sin archivos no suena nada")
+
+
+func test_only_real_tracks_silence_the_own_theme() -> void:
+	var music: MusicPlayer = add_child_autofree(MusicPlayer.new())
+	DirAccess.make_dir_recursive_absolute(TRACKS_DIR)
+	assert_eq(music.start(TRACKS_DIR), 0)
+	assert_false(music.has_tracks(), "Carpeta vacía: toca la música del juego")
+	music.stream = AudioStreamMP3.new()
+	assert_true(music.has_tracks())
+
+
+func test_global_director_carries_theme_ambience_and_bank() -> void:
+	assert_eq(audio.theme.bus, AudioDirector.BUS_MUSIC)
+	assert_not_null(audio.ambience)
+	assert_not_null(audio.bank)
+	var own: AudioDirector = add_child_autofree(AudioDirector.new())
+	assert_null(own.theme, "Un director de escena no duplica la música")
+
+
+func test_volume_zero_mutes_theme_and_ambience() -> void:
+	var settings_path: String = UserSettings.path
+	UserSettings.path = "user://test_volume.json"
+	var before: Dictionary = {}
+	for key: StringName in [UserSettingsStore.MUSIC_VOLUME, UserSettingsStore.SFX_VOLUME]:
+		before[key] = UserSettings.get_value(key)
+		UserSettings.set_value(key, 0)
+	for bus: StringName in [audio.theme.bus, audio.ambience.voice().bus]:
+		assert_true(AudioServer.is_bus_mute(AudioServer.get_bus_index(bus)), "%s a cero" % bus)
+	for key: StringName in before:
+		UserSettings.set_value(key, before[key])
+	DirAccess.remove_absolute(UserSettings.path)
+	UserSettings.path = settings_path
+
+
+func test_warnings_duck_the_own_theme() -> void:
+	var calm_db: float = MusicPlayer.MUSIC_DB
+	audio.play_ui(SfxSynth.PURGE_SIREN, AudioDirector.BUS_WARNINGS, AudioDirector.SIREN_DB)
+	for _frame: int in range(60):
+		audio.tick(1.0 / 60.0)
+	assert_lt(audio.theme.volume_db, calm_db + AudioDirector.MUSIC_DUCK_DB + 1.0)
+	for _frame: int in range(200):
+		audio.tick(1.0 / 60.0)
+	assert_almost_eq(audio.theme.volume_db, calm_db, 0.5)
