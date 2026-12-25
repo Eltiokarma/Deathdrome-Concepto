@@ -9,7 +9,7 @@ const BOB_HZ := 0.6
 const SPIN_DEG_S := 90.0
 const FLOAT_Y_M := 1.0
 const RADIUS_M := 2.0
-## Misil celeste, onda naranja y defensas en tonos propios: se distinguen de lejos.
+## Cada una tiene además su silueta (`art/props/pickups.py`): no depende del color.
 const COLORS := {
 	&"missile": Color(0.35, 0.8, 1.0), &"shockwave": Color(1.0, 0.55, 0.2),
 	&"shield": Color(0.55, 0.5, 1.0), &"repair_kit": Color(0.95, 0.95, 0.95),
@@ -17,6 +17,7 @@ const COLORS := {
 	&"ram": Color(1.0, 0.3, 0.8), &"ion_whip": Color(0.3, 0.45, 1.0),
 	&"drainer": Color(0.6, 1.0, 0.2),
 }
+const ORB_COLOR := Color(0.4, 1.0, 0.45)
 
 @export var kind: StringName = &"weapon"
 @export var weapon_id: StringName = &"missile"
@@ -39,34 +40,19 @@ func _ready() -> void:
 	shape.position.y = FLOAT_Y_M
 	add_child(shape)
 	add_child(_visual)
-	var mesh := MeshInstance3D.new()
-	var material := StandardMaterial3D.new()
-	material.emission_enabled = true
-	if kind == &"health_orb":
-		var orb := SphereMesh.new()
-		orb.radius = 0.45
-		orb.height = 0.9
-		# La esfera de serie trae 4 224 triángulos para 0,9 m.
-		orb.radial_segments = 24
-		orb.rings = 12
-		material.albedo_color = Color(0.4, 1.0, 0.45)
-		orb.material = material
-		mesh.mesh = orb
-	else:
-		var box := BoxMesh.new()
-		# Las defensas son cubos; las armas, cajas alargadas.
-		var defense: bool = DefenseKit.is_defense(weapon_id)
-		box.size = Vector3(0.7, 0.7, 0.7) if defense else Vector3(0.5, 0.5, 1.1)
-		material.albedo_color = COLORS.get(weapon_id, COLORS[&"missile"])
-		box.material = material
-		mesh.mesh = box
-	material.emission = material.albedo_color * 0.7
-	_visual.add_child(mesh)
+	var color: Color = ORB_COLOR if kind == &"health_orb" else COLORS.get(
+			weapon_id, COLORS[&"missile"])
+	_visual.add_child(PropModels.instance("pickups", _model_id(), PropModels.shared(color)))
 	body_entered.connect(_on_body_entered)
 
 
 func pickup_id() -> StringName:
 	return weapon_id if kind == &"weapon" else kind
+
+
+## Un arma sin modelo propio sale con el del misil, como su color.
+func _model_id() -> StringName:
+	return pickup_id() if pickup_id() == &"health_orb" or COLORS.has(weapon_id) else &"missile"
 
 
 func respawn_time() -> float:

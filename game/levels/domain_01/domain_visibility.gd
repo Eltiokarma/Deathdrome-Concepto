@@ -206,11 +206,16 @@ func _add(node: Node3D, room: int, near: int = 0) -> void:
 		return
 	var layers: Array[int] = []
 	var box := AABB(node.global_position, Vector3.ZERO)
-	for index: int in visuals.size():
-		var visual: GeometryInstance3D = visuals[index]
-		var piece: AABB = visual.global_transform * visual.get_aabb()
-		box = piece if index == 0 else box.merge(piece)
+	var measured: bool = false
+	for visual: GeometryInstance3D in visuals:
 		layers.append(visual.layers)
+		# Un rótulo que solo se lee de cerca no decide si el objeto se ve desde otra sala.
+		if visual is Label3D and visual.visibility_range_end > 0.0 and (
+				visual.visibility_range_end <= FusionTower.LABEL_RANGE_M):
+			continue
+		var piece: AABB = visual.global_transform * visual.get_aabb()
+		box = box.merge(piece) if measured else piece
+		measured = true
 	var top: float = box.end.y
 	# La caja de un rótulo que gira hacia la cámara es un cubo del ancho del texto: sin tope
 	# pasaría por encima del muro, y nada de lo que se juega llega al techo.
