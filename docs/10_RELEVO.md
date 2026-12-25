@@ -2,12 +2,13 @@
 
 ## 2026-12-25 · Claude: arte del Dominio 1 hecho en Blender
 
-**Rama:** `claude/dazzling-gates-75mvlu`, sobre `main` (`14c35dd`). Sin PR ni fusión: lo decide Karma cuando vea las capturas.
+**Rama:** `claude/dazzling-gates-75mvlu`, sobre `main` (`14c35dd`). Va a `main` por el PR #21, a pedido de Karma («llévalo a main»). Tutorial en video, en página privada: https://claude.ai/artifact/Xd8cxVgybUzP43EML4pf9J
 
 **Pedido de Karma:** «diseña un mejor mapa en 3d con lo nuevo que sabemos de Blender» y avanzar en paralelo. Con esto se levanta la espera de no tocar arte ni mapas. Los vehículos van por otro canal.
 
 **Qué hay ahora:**
 - **Hub, corredores y las cuatro salas vestidos,** cada uno con lo que cuenta: [ficha del Dominio](dominios/01_penal_altiplano.md#arte-2026-12-25). La planta, las colisiones, la navegación y las reservas no cambiaron.
+- **Sala 3 con los costados más claros,** también a pedido de Karma: la luz media del suelo pasa de 0,04 a 0,09 en el canal y de 0,06 a 0,12 en el mirador. La nave central sigue siendo lo más claro (0,13).
 - **Taller de arte por código** en [`art/domain_01/`](../art/domain_01/README.md): Blender como módulo de Python, atlas de 512 × 512, una malla y una imagen de luz por zona. Rehacer una sala toma 4 minutos, o 10 segundos en borrador.
 - **`DomainArt`** pone las mallas y deja de dibujar las cajas. `--greybox` las devuelve.
 - **`DomainVisibility`** no dibuja lo que tapan los muros de otra sala. Solo cambia capas de dibujo, así que radar, bots y reglas no se enteran.
@@ -34,6 +35,7 @@
 - Nadie ha jugado con el arte puesto.
 - Desde los patios del fondo de la sala 4 no se comprobó si se reconoce la salida.
 - Pickups, torres y portales siguen siendo formas simples.
+- El cartel del portal dice siempre «PORTAL / CUMPLE TU CUOTA», incluso con la cuota cumplida, y de lejos se encima con «ÁREA 0» (`round_portal.tscn`).
 - `--overview-preview --purge-preview` muestra un rato la cámara bajo el suelo del hub. Con `--greybox` pasa igual: es de antes y solo afecta a esa vista de demostración.
 
 ## 2026-12-24 · Claude (segunda tanda): la espera sigue a un bot, partida guardada, accesibilidad, inglés y benchmark
