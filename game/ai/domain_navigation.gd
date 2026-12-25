@@ -285,6 +285,11 @@ func _add_ground(source: NavigationMeshSourceGeometryData3D, to_local: Transform
 		var b: Vector3 = axis * far + side * half
 		rects.append(Rect2(Vector2(minf(a.x, b.x), minf(a.z, b.z)),
 				Vector2(absf(b.x - a.x), absf(b.z - a.z))))
+	for patio: int in DomainPatios.LAYOUTS:
+		var low: Vector2 = _greybox.room_point(-DomainPatios.HALF - margin, -margin, patio)
+		var high: Vector2 = _greybox.room_point(DomainPatios.HALF + margin,
+				DomainPatios.SIZE + margin, patio)
+		rects.append(Rect2(low, high - low).abs())
 	var faces := PackedVector3Array()
 	for rect: Rect2 in rects:
 		var p0 := Vector3(rect.position.x, 0, rect.position.y)

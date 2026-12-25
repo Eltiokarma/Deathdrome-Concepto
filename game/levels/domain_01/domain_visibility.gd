@@ -4,10 +4,10 @@ extends Node
 ## enlace y rótulos de las salas donde no está la cámara. Solo cambia `layers`, nunca
 ## `visible`: el radar pregunta por la visibilidad de los pickups, y aquí nada es de juego.
 ##
-## Por qué se puede: las cuatro salas tienen muros de `room_ceiling` y un deflector de suelo a
-## techo tras su puerta, así que por las conexiones no se ve el interior de otra sala. Con la
-## cámara más alta que los muros (espectador, vistas aéreas) se mira objeto por objeto si la
-## línea pasa por encima. Fuera del nivel no se esconde nada.
+## Por qué se puede: salas y patios tienen muros de `room_ceiling` y un deflector de suelo a
+## techo tras cada puerta. Un área solo se ve desde otra por sus puertas o, con la cámara más
+## alta que los muros (espectador, vistas aéreas), por encima: se mira objeto por objeto si la
+## línea sale de un área y entra en la otra por un hueco. Fuera del nivel no se esconde nada.
 
 ## Grupo de los rótulos del nivel que solo se leen desde su propia zona.
 const LABEL_GROUP := &"zone_label"
@@ -23,6 +23,7 @@ const SHIELD_END_M := 10.0
 const LOW_MARGIN_M := 1.0
 ## Desde este ancho un objeto se prueba por sus esquinas y no solo por el centro.
 const WIDE_M := 10.0
+const DOOR_MARGIN_M := 3.0
 const MOVE_M := 0.25
 
 var _greybox: PenalAltiplanoGreybox
@@ -62,7 +63,7 @@ func collect() -> void:
 	if art == null:
 		return
 	for zone: Node in art.get_children():
-		_add(zone as Node3D, -1)
+		_add(zone as Node3D, -1, zone.get_meta(&"area"))
 
 
 func update_from(eye: Vector3) -> void:
@@ -84,15 +85,9 @@ func shown() -> Dictionary:
 func _sees(eye: Vector3, area: int, low: bool, prop: Dictionary) -> bool:
 	if area < 0:
 		return true
-	if low:
-		# Pasado el deflector de una sala, tampoco se ven el hub ni el resto del arte. Una
-		# bóveda que pasa del muro solo tiene cara por dentro: desde otra sala se vería rota.
-		var deep: bool = area > 0 and (
-				eye.dot(_greybox.GATES[area]) > _greybox.corridor_end + SHIELD_END_M)
-		if prop.room < 0:
-			return not deep or prop.near[area]
-		return not deep if prop.room == 0 else prop.room == area
-	if prop.room < 0 or prop.room == area:
+	if low and not _may_see_low(eye, area, prop):
+		return false
+	if prop.room < 0 or prop.room == area or low and prop.room == 0:
 		return true
 	for point: Vector3 in prop.points:
 		if ((area == 0 or _clears(eye, point, area))
@@ -101,16 +96,43 @@ func _sees(eye: Vector3, area: int, low: bool, prop: Dictionary) -> bool:
 	return false
 
 
-## Si la línea de `inside` (en la sala `gate`) a `outside` sale por encima del muro o por la
+## Con la cámara bajo la corona de los muros: si el área del objeto puede asomar desde esta.
+func _may_see_low(eye: Vector3, area: int, prop: Dictionary) -> bool:
+	# Pasado el deflector de una sala, tampoco se ven el hub ni el resto del arte. Una
+	# bóveda que pasa del muro solo tiene cara por dentro: desde otra sala se vería rota.
+	var deep: bool = DomainPatios.is_patio(area) or area > 0 and (
+			eye.dot(_greybox.GATES[area]) > _greybox.corridor_end + SHIELD_END_M)
+	if prop.room < 0:
+		return not deep or _touch(area, prop.near)
+	if prop.room == 0:
+		return not deep
+	return area != 0 and _touch(area, prop.room)
+
+
+## Si dos áreas son la misma, comparten una puerta o están a los dos lados de un patio.
+static func _touch(a: int, b: int) -> bool:
+	if a == b:
+		return true
+	if not DomainPatios.is_patio(a) and not DomainPatios.is_patio(b):
+		return a * b != 0 and (a - b) % 2 != 0
+	if not DomainPatios.is_patio(a):
+		return a in DomainPatios.rooms_of(b)
+	return DomainPatios.rooms_of(a).any(func(room: int) -> bool: return (
+			room == b or DomainPatios.is_patio(b) and room in DomainPatios.rooms_of(b)))
+
+
+## Si la línea de `inside` (en el área `gate`) a `outside` sale por encima del muro o por una
 ## puerta sin dar en el deflector.
 func _clears(inside: Vector3, outside: Vector3, gate: int) -> bool:
+	if DomainPatios.is_patio(gate):
+		return _clears_patio(inside, outside, gate)
 	var a: Vector2 = _local(inside, gate)
 	var b: Vector2 = _local(outside, gate)
 	var size: float = 2.0 * _greybox.room_half
-	# El ojo puede estar en la conexión, no en la sala: no hay muro que lo encierre.
-	if a.y <= 0.0:
-		return true
 	var step: Vector2 = b - a
+	if a.y <= 0.0 and (inside.y >= _greybox.GATE_HEIGHT or b.y <= 0.0
+			or absf(a.x + step.x * (SHIELD_MID_M - a.y) / step.y) < SHIELD_HALF_M):
+		return inside.y >= _greybox.GATE_HEIGHT or b.y <= 0.0 and _leaves_by_hub(a, b)
 	var leave: float = 1.0
 	if absf(b.x) > _greybox.room_half:
 		leave = minf(leave, (signf(b.x) * _greybox.room_half - a.x) / step.x)
@@ -121,10 +143,53 @@ func _clears(inside: Vector3, outside: Vector3, gate: int) -> bool:
 	if lerpf(inside.y, outside.y, leave) >= _greybox.room_ceiling:
 		return true
 	var door: Vector2 = a + step * leave
+	if absf(door.x) > _greybox.room_half - 0.01:
+		return _in_door(door.y, DomainPatios.DOORS[gate]) and _greybox.is_gate_open(
+				DomainPatios.beside(gate, door.x))
 	if door.y > 0.01 or absf(door.x) > _greybox.GATE_WIDTH / 2.0:
 		return false
 	return a.y <= SHIELD_END_M or absf(
 			a.x + step.x * (SHIELD_MID_M - a.y) / step.y) > SHIELD_HALF_M
+
+
+## Desde una conexión (`a`) hacia atrás solo se sale por la boca del hub.
+func _leaves_by_hub(a: Vector2, b: Vector2) -> bool:
+	var mouth: float = _greybox.hub_radius - _greybox.corridor_end
+	var at: float = b.x if b.y >= mouth else a.x + (b.x - a.x) * (mouth - a.y) / (b.y - a.y)
+	return absf(at) < _greybox.GATE_WIDTH / 2.0
+
+
+## Lo mismo en un patio, por el muro (más allá de su grueso) o por una de sus dos puertas.
+func _clears_patio(inside: Vector3, outside: Vector3, patio: int) -> bool:
+	var axis: Vector3 = _greybox.area_axis(patio)
+	var origin: float = DomainPatios.near(_greybox)
+	var a := Vector2(inside.dot(axis.cross(Vector3.UP)), inside.dot(axis)) - Vector2.ONE * origin
+	var b := Vector2(outside.dot(axis.cross(Vector3.UP)), outside.dot(axis)) - (
+			Vector2.ONE * origin)
+	var step: Vector2 = b - a
+	var leave: float = 1.0
+	var side: int = -1
+	for index: int in 2:
+		var bound: float = 0.0 if b[index] < 0.0 else DomainPatios.SIZE
+		if b[index] >= 0.0 and b[index] <= DomainPatios.SIZE:
+			continue
+		var at: float = clampf((bound - a[index]) / step[index], 0.0, 1.0)
+		if at <= leave:
+			leave = at
+			side = index if bound == 0.0 else 2
+	if side < 0 or lerpf(inside.y, outside.y, leave) >= _greybox.room_ceiling:
+		return true
+	if side == 2 or not _greybox.is_gate_open(patio):
+		return false
+	var doors: Array = DomainPatios.doors(_greybox, patio)
+	var door: Vector2 = a + step * leave
+	return _in_door(door.y, doors[0]) if side == 0 else (
+			_in_door(door.x - DomainPatios.HALF, doors[1]))
+
+
+## El muro tiene un metro de grueso: el margen cubre a quien lo cruza en diagonal.
+static func _in_door(at: float, door: Array) -> bool:
+	return at > door[0] - DOOR_MARGIN_M and at < door[1] + DOOR_MARGIN_M
 
 
 func _local(point: Vector3, gate: int) -> Vector2:
@@ -132,8 +197,8 @@ func _local(point: Vector3, gate: int) -> Vector2:
 	return Vector2(point.dot(axis.cross(Vector3.UP)), point.dot(axis) - _greybox.corridor_end)
 
 
-## `room` −1 es arte: `near` dice desde qué salas es propio (la sala y su conexión).
-func _add(node: Node3D, room: int) -> void:
+## `room` −1 es arte de la zona `near`.
+func _add(node: Node3D, room: int, near: int = 0) -> void:
 	var visuals: Array[Node] = node.find_children("*", "GeometryInstance3D", true, false)
 	if node is GeometryInstance3D:
 		visuals.append(node)
@@ -156,13 +221,6 @@ func _add(node: Node3D, room: int) -> void:
 		for x: float in [box.position.x, box.end.x]:
 			for z: float in [box.position.z, box.end.z]:
 				points.append(Vector3(x, reach, z))
-	var near: Dictionary = {}
-	if room < 0:
-		for gate: int in _greybox.GATES:
-			# Un metro adentro de la conexión y de la sala: a quien toque, es de esa sala.
-			var axis: Vector3 = _greybox.GATES[gate]
-			near[gate] = (box.grow(1.0).has_point(axis * (_greybox.corridor_end - 5.0))
-					or box.grow(1.0).has_point(axis * (_greybox.corridor_end + 5.0)))
 	_props.append({
 		"node": node, "room": room, "visuals": visuals, "layers": layers, "points": points,
 		"near": near, "shown": true,

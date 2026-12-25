@@ -47,10 +47,11 @@ func test_floor_heights_and_slopes() -> void:
 
 
 func test_three_height_levels_per_room_with_continuous_ramps() -> void:
-	for gate: int in Layout.GATES:
+	for gate: int in Layout.areas():
 		var layout: Dictionary = Layout.room_layout(gate)
 		assert_gt(layout.ledges.size(), 0, "Sala %d: nivel +3" % gate)
-		assert_gt(layout.get("decks", []).size(), 0, "Sala %d: nivel +6" % gate)
+		if not DomainPatios.is_patio(gate):
+			assert_gt(layout.get("decks", []).size(), 0, "Sala %d: nivel +6" % gate)
 		for deck: Array in layout.decks:
 			var center: Vector3 = _room3((deck[0] + deck[1]) / 2.0, (deck[2] + deck[3]) / 2.0,
 					gate)
@@ -72,7 +73,7 @@ func test_three_height_levels_per_room_with_continuous_ramps() -> void:
 func test_bridges_tunnels_and_kickers_geometry() -> void:
 	var slab_count: int = 0
 	var kicker_count: int = 0
-	for gate: int in Layout.GATES:
+	for gate: int in Layout.areas():
 		var layout: Dictionary = Layout.room_layout(gate)
 		for slab: Array in layout.get("slabs", []):
 			slab_count += 1
@@ -189,7 +190,7 @@ func test_every_spawn_point_holds_a_weapon_that_arms_whoever_appears() -> void:
 func test_reserves_hidden_from_hub_at_gun_and_jump_height() -> void:
 	var reserves: Array[Node] = get_tree().get_nodes_in_group(&"design_reserve")
 	var expected: int = 0
-	for gate: int in Layout.GATES:
+	for gate: int in Layout.areas():
 		expected += Layout.room_layout(gate).reserves.size()
 	assert_eq(reserves.size(), expected)
 	var viewpoints: Array[Vector3] = []
@@ -332,6 +333,9 @@ func _in_layout(point: Vector3) -> bool:
 		if along > greybox.corridor_end + inset and along < room_end - inset:
 			if lateral < greybox.room_half - inset:
 				return true
+	for patio: int in DomainPatios.LAYOUTS:
+		if DomainPatios.contains(greybox, patio, point, Layout.WALL + inset):
+			return true
 	return false
 
 

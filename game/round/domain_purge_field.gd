@@ -10,21 +10,29 @@ extends PurgeField
 ## Metros recorridos por los frentes desde el comienzo de la Purga.
 var travel: float = 0.0
 var _fronts: Dictionary = {}
+## Por patio, los dos brazos de la escuadra: uno por cada sala que une.
+var _patio_fronts: Dictionary = {}
 @onready var layout: Node = get_node(layout_path)
 
 
 func _ready() -> void:
 	super._ready()
 	for gate: int in layout.GATES:
-		var front := MeshInstance3D.new()
-		front.name = "Front%d" % gate
-		var box := BoxMesh.new()
-		box.size = Vector3(1, 1, 1)
-		front.mesh = box
-		front.material_override = $Wall.material_override
-		front.visible = false
-		add_child(front)
-		_fronts[gate] = front
+		_fronts[gate] = _make_front("Front%d" % gate)
+	for patio: int in DomainPatios.LAYOUTS:
+		_patio_fronts[patio] = [_make_front("Front%dA" % patio), _make_front("Front%dB" % patio)]
+
+
+func _make_front(id: String) -> MeshInstance3D:
+	var front := MeshInstance3D.new()
+	front.name = id
+	var box := BoxMesh.new()
+	box.size = Vector3(1, 1, 1)
+	front.mesh = box
+	front.material_override = $Wall.material_override
+	front.visible = false
+	add_child(front)
+	return front
 
 
 func reset() -> void:
@@ -32,8 +40,8 @@ func reset() -> void:
 	hub_radius = layout.hub_radius if layout != null else hub_radius
 	radius = hub_radius
 	travel = 0.0
-	for front: MeshInstance3D in _fronts.values():
-		front.visible = false
+	for front: Node in find_children("Front*", "MeshInstance3D", false, false):
+		(front as MeshInstance3D).visible = false
 
 
 ## Distancia al centro del hub a la que está el frente de cada sala.
@@ -55,7 +63,18 @@ func contains(point: Vector3) -> bool:
 		return Vector2(point.x, point.z).length() >= radius
 	if not layout.is_gate_open(area):
 		return true
-	return point.dot(layout.GATES[area]) >= front_along()
+	return _along(point, area) >= front_along()
+
+
+## Distancia de un punto a lo largo de su área. En un patio manda el eje de la sala más
+## lejano: su frente es una escuadra que llega a cada puerta a la vez que el de esa sala.
+func _along(point: Vector3, area: int) -> float:
+	if not DomainPatios.is_patio(area):
+		return point.dot(layout.GATES[area])
+	var far: float = -INF
+	for room: int in DomainPatios.rooms_of(area):
+		far = maxf(far, point.dot(layout.GATES[room]))
+	return far
 
 
 func _advance(delta: float, speed: float) -> void:
@@ -80,3 +99,24 @@ func _update_fronts() -> void:
 		front.scale = Vector3(width, visual_height, 0.5)
 		if absf(axis.x) > 0.5:
 			front.scale = Vector3(0.5, visual_height, width)
+	for patio: int in _patio_fronts:
+		_update_patio_front(patio, along)
+
+
+func _update_patio_front(patio: int, along: float) -> void:
+	var near: float = DomainPatios.near(layout)
+	var reach: float = along - near
+	var showing: bool = (travel < max_travel() and layout.is_gate_open(patio)
+			and reach > 0.0 and reach < DomainPatios.SIZE)
+	var rooms: Array[int] = DomainPatios.rooms_of(patio)
+	for index: int in 2:
+		var front: MeshInstance3D = _patio_fronts[patio][index]
+		front.visible = showing
+		if not showing:
+			continue
+		var axis: Vector3 = layout.GATES[rooms[index]]
+		var across: Vector3 = layout.GATES[rooms[1 - index]]
+		front.position = (axis * along + across * (near + reach * 0.5)
+				+ Vector3.UP * visual_height * 0.5)
+		front.scale = Vector3(0.5, visual_height, reach) if absf(axis.x) > 0.5 else Vector3(
+				reach, visual_height, 0.5)

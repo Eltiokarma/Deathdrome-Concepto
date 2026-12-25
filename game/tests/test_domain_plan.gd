@@ -54,6 +54,10 @@ func test_does_not_draw_from_a_greybox_that_is_not_in_the_tree() -> void:
 func test_rooms_keep_the_level_scale_and_touch_neither_the_hub_nor_each_other() -> void:
 	var rooms: Array[Rect2] = _rects('class="room"')
 	assert_eq(rooms.size(), PenalAltiplanoGreybox.GATES.size(), "Una planta por sala")
+	for patio: Rect2 in _rects('class="patio"'):
+		assert_almost_eq(patio.size.x, DomainPatios.SIZE * PLAN.PX_PER_M, 0.2)
+		for room: Rect2 in rooms:
+			assert_false(patio.intersects(room), "Un patio no pisa una sala")
 	var side: float = _greybox.room_half * 2.0 * PLAN.PX_PER_M
 	var hub: Rect2 = _hub_box()
 	assert_almost_eq(hub.size.x, _greybox.hub_radius * 2.0 * PLAN.PX_PER_M, 0.2)
@@ -66,7 +70,7 @@ func test_rooms_keep_the_level_scale_and_touch_neither_the_hub_nor_each_other() 
 
 
 func test_every_room_is_numbered() -> void:
-	for gate: int in PenalAltiplanoGreybox.GATES:
+	for gate: int in PenalAltiplanoGreybox.areas():
 		assert_string_contains(_svg, ">%d</text>" % gate)
 
 
@@ -135,9 +139,9 @@ func test_every_antigrav_section_draws_its_box_and_button_inside_its_room() -> v
 ## dentro de su sala y en la posición del nivel. Las torres (T) no son pickups: llevan la
 ## suya (prueba siguiente).
 func test_every_pickup_draws_its_mark_where_the_level_has_it() -> void:
-	var rooms: Array[Rect2] = _rects('class="room"')
+	var rooms: Array[Rect2] = _rects('class="room"') + _rects('class="patio"')
 	var expected: Dictionary = {&"attack": 0, &"defense": 0, &"health": 0}
-	for gate: int in PenalAltiplanoGreybox.GATES:
+	for gate: int in PenalAltiplanoGreybox.areas():
 		var reserves: Dictionary = PenalAltiplanoGreybox.room_layout(gate).reserves
 		for id: String in reserves:
 			var kind: StringName = PLAN.pickup_kind(id, gate)
@@ -165,11 +169,11 @@ func test_every_pickup_draws_its_mark_where_the_level_has_it() -> void:
 ## Cada torre de fusión de las reservas tiene su aro en la posición del nivel, dentro de su
 ## sala y con el radio de la explosión a escala; su punto no pisa el rombo de un portal.
 func test_every_tower_draws_its_blast_ring_where_the_level_has_it() -> void:
-	var rooms: Array[Rect2] = _rects('class="room"')
+	var rooms: Array[Rect2] = _rects('class="room"') + _rects('class="patio"')
 	var radius: float = Balance.get_f("hazards.fusion_tower.radius_m") * PLAN.PX_PER_M
 	assert_almost_eq(PLAN.tower_ring_px(), radius, 0.001)
 	var towers: int = 0
-	for gate: int in PenalAltiplanoGreybox.GATES:
+	for gate: int in PenalAltiplanoGreybox.areas():
 		var reserves: Dictionary = PenalAltiplanoGreybox.room_layout(gate).reserves
 		var portals: Dictionary = PenalAltiplanoGreybox.LINK_PORTALS.get(gate, {})
 		for id: String in reserves:

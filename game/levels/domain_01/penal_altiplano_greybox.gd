@@ -59,10 +59,14 @@ const LARGE_BLOCKS := [
 	[-82, -78, 90, 94, 0], [78, 82, 90, 94, 0], [-82, -78, 134, 138, 0], [78, 82, 134, 138, 0],
 	[-60, -44, 100, 101, 1.2], [44, 60, 100, 101, 1.2], [-60, -44, 127, 128, 1.2],
 	[44, 60, 127, 128, 1.2], [-78, -62, 114, 115, 1.2], [62, 78, 114, 115, 1.2],
+	# Pantallas frente a las puertas de los patios.
+	[-89, -88, 69, 89, 0], [88, 89, 69, 89, 0], [-72, -68, 100, 104, 0], [68, 72, 100, 104, 0],
 ]
 ## Plataformas a LARGE_LEDGE_HEIGHT: pasarelas perimetrales y plataforma central.
 const LARGE_LEDGES := [
-	[-108, -96, 24, 216], [96, 108, 24, 216], [-96, 96, 204, 216], [-20, 20, 94, 134],
+	# Las laterales se cortan frente a las puertas de los patios (ver `LARGE_SLABS`).
+	[-108, -96, 24, 70], [-108, -96, 86, 216], [96, 108, 24, 70], [96, 108, 86, 216],
+	[-96, 96, 204, 216], [-20, 20, 94, 134],
 ]
 ## Rampas: [u_pie, d_pie, dirección cuesta arriba (u, d), ancho, altura del pie (opcional)].
 ## Todas suben 3 m en 9 m (18.4°); con pie a +3 m llevan a un mirador de +6 m.
@@ -80,7 +84,11 @@ const LARGE_DECKS := [[-24, -12, 204, 216], [12, 24, 204, 216], [-6, 6, 104, 118
 ## Losas suspendidas (puentes y techos de túnel): [u0, u1, d0, d1, altura de la cara superior].
 ## Puentes a +3 desde la plataforma central a las pasarelas laterales (se pasa por debajo con
 ## 2.5 m libres) y puente a +6 entre los dos miradores norte.
-const LARGE_SLABS := [[-96, -20, 120, 128, 3], [20, 96, 120, 128, 3], [-12, 12, 206, 214, 6]]
+## Los dos últimos cruzan por encima del paso a los patios.
+const LARGE_SLABS := [
+	[-96, -20, 120, 128, 3], [20, 96, 120, 128, 3], [-12, 12, 206, 214, 6],
+	[-108, -96, 70, 86, 3], [96, 108, 70, 86, 3],
+]
 ## Campo de pilares 4 × 4 m alineado: calles rectas de 10 m entre columnas.
 const LARGE_PILLAR_ROWS := [34, 48, 62, 76]
 const LARGE_PILLAR_STEP := 14.0
@@ -151,6 +159,7 @@ const LARGE_ROOMS := {
 			[-74, -66, 182, 190, 0], [66, 74, 182, 190, 0], [-6, 6, 198, 202, 0],
 			# Bloques centrales: cortan las diagonales entre las dos plataformas.
 			[-3, 3, 81, 87, 0], [-3, 3, 105, 111, 0], [-3, 3, 129, 135, 0],
+			[-89, -88, 37, 60, 0], [88, 89, 37, 60, 0],
 		],
 		# Cada plataforma tiene un túnel a ras de suelo (d 100…108) entre la galería y el canal.
 		"ledges": [
@@ -196,6 +205,7 @@ const LARGE_ROOMS := {
 			[-80.5, -79.5, 170, 186, 1.2], [79.5, 80.5, 170, 186, 1.2],
 			[-30.5, -29.5, 74, 90, 1.2], [29.5, 30.5, 74, 90, 1.2],
 			[-30.5, -29.5, 126, 142, 1.2], [29.5, 30.5, 126, 142, 1.2],
+			[-81, -80, 70, 94, 0], [80, 81, 70, 94, 0],
 		],
 		"ledges": [[-12, 12, 96, 120], [-108, -90, 198, 216], [90, 108, 198, 216]],
 		"ramps": [
@@ -212,7 +222,7 @@ const LARGE_ROOMS := {
 		"pillars": [
 			[-70, 30, 2], [-25, 30, 2], [25, 30, 2], [70, 30, 2],
 			[-70, 85, 2], [-25, 85, 2], [25, 85, 2], [70, 85, 2],
-			[-70, 131, 2], [-25, 131, 2], [25, 131, 2], [70, 131, 2],
+			[-70, 128, 2], [-25, 131, 2], [25, 131, 2], [70, 131, 2],
 			[-70, 186, 2], [-25, 186, 2], [25, 186, 2], [70, 186, 2],
 			# Coberturas añadidas para cortar rectas largas (≤ 1.5 × láser).
 			[22, 76, 2], [43, 122, 2],
@@ -291,6 +301,9 @@ func _ready() -> void:
 			_build_large_room(gate)
 			DomainAntigrav.build_room(self, gate)
 			_build_gate(gate)
+		for patio: int in DomainPatios.LAYOUTS:
+			DomainPatios.build(self, patio)
+		_sync_patio_gates()
 	else:
 		_build_corridor(1, false)
 		_build_corridor(2, true)
@@ -372,11 +385,25 @@ func is_large() -> bool:
 
 ## Punto local de una sala (u = derecha mirando desde el hub, d = metros desde la entrada)
 ## en X/Z del mundo. En la sala 1 (norte), u coincide con X.
+## `gate` 5–8 es un patio, en sus propias coordenadas (ver DomainPatios).
 func room_point(u: float, d: float, gate: int = 1) -> Vector2:
-	var axis: Vector3 = GATES[gate]
+	var axis: Vector3 = area_axis(gate)
 	var right: Vector3 = axis.cross(Vector3.UP)
 	var world: Vector3 = axis * (corridor_end + d) + right * u
+	if DomainPatios.is_patio(gate):
+		var near: float = DomainPatios.near(self)
+		world = axis * (near + d) + right * (near + DomainPatios.HALF + u)
 	return Vector2(world.x, world.z)
+
+
+## Eje de una sala o el de la sala que orienta un patio.
+static func area_axis(area: int) -> Vector3:
+	return GATES[DomainPatios.rooms_of(area)[0] if DomainPatios.is_patio(area) else area]
+
+
+## Todas las áreas de juego fuera del hub: salas y patios.
+static func areas() -> Array:
+	return GATES.keys() + DomainPatios.LAYOUTS.keys()
 
 
 ## Punto de una conexión: `lateral` hacia la derecha del eje, `along` metros desde el muro del hub.
@@ -388,6 +415,8 @@ func corridor_point(gate: int, lateral: float, along: float) -> Vector2:
 
 ## Datos de interior de una sala a escala oficial (la sala 1 usa las constantes LARGE_*).
 static func room_layout(gate: int) -> Dictionary:
+	if DomainPatios.is_patio(gate):
+		return DomainPatios.LAYOUTS[gate]
 	if gate != 1:
 		return LARGE_ROOMS[gate]
 	var pillars: Array = []
@@ -403,7 +432,7 @@ static func room_layout(gate: int) -> Dictionary:
 	}
 
 
-## Área de un punto (solo X/Z): 0 = hub, 1–4 = sala con su conexión, -1 = fuera del nivel.
+## Área de un punto (solo X/Z): 0 = hub, 1–4 = sala con su conexión, 5–8 = patio, -1 = fuera.
 ## `inset` encoge cada área desde sus umbrales: un punto a menos de `inset` de un umbral
 ## devuelve -1. AreaTracker lo usa para no parpadear en el borde.
 func area_at(point: Vector3, inset: float = 0.0) -> int:
@@ -419,6 +448,10 @@ func area_at(point: Vector3, inset: float = 0.0) -> int:
 		var half_width: float = GATE_WIDTH / 2.0 + WALL if along <= corridor_end else room_half
 		if lateral < half_width:
 			return gate
+	if is_large():
+		for patio: int in DomainPatios.LAYOUTS:
+			if DomainPatios.contains(self, patio, point, inset):
+				return patio
 	return -1
 
 
@@ -435,9 +468,25 @@ func set_gate_open(gate: int, open: bool) -> void:
 	slab.visible = not open
 	slab.get_node("Collision").disabled = open
 	slab.collision_layer = 0 if open else 1
+	_sync_patio_gates()
+
+
+## Un patio abre sus dos puertas cuando sus dos salas están abiertas.
+func _sync_patio_gates() -> void:
+	for patio: int in DomainPatios.LAYOUTS:
+		var open: bool = is_gate_open(patio)
+		for room: int in DomainPatios.rooms_of(patio):
+			var slab: StaticBody3D = get_node_or_null("PatioGate%d_%d" % [patio, room])
+			if slab == null:
+				continue
+			slab.visible = not open
+			slab.get_node("Collision").disabled = open
+			slab.collision_layer = 0 if open else 1
 
 
 func is_gate_open(gate: int) -> bool:
+	if DomainPatios.is_patio(gate):
+		return DomainPatios.rooms_of(gate).all(is_gate_open)
 	var slab: StaticBody3D = get_node_or_null("Gate%d" % gate)
 	return slab == null or not slab.visible
 
@@ -647,42 +696,57 @@ func _build_large_room(gate: int) -> void:
 	var size: float = room_half * 2.0
 	var outer: float = room_half + WALL
 	var height: float = room_ceiling
-	_local_box(room, "Floor", gate, [-outer, outer, -WALL, size + WALL], 0.1, "floor", -0.1, false)
-	var ceiling := _local_box(room, "Ceiling", gate, [-outer, outer, -WALL, size + WALL], 0.5,
+	local_box(room, "Floor", gate, [-outer, outer, -WALL, size + WALL], 0.1, "floor", -0.1, false)
+	var ceiling := local_box(room, "Ceiling", gate, [-outer, outer, -WALL, size + WALL], 0.5,
 			"ceiling", height)
 	ceiling.add_to_group(&"greybox_ceiling")
-	_local_box(room, "WallFar", gate, [-outer, outer, size, size + WALL], height, "wall")
-	_local_box(room, "WallLeft", gate, [-outer, -room_half, 0, size], height, "wall")
-	_local_box(room, "WallRight", gate, [room_half, outer, 0, size], height, "wall")
+	local_box(room, "WallFar", gate, [-outer, outer, size, size + WALL], height, "wall")
+	DomainPatios.build_room_wall(self, room, gate, -1.0)
+	DomainPatios.build_room_wall(self, room, gate, 1.0)
 	var half_gate: float = GATE_WIDTH / 2.0
-	_local_box(room, "WallNearLeft", gate, [-outer, -half_gate, -WALL, 0], height, "wall")
-	_local_box(room, "WallNearRight", gate, [half_gate, outer, -WALL, 0], height, "wall")
-	_local_box(room, "Lintel", gate, [-half_gate, half_gate, -WALL, 0], height - GATE_HEIGHT,
+	local_box(room, "WallNearLeft", gate, [-outer, -half_gate, -WALL, 0], height, "wall")
+	local_box(room, "WallNearRight", gate, [half_gate, outer, -WALL, 0], height, "wall")
+	local_box(room, "Lintel", gate, [-half_gate, half_gate, -WALL, 0], height - GATE_HEIGHT,
 			"wall", GATE_HEIGHT)
-	var layout: Dictionary = room_layout(gate)
+	build_interior(room, gate, room_layout(gate))
+	# Número de área sobre la cara del deflector, visible desde el hub por la conexión.
+	var face: Vector2 = room_point(0, 8, gate) - Vector2(axis.x, axis.z) * 0.05
+	var number := _label(room, "%d" % gate, Vector3(face.x, 4.0, face.y), 384, false)
+	number.rotation.y = atan2(-axis.x, -axis.z)
+	var exit_point: Vector2 = room_point(0, 0.05, gate)
+	var exit_label := _label(room, "SALIDA ↓ 0", Vector3(exit_point.x, 7.0, exit_point.y), 96,
+			false)
+	exit_label.rotation.y = atan2(axis.x, axis.z)
+	exit_label.add_to_group(DomainVisibility.LABEL_GROUP)
+
+
+## Bloques, pasarelas, miradores, losas, rampas y pilares de una sala o un patio.
+func build_interior(room: Node3D, gate: int, layout: Dictionary) -> void:
+	var height: float = room_ceiling
 	var index: int = 0
 	for block: Array in layout.blocks:
 		var low: bool = block[4] > 0.0
-		_local_box(room, "Deflector" if index == 0 else "Block%d" % index, gate,
+		local_box(room, "Deflector" if index == 0 else "Block%d" % index, gate,
 				[block[0], block[1], block[2], block[3]], block[4] if low else height,
 				"block" if low or index == 0 else "wall")
 		index += 1
 	index = 0
 	for ledge: Array in layout.ledges:
-		_local_box(room, "Ledge%d" % index, gate, ledge, LARGE_LEDGE_HEIGHT, "platform")
+		local_box(room, "Ledge%d" % index, gate, ledge, LARGE_LEDGE_HEIGHT, "platform")
 		index += 1
 	index = 0
 	for deck: Array in layout.get("decks", []):
 		# Los miradores se apoyan sobre el nivel +3: el espacio bajo ellos puede ser un túnel.
-		_local_box(room, "Deck%d" % index, gate, deck, LARGE_DECK_HEIGHT - LARGE_LEDGE_HEIGHT,
+		local_box(room, "Deck%d" % index, gate, deck, LARGE_DECK_HEIGHT - LARGE_LEDGE_HEIGHT,
 				"deck", LARGE_LEDGE_HEIGHT)
 		index += 1
 	index = 0
 	for slab: Array in layout.get("slabs", []):
-		_local_box(room, "Slab%d" % index, gate, slab.slice(0, 4), SLAB_THICKNESS, "bridge",
+		local_box(room, "Slab%d" % index, gate, slab.slice(0, 4), SLAB_THICKNESS, "bridge",
 				slab[4] - SLAB_THICKNESS)
 		index += 1
 	index = 0
+	var axis: Vector3 = area_axis(gate)
 	var right: Vector3 = axis.cross(Vector3.UP)
 	for ramp: Array in layout.ramps:
 		var foot: Vector2 = room_point(ramp[0], ramp[1], gate)
@@ -702,27 +766,18 @@ func _build_large_room(gate: int) -> void:
 		index += 1
 	for pillar: Array in layout.pillars:
 		var half: float = pillar[2]
-		_local_box(room, "Pillar_%d_%d" % [pillar[0], pillar[1]], gate,
+		local_box(room, "Pillar_%d_%d" % [pillar[0], pillar[1]], gate,
 				[pillar[0] - half, pillar[0] + half, pillar[1] - half, pillar[1] + half], height,
 				"block")
-	# Número de área sobre la cara del deflector, visible desde el hub por la conexión.
-	var face: Vector2 = room_point(0, 8, gate) - Vector2(axis.x, axis.z) * 0.05
-	var number := _label(room, "%d" % gate, Vector3(face.x, 4.0, face.y), 384, false)
-	number.rotation.y = atan2(-axis.x, -axis.z)
-	var exit_point: Vector2 = room_point(0, 0.05, gate)
-	var exit_label := _label(room, "SALIDA ↓ 0", Vector3(exit_point.x, 7.0, exit_point.y), 96,
-			false)
-	exit_label.rotation.y = atan2(axis.x, axis.z)
-	exit_label.add_to_group(DomainVisibility.LABEL_GROUP)
 
 
 ## Caja en coordenadas locales de sala: rect = [u0, u1, d0, d1].
-func _local_box(
+func local_box(
 	parent: Node, id: String, gate: int, rect: Array, height: float, material: String,
 	base: float = 0.0, collide: bool = true,
 ) -> StaticBody3D:
 	var center: Vector2 = room_point((rect[0] + rect[1]) / 2.0, (rect[2] + rect[3]) / 2.0, gate)
-	var size: Vector3 = _oriented(GATES[gate],
+	var size: Vector3 = _oriented(area_axis(gate),
 			Vector3(rect[1] - rect[0], height, rect[3] - rect[2]))
 	return _box(parent, id, Vector3(center.x, base + height / 2.0, center.y), size, material,
 			collide)
@@ -776,7 +831,7 @@ func _build_reserves() -> void:
 	add_child(reserves)
 	var entries: Array = []
 	if is_large():
-		for gate: int in GATES:
+		for gate: int in areas():
 			var table: Dictionary = room_layout(gate).reserves
 			for id: String in table:
 				var source: Vector3 = table[id]

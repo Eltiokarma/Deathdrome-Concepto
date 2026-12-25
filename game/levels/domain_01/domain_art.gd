@@ -10,7 +10,7 @@ const SURFACE := preload("res://levels/domain_01/art/domain_surface.gdshader")
 const ATLAS := preload("res://levels/domain_01/art/atlas.png")
 ## Capa de dibujo propia: el sol de la escena no la alumbra, que su luz ya viene horneada.
 const RENDER_LAYER: int = 2
-const HIDDEN_GROUPS: Array[String] = ["Hub", "Podium", "Corridor", "Room"]
+const HIDDEN_GROUPS: Array[String] = ["Hub", "Podium", "Corridor", "Room", "Patio"]
 
 ## Escenas y luces ya leídas: sin esto, cada vez que se arma el nivel se releen del disco y
 ## tarda 0,35 s más.
@@ -24,12 +24,17 @@ static func dress(greybox: PenalAltiplanoGreybox) -> DomainArt:
 	var art := DomainArt.new()
 	art.name = "Art"
 	greybox.add_child(art)
-	art._place("hub", Transform3D.IDENTITY)
+	art._place("hub", 0, Transform3D.IDENTITY)
 	for gate: int in greybox.GATES:
 		var axis: Vector3 = greybox.GATES[gate]
 		var turn := Basis(axis.cross(Vector3.UP), Vector3.UP, -axis)
-		art._place("corridor", Transform3D(turn, axis * greybox.hub_radius))
-		art._place("room%d" % gate, Transform3D(turn, axis * greybox.corridor_end))
+		art._place("corridor", gate, Transform3D(turn, axis * greybox.hub_radius))
+		art._place("room%d" % gate, gate, Transform3D(turn, axis * greybox.corridor_end))
+	for patio: int in DomainPatios.LAYOUTS:
+		var axis: Vector3 = greybox.area_axis(patio)
+		var turn := Basis(axis.cross(Vector3.UP), Vector3.UP, -axis)
+		var at: Vector2 = greybox.room_point(0, 0, patio)
+		art._place("patio%d" % patio, patio, Transform3D(turn, Vector3(at.x, 0, at.y)))
 	_hide_boxes(greybox)
 	return art
 
@@ -39,13 +44,14 @@ static func wanted() -> bool:
 			or "--greybox" in OS.get_cmdline_user_args())
 
 
-func _place(zone: String, at: Transform3D) -> void:
+func _place(zone: String, area: int, at: Transform3D) -> void:
 	var path: String = FOLDER + zone + ".glb"
 	if not ResourceLoader.exists(path):
 		return
 	var root: Node3D = (_loaded(path) as PackedScene).instantiate()
 	root.name = zone.capitalize().replace(" ", "")
 	root.transform = at
+	root.set_meta(&"area", area)
 	add_child(root, true)
 	var material: ShaderMaterial = _material(zone)
 	for mesh: Node in root.find_children("*", "MeshInstance3D"):
@@ -88,4 +94,6 @@ static func _hide_boxes(greybox: PenalAltiplanoGreybox) -> void:
 static func _file_of(node_name: String) -> String:
 	if node_name.begins_with("Room"):
 		return FOLDER + "room%s.glb" % node_name.trim_prefix("Room")
+	if node_name.begins_with("Patio"):
+		return FOLDER + "patio%s.glb" % node_name.trim_prefix("Patio")
 	return FOLDER + ("corridor.glb" if node_name.begins_with("Corridor") else "hub.glb")
