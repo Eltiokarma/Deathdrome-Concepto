@@ -12,6 +12,10 @@ const ATLAS := preload("res://levels/domain_01/art/atlas.png")
 const RENDER_LAYER: int = 2
 const HIDDEN_GROUPS: Array[String] = ["Hub", "Podium", "Corridor", "Room"]
 
+## Escenas y luces ya leídas: sin esto, cada vez que se arma el nivel se releen del disco y
+## tarda 0,35 s más.
+static var _cache: Dictionary = {}
+
 
 ## Viste el nivel. Devuelve null si se pidió el greybox o la escala no es la oficial.
 static func dress(greybox: PenalAltiplanoGreybox) -> DomainArt:
@@ -39,7 +43,7 @@ func _place(zone: String, at: Transform3D) -> void:
 	var path: String = FOLDER + zone + ".glb"
 	if not ResourceLoader.exists(path):
 		return
-	var root: Node3D = (load(path) as PackedScene).instantiate()
+	var root: Node3D = (_loaded(path) as PackedScene).instantiate()
 	root.name = zone.capitalize().replace(" ", "")
 	root.transform = at
 	add_child(root, true)
@@ -52,11 +56,17 @@ func _place(zone: String, at: Transform3D) -> void:
 			mesh.add_to_group(&"greybox_ceiling")
 
 
+static func _loaded(path: String) -> Resource:
+	if not _cache.has(path):
+		_cache[path] = load(path)
+	return _cache[path]
+
+
 func _material(zone: String) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = SURFACE
 	material.set_shader_parameter(&"atlas", ATLAS)
-	material.set_shader_parameter(&"light_map", load(FOLDER + zone + "_light.png"))
+	material.set_shader_parameter(&"light_map", _loaded(FOLDER + zone + "_light.png"))
 	return material
 
 
