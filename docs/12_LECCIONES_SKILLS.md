@@ -7,20 +7,20 @@ Comparación hecha el 2026-12-25 entre [`skills-de-gerson`](https://github.com/E
 - **A medias** o **Falta**: queda pendiente, con el motivo.
 - **No aplica**: contradice una regla del juego o es de otro medio.
 
-## 1. Los seis cursos de Domestika
+## 1. Qué se estudió y qué no
 
-El repo de skills no los cita por título. Tres se reconocen por el apellido del docente en su `MAPA.md`; de los otros tres no hay rastro. De esos, abajo solo van lecciones que el repo tiene **sobre el mismo tema**: no se dice que salgan del curso.
+Corregido el 2026-12-26 con el `MAPA.md` del repo de skills. La versión anterior decía que «Props realistas» era de Daniel Gutiérrez y que había rastro de tres cursos que nunca se estudiaron.
 
-| Curso | Rastro en el repo de skills | Qué se usó aquí |
-|---|---|---|
-| Cyberpunk con Unreal (Leartes) | Sí | Luz con dueño, charcos cálidos sobre noche fría, detalle que sube por encima del jugador |
-| Escenarios low poly (Daniel Gutiérrez) | Sí | Un objeto complejo por lugar, material por cara, tope de triángulos |
-| Props realistas (Daniel Gutiérrez) | Sí | Desgaste donde algo toca; silueta antes que detalle |
-| Worldbuilding | **No hay rastro** | Por tema: una frase por lugar y qué pasa ahí |
-| Pixel art | **No hay rastro del curso** | Por tema: una rejilla, pocas rampas, sin píxeles sueltos |
-| Diseño de videojuegos | **No hay rastro del curso** | Por tema: metros convertidos a segundos, rutas, aviso y respiro |
+| Curso | Docente | Estado del estudio | Qué se usa en PURGA |
+|---|---|---|---|
+| Entorno cyberpunk con Unreal | Leartes Studios | 6 de 19 lecciones | Luz con dueño, charcos cálidos sobre noche fría, detalle que sube por encima del jugador |
+| Modelado de escenarios low poly | Daniel Gutiérrez | 7 de 15 lecciones | Un objeto complejo por lugar, material por cara, tope de triángulos |
+| Diseño de videojuegos | Arturo Monedero | 5 de 21 lecciones; tiene skill propia | Dos listas por nivel, ritmo de 2 a 4 s, dificultad, rivales (§9) |
+| Props realistas | Paula Sánchez-Ferrero | **No estudiado** | Nada. El desgaste donde algo toca sale de otras fuentes |
+| Worldbuilding | Titus Lunter | **No estudiado** | Nada. Las nueve zonas salen de otras fuentes (§3) |
+| Pixel art | Daniel Benítez | **No estudiado** | Nada, y ya no hace falta: el estilo pixelado se descartó |
 
-Si los apuntes de los tres últimos existen en otro lado, faltaría compararlos.
+La guía de zonas distintas y la de objetos con pocos triángulos (`diseno-de-videojuegos/references/`) vienen de **otras fuentes, no de los cursos**. Ninguna lección está probada en PURGA con jugadores: son hipótesis.
 
 ## 2. Diseño de niveles
 
@@ -57,11 +57,17 @@ Si los apuntes de los tres últimos existen en otro lado, faltaría compararlos.
 | Ningún costado casi negro | Aplicada | Sala 2 con más ambiente; la 3 se aclaró en la tanda anterior |
 | Algo se mueve siempre | A medias | Fuego que titila (sala 2 y patio 7) y humo de la chimenea. Hub y salas 1, 3 y 4 siguen quietos |
 | Pocas piezas, reordenadas | Ya estaba | Un módulo común para los cuatro patios y un atlas |
+| Dos zonas no coinciden en más de dos rasgos de siete | Aplicada en el plano | Tabla de las nueve zonas en [docs/09 §3.2](09_ARTE_Y_AUDIO.md#32-las-nueve-zonas-para-que-ninguna-se-confunda) |
+| Ocho siluetas negras de 50 px, juntas, se distinguen | A medias | Se comprueba con cada zona rehecha |
+| Ocho capturas en gris y sin letreros, se distinguen | A medias | Igual |
+| Cambiar solo la luz no hace otra zona | Aplicada en el plano | Cada zona tiene su material, su hito y su movimiento |
+| El color que guía es el mismo en todas y no adorna | Ya estaba | Verde: salida al hub. Amarillo con negro: rampa. Rojo con blanco: torre |
+| Una pieza de tamaño real a la vista | A medias | Puertas de celda de 2 m; falta en los patios |
 | Un descuido humano por lugar | A medias | Marcador de la cancha en 0000, nadie lo apagó. Falta en los otros tres |
 | Niebla para dar distancia | No aplica dentro | Las salas ya la tienen por escena; más niebla escondería rivales |
 | Prueba en gris y borrosa | Falta en patios | Solo se midió en las salas |
 
-## 4. Props, texturas y pixel art
+## 4. Objetos y materiales
 
 | Lección | Estado | Dónde |
 |---|---|---|
@@ -73,8 +79,10 @@ Si los apuntes de los tres últimos existen en otro lado, faltaría compararlos.
 | Desgaste donde algo pasa | A medias | Óxido que chorrea en el tanque, huellas de llanta en la cancha. Falta en muros y rampas |
 | Grupos de tres alturas | Aplicada | Horno grande, hornos chicos y muretes en el patio 7 |
 | Suelo que cuenta qué pasó | Aplicada | Tierra pisada (5), surcos sembrados (8) |
-| Una rejilla, pocas rampas, sin píxeles sueltos | Ya estaba | Atlas de 64 px por loseta a 16 px por metro, filtro *nearest* |
-| Materiales realistas y mapas normales | Aplicada en el piloto | Patio 7: 15 materiales con relieve, rugosidad y metal ([`surfaces.py`](../art/domain_01/surfaces.py)) y luz horneada con dirección. Falta el resto del Dominio. Antes decía «no aplica» por seguir el estilo de 1996, ya descartado |
+| El acabado habla antes que el color | Aplicada en el piloto | Mate, satinado y mojado por material: [`surfaces.py`](../art/domain_01/surfaces.py) |
+| Aristas duras matadas en lo construido | Aplicada en el piloto | Bisel de 7 cm en toda caja fina: [`kit.py`](../art/domain_01/kit.py) |
+| Borrar lo que no cambia la silueta | Aplicada | Runners y cajas, con tope de triángulos |
+| Materiales realistas y mapas normales | Aplicada en el piloto | Patio 7: 15 materiales con relieve, rugosidad y metal ([`surfaces.py`](../art/domain_01/surfaces.py)) y luz horneada con dirección. Falta el resto del Dominio |
 
 ## 5. Letreros
 
@@ -122,3 +130,21 @@ Si los apuntes de los tres últimos existen en otro lado, faltaría compararlos.
 - Los muros de los patios se dibujan hasta 13,6 m para tapar el revés de los techos vecinos.
 - Cajas de armas más grandes (1,3–2,1 m); el radio para recogerlas no cambió.
 - La torre pasó de naranja a rojo con blanco, el color que docs/09 le reservaba.
+
+## 9. Diseño: ritmo, rutas, armas y rivales
+
+De la skill `diseno-de-videojuegos` (Monedero, 5 de 21 lecciones). Todo es hipótesis hasta medirlo.
+
+| Lección | Estado | Dónde |
+|---|---|---|
+| Primero con cajas, después el arte | Ya estaba | `PenalAltiplanoGreybox` manda; el arte se hornea encima |
+| Meta y avance siempre a la vista | Ya estaba | Bajas que faltan, en el HUD y en el portal |
+| Una idea nueva por nivel | Aplicada | Un verbo por patio: saltar, pasar por debajo, dar la vuelta, subir |
+| Entre dos cosas únicas, de 2 a 4 s; respiro de 3 s | Por medir | §10 |
+| El aviso dura más que la peor escapatoria | Por medir | §10 |
+| Un rival no es más complejo que el jugador; varía cuándo frena, cuánto falla y qué ruta toma | Por medir | §10 |
+| Color propio por rival y silueta distinta en gris | Aplicada | Los ocho Runners |
+| Un dato del HUD se queda solo si se decide con él | Ya estaba | Centro libre |
+| Arma fuerte en sitio expuesto y de un solo acceso; comunes donde cruza la gente; salud en lugar tranquilo | Por medir | §10. **No sale de un curso**: es propuesta de la skill |
+| Ninguna arma gana más de la mitad de las bajas | Por medir | §10 |
+| Perder enseña y no borra lo ganado | A medias | Se reaparece con lo que se tenía (`respawn.keep_secondaries`). Nada explica todavía de dónde vino el golpe |

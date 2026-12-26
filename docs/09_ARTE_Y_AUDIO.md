@@ -74,6 +74,24 @@ El nivel de cajas (`PenalAltiplanoGreybox`) sigue mandando en medidas, colisione
 | Patio 7 · Horno | Aquí se quema lo que sobra: una chimenea que no para |
 | Patio 8 · Andenes | Aquí siembran para comer: terrazas hasta una chullpa |
 
+### 3.2 Las nueve zonas, para que ninguna se confunda
+
+Regla: **dos zonas no coinciden en más de dos columnas**. Se comprueba de dos maneras: el hito de cada una en negro a 50 px, y una captura de cada una en gris y sin letreros. Es una hipótesis: falta probarla con jugadores.
+
+| Zona | Qué pasa aquí | Silueta de lejos | Recorrido | Peligro propio | Hora y luz | Material que manda | Qué se mueve |
+|---|---|---|---|---|---|---|---|
+| Hub | Todos esperan | Rueda baja con un ojo en el techo | Cuatro radios | Encontrarse en el centro | Un rayo blanco del cielo; lo demás, penumbra | Basalto pulido con filos de bronce | Polvo en el rayo |
+| 1 Ingreso | Los cuentan | Filas de pilares gruesos con número | Parrilla | Te cruzan entre pilares | Tubos blancos, pareja, sin hora | Hormigón de encofrado con pintura blanca | El panel cuenta |
+| 2 Taller | Trabajan | Dientes de sierra y un telar | Anillo alto sobre un pozo | Te disparan desde arriba | Sodio ámbar sobre noche verdosa | Fierro pintado y lana | Volantes que giran |
+| 3 Galería | Duermen | Nave alta en gradas con una rendija | Una recta larga | Tiro largo sin tapar | Alba pálida por la rendija | Caliza clara y mantas rojas | Polvo que cae por la rendija |
+| 4 Vigilancia | Los miran | Torre de gradas con corona encendida | Cuatro cuartos | El foco te señala | Noche con reflectores | Hormigón con zócalo verde, malla y cable | El foco barre los patios |
+| 5 Cancha | Juegan | Dos mástiles de luz y un marcador | Campo abierto | Saltar te deja en el aire | Blanco de estadio | Pasto pisado y cal | Bichos en los focos |
+| 6 Tanque | Reparten el agua | Un tanque en patas | Por debajo | Paso bajo y angosto | Reflejo celeste del agua | Chapa remachada con óxido | Agua que gotea y tiembla |
+| 7 Horno | Queman lo que sobra | Chimenea redonda | Dar la vuelta | No ves quién viene por la curva | Fuego naranja | Ladrillo | Humo y chispas |
+| 8 Andenes | Siembran | Chullpa sobre terrazas | Subir | Caer a la terraza de abajo | Atardecer violeta con faroles | Piedra seca e ichu | El ichu al viento |
+
+Lo que **no** cambia de una a otra: verde neón es la salida al hub, amarillo con negro es rampa y rojo con blanco es torre.
+
 ## 4. Paletas por Dominio
 
 | Dominio | Base | Acento | Piso |
