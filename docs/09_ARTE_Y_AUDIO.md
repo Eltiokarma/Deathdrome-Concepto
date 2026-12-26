@@ -28,7 +28,7 @@ Referencias de *sensación* (no de copia): arcades 3D de mediados de los 90, la 
 
 | Asset | Triángulos | Textura | Notas |
 |---|---|---|---|
-| Runner | 1 500–12 000 | Material por código | Pintura con barniz, metal y caucho en un solo dibujo. Contorno de color por shader o *inverted hull* |
+| Runner | 1 500–12 000 de cerca; ≤ 1 800 desde 16 m y en el reflejo | Material por código | Pintura con barniz, metal y caucho en un solo dibujo. Contorno de color por shader o *inverted hull* |
 | Piloto | ≤ 200 | 64×64 | — |
 | Pickup | ≤ 1 000 | Color por vértice y desgaste por código | Gira y flota; una silueta por arma y defensa, una superficie ([art/props](../art/props/README.md)) |
 | Torre de fusión | ≤ 2 000 | Color por vértice y desgaste por código | Cargada: núcleo encendido y remate arriba. Descargada: apagada y con el remate caído |
@@ -42,21 +42,21 @@ Referencias de *sensación* (no de copia): arcades 3D de mediados de los 90, la 
 - Iluminación: horneada en Blender (Dominio 1, ver [§3.1](#31-cómo-se-hace-el-arte-de-un-dominio)) + luces emisivas; máximo 4 luces dinámicas a la vez.
 - Niebla de distancia por Dominio para ocultar el fin del dibujado y dar atmósfera.
 
-**Costo con todo el Dominio en alta calidad** (vista de juego, medido el 26-dic-2026). Topes por fotograma: 300 llamadas y 150 000 triángulos. Texturas: 320 MB en memoria (249 MB con solo el Horno). Los fotogramas por segundo **no** están medidos en una tarjeta de video real.
+**Costo con todo el Dominio en alta calidad** (vista de juego, medido el 26-dic-2026). Topes por fotograma: 300 llamadas y 150 000 triángulos. Texturas: unos 320 MB en memoria (249 MB con solo el Horno). Los fotogramas por segundo **no** están medidos en una tarjeta de video real.
 
 | Zona | Con reflejo: llamadas / triángulos | Sin reflejo |
 |---|---:|---:|
-| Hub | 77 / 137 645 | 48 / 79 361 |
-| Sala 1 | 70 / 92 307 | 57 / 55 223 |
-| Sala 2 | 63 / 106 365 | 47 / 61 585 |
-| Sala 3 | 74 / 88 837 | 57 / 51 499 |
-| Sala 4 | 63 / 114 455 | 49 / 70 373 |
-| Cancha | 32 / 66 305 | 23 / 33 945 |
-| Tanque | 39 / 87 939 | 27 / 43 961 |
-| Horno | 63 / 123 047 | 51 / 70 495 |
-| Andenes | 38 / 103 399 | 29 / 61 263 |
+| Hub | 68 / 99 071 | 48 / 79 361 |
+| Sala 1 | 67 / 71 031 | 57 / 55 223 |
+| Sala 2 | 60 / 74 755 | 47 / 61 585 |
+| Sala 3 | 72 / 66 767 | 57 / 51 499 |
+| Sala 4 | 61 / 88 047 | 49 / 70 373 |
+| Cancha | 31 / 46 065 | 23 / 33 945 |
+| Tanque | 38 / 67 699 | 27 / 43 961 |
+| Horno | 60 / 95 737 | 53 / 71 439 |
+| Andenes | 37 / 83 159 | 29 / 61 263 |
 
-Es una vista por zona, sin combate encima; la cámara fija más cara de las que se juegan (`0_hub_alto`) da 65 / 140 304. El hub es el que menos margen tiene.
+Es una vista por zona, sin combate. Con ocho motos peleando, el pico es de **176 llamadas y 124 882 triángulos** (`bench_domain01`, unos 90 s de juego por ronda, rondas 2 y 3). La primera medición daba 171 492 y pasaba el tope. Lo que lo bajó: casco simple de las motos desde 16 m y en el reflejo; reflejo solo de las zonas a menos de 45 m; y esferas con pocos segmentos en chispas, piloto y proyectiles.
 
 ### 3.1 Cómo se hace el arte de un Dominio
 

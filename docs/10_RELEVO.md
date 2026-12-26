@@ -1,5 +1,29 @@
 # Relevo de trabajo — Codex / Claude
 
+## 2026-12-26 · Claude: todo el Dominio 1 en alta calidad, y revisión de diseño
+
+**Rama:** `claude/dazzling-gates-75mvlu`. Sin PR: Karma pidió que se le pregunte antes de llevarla a `main`.
+
+**Pedido de Karma:** llevar la calidad del Horno a hub, salas, patios, objetos y explosiones; que cada zona se reconozca sin letrero; revisar ritmo, rutas, armas y enemigos con la guía de diseño, midiendo antes y después; y corregir [12](12_LECCIONES_SKILLS.md).
+
+**Qué hay ahora:**
+- **Las nueve zonas y el corredor** con materiales, luz horneada y algo que se mueve, propios de cada una: [09 §3.2](09_ARTE_Y_AUDIO.md#32-las-nueve-zonas-para-que-ninguna-se-confunda). Antes y ahora: [hub y salas](dominios/img/01_calidad_hub_salas.jpg), [patios](dominios/img/01_calidad_patios.jpg). Colisiones, medidas y navegación no cambiaron.
+- **Cajas, torres, portales y efectos** rehechos: [lámina](dominios/img/01_calidad_objetos.jpg).
+- **Se ve la carga de la onda** (`ChargeRing`); antes solo sonaba. **Un arco dice de dónde vino el golpe** (`HitCompass`).
+- **Las motos usan un casco simple** desde 16 m y en el reflejo. Sin eso, ocho juntas pasaban el tope de triángulos.
+- **Ningún número del balance cambió.** Se midieron tres cambios y los tres se descartaron: [12 §10](12_LECCIONES_SKILLS.md#10-lo-medido-con-la-guía-de-diseño).
+
+**Rendimiento** (`bench_domain01`, ocho motos peleando; topes 300 llamadas y 150 000 triángulos): pico de 176 llamadas y 124 882 triángulos. Por zona: [09 §3](09_ARTE_Y_AUDIO.md#3-presupuestos-técnicos).
+
+**Verificado:** `scripts/check_project.py` → 624 pruebas, 20 520 aserciones, paquete aislado arranca; `check_gdscript.py` y `validate_data.py` limpios. Miré capturas de todas las zonas.
+
+**Pendiente o sin verificar:**
+- **Nadie lo jugó.** Que las zonas se distingan lo juzgué yo, en [capturas grises sin letreros](dominios/img/01_zonas_en_gris.jpg); la más floja es la entrada de la sala 4.
+- **Fps en una tarjeta de video real:** sin medir. Texturas: 320 MB; en una GPU integrada puede doler.
+- Las salas 1 y 3 tienen las cosas más juntas de lo que pide la guía; se decide con jugadores.
+- El simulador no anota qué arma remata, solo el daño.
+- Falta la prueba de siluetas en negro a 50 px. `--greybox` y los menús no se tocaron.
+
 ## 2026-12-26 · Claude: piloto de calidad visual (Horno y Runners)
 
 **Rama:** `claude/dazzling-gates-75mvlu`. Sin PR.
@@ -13,7 +37,6 @@
 - **Opciones → «Reflejos en el piso»** apaga el segundo dibujado.
 
 **Pendiente o sin verificar:**
-- **Falta el visto bueno de Karma** para extenderlo a hub, corredores, salas 1–4, patios 5, 6 y 8, cajas, torres, portales y efectos.
 - **Fps en una tarjeta real:** sin medir. El reflejo duplica los triángulos: 100 209 contra 50 535 ([09 §3](09_ARTE_Y_AUDIO.md#3-presupuestos-técnicos)).
 - Nadie lo jugó. Siete Runners conservan su forma y solo ganaron acabado.
 - La vista `--greybox` y los menús no se tocaron.

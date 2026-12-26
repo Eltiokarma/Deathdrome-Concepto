@@ -136,9 +136,10 @@ La guía de zonas distintas y la de objetos con pocos triángulos (`diseno-de-vi
 - El techo del hub sube a cúpula solo como dibujo; choca donde siempre.
 - El verde salió del piso del hub: queda para la salida. Las compuertas llevan número.
 - Luz horneada con 20–24 muestras y limpieza de ruido; las salas, a 2 560 px.
-- El reflejo del piso llega a 110 m, no repite partículas y se apaga en Opciones.
+- El reflejo del piso llega a 95 m, solo repite las zonas a menos de 45 m, no repite partículas y se apaga en Opciones.
 - Cajas, torres y portales gastan más triángulos ([09 §3](09_ARTE_Y_AUDIO.md#3-presupuestos-técnicos)).
 - Los Andenes viven al atardecer y el resto de noche: es lo que más los separa.
+- De lejos (16 m) y en el reflejo, las motos usan un casco simple con la misma silueta.
 - El arco de golpe sale para cualquier daño y dura 1,4 s.
 
 ## 9. Diseño: ritmo, rutas, armas y rivales
@@ -152,7 +153,7 @@ De la skill `diseno-de-videojuegos` (Monedero, 5 de 21 lecciones). Todo es hipó
 | Una idea nueva por nivel | Aplicada | Un verbo por patio: saltar, pasar por debajo, dar la vuelta, subir |
 | Entre dos cosas únicas, de 2 a 4 s; respiro de 3 s | A medias | Los patios cumplen; las salas 1 y 3 van más apretadas. §10 |
 | El aviso dura más que la peor escapatoria | Aplicada en la onda | `ChargeRing`: antes solo sonaba. §10 |
-| Un rival no es más complejo que el jugador; varía cuándo frena, cuánto falla y qué ruta toma | En medición | §10 |
+| Un rival no es más complejo que el jugador; varía cuándo frena, cuánto falla y qué ruta toma | Probada y descartada | §10, experimentos B y C |
 | Color propio por rival y silueta distinta en gris | Aplicada | Los ocho Runners |
 | Un dato del HUD se queda solo si se decide con él | Ya estaba | Centro libre |
 | Arma fuerte en sitio expuesto y de un solo acceso; comunes donde cruza la gente; salud en lugar tranquilo | Probada y descartada | §10, experimento A. **No sale de un curso**: es propuesta de la skill |
@@ -181,11 +182,16 @@ Las salas 1 y 3 van por debajo de los 2 s de la guía. No se tocaron: la guía h
 
 **Experimento A, descartado: arma rara en los patios en vez de misil.** Buscaba dar un motivo para ir. Los bots no fueron más (patio 5 en ronda 1: 6 → 4 %), y en la ronda 3 quedaron eliminados más por ronda (4,4 ± 0,3 → 5,3 ± 0,3).
 
-**Experimento B, en espera: rivales que se desvían más por un arma** (`topup_route_m` de 60 a 95 m; con 78 se está midiendo). Mejoran tres cosas y empeora una, así que no entró:
+**Experimentos B y C, descartados: rivales que se desvían más por un arma** (`topup_route_m`, hoy 60 m).
 
-| Por ronda | Ronda 1 | Ronda 2 | Ronda 3 |
+- **95 m:** menos tiempo sin arma ofensiva (48 → 38 % en la ronda 3), pero las bajas de esa ronda caen de 16,5 a 14,0. Empeora.
+- **78 m, semillas 1–4:** mejoraba lo mismo (48 → 40 %) sin perder bajas (16,5 → 17,1).
+- **78 m, semillas nuevas 5–8:** la mejora no volvió a salir. Era suerte de la muestra:
+
+| 24 rondas, semillas 5–8 | Ronda 1 | Ronda 2 | Ronda 3 |
 |---|---:|---:|---:|
-| Tiempo sin arma ofensiva | 54 → 43 % | 52 → 37 % | 48 → 38 % |
-| Peleas | 10,4 → 14,6 | 12,1 → 18,6 | 17,8 → 21,5 |
-| Bots que cumplen la cuota | 4,3 → 4,8 | 2,6 → 3,1 | 1,8 → 1,4 |
-| Bajas | 10,9 → 10,4 | 13,1 → 13,8 | **16,5 → 14,0** |
+| Tiempo sin arma ofensiva | 52 → 49 % | 46 → 46 % | 43 → 44 % |
+| Bajas | 10,4 → 10,8 | 13,5 → 14,6 | 15,0 → 15,8 |
+| Bots que cumplen la cuota | 4,1 → 4,9 | 3,0 → 3,4 | 1,3 → 1,6 |
+
+Tampoco empeora nada; si jugando se ve a los rivales pasivos, 78 m es lo primero que se prueba. **De paso queda una regla:** un cambio elegido mirando unas semillas se confirma con otras.
