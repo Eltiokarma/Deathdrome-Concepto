@@ -170,3 +170,12 @@ Las salas 1 y 3 van por debajo de los 2 s de la guía. No se tocaron: la guía h
 **Aviso de la onda.** Carga 0,5 s y llega a 10 m. Desde parado no se sale rodando a tiempo; saltando sí: a 1,6 m de altura se llega en unos 0,2 s, y quedan 0,3 s para reaccionar. El fallo era que la carga solo se oía. Lo cuida `test_hit_warnings.gd`.
 
 **Experimento A, descartado: arma rara en los patios en vez de misil.** Buscaba dar un motivo para ir. Los bots no fueron más (patio 5 en ronda 1: 6 → 4 %), y en la ronda 3 quedaron eliminados más por ronda (4,4 ± 0,3 → 5,3 ± 0,3).
+
+**Experimento B, en espera: rivales que se desvían más por un arma** (`topup_route_m` de 60 a 95 m; con 78 se está midiendo). Mejoran tres cosas y empeora una, así que no entró:
+
+| Por ronda | Ronda 1 | Ronda 2 | Ronda 3 |
+|---|---:|---:|---:|
+| Tiempo sin arma ofensiva | 54 → 43 % | 52 → 37 % | 48 → 38 % |
+| Peleas | 10,4 → 14,6 | 12,1 → 18,6 | 17,8 → 21,5 |
+| Bots que cumplen la cuota | 4,3 → 4,8 | 2,6 → 3,1 | 1,8 → 1,4 |
+| Bajas | 10,9 → 10,4 | 13,1 → 13,8 | **16,5 → 14,0** |
