@@ -21,12 +21,10 @@ func _ready() -> void:
 	var body := SphereMesh.new()
 	body.radius = RADIUS_M
 	body.height = RADIUS_M * 2.0
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.albedo_color = TINT
-	body.material = material
+	body.material = FxKit.shaded(FxKit.PLASMA, {&"tone": TINT})
 	mesh.mesh = body
 	add_child(mesh)
+	FxKit.trail(self, TINT, Vector3.ZERO, false)
 
 
 ## Rumbo de salida: recto, o adelantado hacia el rival que haya dentro del cono de ayuda

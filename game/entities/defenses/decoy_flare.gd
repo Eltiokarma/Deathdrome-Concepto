@@ -3,6 +3,8 @@ extends Node3D
 ## Señuelo: bengala que atrae a los misiles desviados y se apaga a los
 ## `defenses.decoy.lifetime_s`.
 
+const TINT := Color(1.0, 0.3, 0.2)
+
 var remaining: float = 0.0
 
 
@@ -13,12 +15,10 @@ func _ready() -> void:
 	var ball := SphereMesh.new()
 	ball.radius = 0.35
 	ball.height = 0.7
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.albedo_color = Color(1.0, 0.3, 0.2)
-	ball.material = material
+	ball.material = FxKit.shaded(FxKit.PLASMA, {&"tone": TINT})
 	mesh.mesh = ball
 	add_child(mesh)
+	add_child(FxKit.embers(20, Color(1.0, 0.45, 0.2), 0.9, 3.5))
 
 
 func _physics_process(delta: float) -> void:

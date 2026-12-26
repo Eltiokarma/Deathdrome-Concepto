@@ -38,7 +38,7 @@ var manager: RoundManager
 var cooldowns: Dictionary = {}
 var _lit: bool = false
 var _material: ShaderMaterial = PropModels.own(OFF_COLOR, RING_GLOW)
-var _veil_material := StandardMaterial3D.new()
+var _veil_material: ShaderMaterial = FxKit.shaded(FxKit.VEIL)
 var _veil: MeshInstance3D
 var _label: Label3D
 var _light: OmniLight3D
@@ -166,9 +166,6 @@ func label_text() -> String:
 
 func _build_visual() -> void:
 	var radius: float = Balance.get_f("link_portals.radius_m")
-	_veil_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_veil_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_veil_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	# Aro con su marco y, en el piso, el círculo del cilindro de entrada: una sola malla.
 	var ring: MeshInstance3D = PropModels.instance("portals", &"link_ring", _material)
 	ring.name = "Ring"
@@ -176,15 +173,10 @@ func _build_visual() -> void:
 	add_child(ring)
 	_veil = MeshInstance3D.new()
 	_veil.name = "Veil"
-	var disc := CylinderMesh.new()
-	disc.top_radius = radius - TUBE_M
-	disc.bottom_radius = radius - TUBE_M
-	disc.height = 0.05
-	disc.radial_segments = 40
-	disc.rings = 0
+	var disc := QuadMesh.new()
+	disc.size = Vector2.ONE * 2.0 * (radius - TUBE_M)
 	_veil.mesh = disc
 	_veil.material_override = _veil_material
-	_veil.rotation.x = PI / 2.0
 	_veil.position.y = radius
 	add_child(_veil)
 	_label = Label3D.new()
@@ -207,7 +199,7 @@ func _apply_state(lit: bool) -> void:
 	_lit = lit
 	_material.set_shader_parameter(&"accent", color if lit else OFF_COLOR)
 	_material.set_shader_parameter(&"glow", RING_GLOW if lit else 0.0)
-	_veil_material.albedo_color = Color(color.r, color.g, color.b, 0.4)
+	_veil_material.set_shader_parameter(&"tone", color)
 	_veil.visible = lit
 	_light.visible = lit
 	_light.light_color = color
