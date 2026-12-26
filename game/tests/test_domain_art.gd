@@ -5,6 +5,8 @@ const SANDBOX := preload("res://levels/domain_01/penal_altiplano_sandbox.tscn")
 const ZONES: Array[String] = ["hub", "corridor", "room1", "room2", "room3", "room4",
 		"patio5", "patio6", "patio7", "patio8"]
 const MAX_TRIANGLES: int = 12000
+## Zonas con el material de alta calidad (traen `_dir.webp`): curvas, biseles y rejas de verdad.
+const MAX_FINE_TRIANGLES: int = 25000
 
 var _level: Node
 var _greybox: PenalAltiplanoGreybox
@@ -60,7 +62,8 @@ func test_zones_stay_inside_their_triangle_budget() -> void:
 		var triangles: int = 0
 		for mesh: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
 			triangles += mesh.mesh.get_faces().size() / 3
-		assert_between(triangles, 100, MAX_TRIANGLES, zone)
+		var fine: bool = ResourceLoader.exists(DomainArt.FOLDER + zone + "_dir.webp")
+		assert_between(triangles, 100, MAX_FINE_TRIANGLES if fine else MAX_TRIANGLES, zone)
 		root.free()
 
 
@@ -92,3 +95,23 @@ func test_ceilings_of_the_art_hide_with_the_aerial_view() -> void:
 	for node: Node3D in ceilings:
 		assert_false(node.visible)
 	_greybox.set_ceilings_visible(true)
+
+
+func test_the_mirror_camera_looks_from_under_the_floor() -> void:
+	var eye := Transform3D(Basis.from_euler(Vector3(-0.3, 0.8, 0)), Vector3(4, 3, 9))
+	var under: Transform3D = FloorMirror.mirrored(eye)
+	assert_almost_eq(under.origin, Vector3(4, -3, 9), Vector3.ONE * 0.001)
+	assert_almost_eq(under.basis.z.y, -eye.basis.z.y, 0.001, "Mira hacia arriba")
+	assert_almost_eq(under.basis.determinant(), 1.0, 0.001, "Es una rotación, no un espejo")
+
+
+func test_floor_reflections_can_be_turned_off() -> void:
+	var mirror: FloorMirror = null
+	for node: Node in _greybox.get_node("Art").get_children(true):
+		if node is FloorMirror:
+			mirror = node
+	assert_not_null(mirror)
+	UserSettings._values[UserSettingsStore.REFLECTIONS] = false
+	mirror._process(0.0)
+	assert_eq(mirror._viewport.render_target_update_mode, SubViewport.UPDATE_DISABLED)
+	UserSettings._values[UserSettingsStore.REFLECTIONS] = true

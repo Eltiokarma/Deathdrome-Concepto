@@ -49,6 +49,12 @@ def split(zone, longest=54.0):
                     piece["p"][i] = p[a] + (p[b] - p[a]) * f
                     piece["uv"][i] = uv[a] + (uv[b] - uv[a]) * f
                     local[i] = flat[a] + (flat[b] - flat[a]) * f
+            if face.get("smooth"):
+                n = np.array(face["smooth"], float)
+                piece["smooth"] = [n[i] for i in range(4)]
+                for a, b in ends:
+                    for i, f in ((a, k / count), (b, (k + 1) / count)):
+                        piece["smooth"][i] = n[a] + (n[b] - n[a]) * f
             low = local.min(0)
             piece["p"], piece["uv"] = list(piece["p"]), list(piece["uv"])
             piece["flat"] = [tuple(q - low) for q in local]

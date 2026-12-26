@@ -14,6 +14,7 @@ import math
 
 import numpy as np
 
+from fine import arch_wall, bracket_lamp, grate, rails, round_drum, tube
 from kit import LAYOUT, Zone
 from room4 import COLD, FLOOD, PAINT, SIDES, TRUSS, WARM, cable, coarse, line, panel, split, tier
 from shell import DECK, DOOR_TOP, HALF as ROOM_HALF, LEDGE, TOP, cut, door, floor_patches, interior
@@ -41,9 +42,11 @@ def doors(patio):
 
 
 # --- Lo común -------------------------------------------------------------------------------
-def shell(patio, floor, patches=(), wall=(0, 1.0), band=(24, 1.0), power=1.0, **looks):
+def shell(patio, floor, patches=(), wall=(0, 1.0), band=(24, 1.0), power=1.0, fine=False,
+          **looks):
     data = LAYOUT["patios"][str(patio)]
     zone = Zone(f"patio{patio}")
+    zone.fine = fine
     floor_patches(zone, (-HALF, HALF, 0, SIZE), *floor, patches)
     style = {"pillar": (18, 1.1), "block": (18, 1.0), "low": (18, 1.15), "ledge": (0, 1.1),
              "ledge_top": (6, 0.95), "deck": (0, 1.1), "slab": (7, 1.0), "ramp_side": (1, 0.9)}
@@ -75,7 +78,7 @@ def shell(patio, floor, patches=(), wall=(0, 1.0), band=(24, 1.0), power=1.0, **
     for at, out, width, room in entries:
         door(zone, at, out, width, room, 5200 * power)
         brakes(zone, at, out, width)
-    zone.spot(-120, -60, 230, 6.5e5 * power, (120, 124, -230), 62, COLD, 5.0)
+    zone.spot(-120, -60, 230, (1.1e6 if fine else 6.5e5) * power, (120, 124, -230), 62, COLD, 5.0)
     zone.area(0, SIZE / 2, 50, 130, 130, 16000 * power, COLD)
     return zone
 
@@ -270,42 +273,87 @@ def patio6():
 
 # --- 7 · Horno ------------------------------------------------------------------------------
 def patio7():
-    zone = shell(7, floor=(3, 0.95), wall=(BRICK, 1.0), block=(BRICK, 1.15), low=(BRICK, 1.2),
-                 pillar=(BRICK, 1.2), ledge=(BRICK, 1.1))
-    ring(zone, 0, 64, 10.2, 12.0, 0.03, CURB, 0.95, 28)
-    ring(zone, 0, 64, 23.0, 24.2, 0.03, CURB, 0.8, 40)
-    for half, z0, z1 in ((7.24, 0, 1.4), (7.12, 1.4, 2.6)):
-        tier(zone, 0, 64, half, z0, z1, 18, 1.2)
-    # Bocas del horno en las cuatro caras: son el punto cálido.
-    for side in SIDES:
-        n = np.array(side, float)
-        at = np.array([0.0, 64.0]) + n * 7.16
-        panel(zone, (*at, 4.6), side, 6.4, 4.0, FIRE, 1.0)
-        for w, z, h in ((8.4, 7.0, 0.8), (6.0, 7.8, 0.7), (3.6, 8.5, 0.6)):
-            panel(zone, (*(np.array([0.0, 64.0]) + n * 7.2), z + h / 2), side, w, h, 18, 1.35,
-                  scale=4.0)
-        zone.area(*(at + n * 1.2), 4.4, *((1.0, 6.0) if side[0] else (6.0, 1.0)), 5200,
-                  (1.0, 0.55, 0.24), (*side, -0.35))
-    for half, z0, z1 in ((7.8, 11.2, 12.6), (6.4, 12.6, 14.6), (5.2, 14.6, 16.4)):
-        tier(zone, 0, 64, half, z0, z1, BRICK, 1.25, skip="" if z0 == 11.2 else "b")
-    drum(zone, 0, 64, 4.4, 3.0, 16.4, 34, BRICK, 1.35, 8)
-    for z in (21, 27):  # zunchos
-        r = 4.4 - 1.4 * (z - 16.4) / 17.6 + 0.12
-        drum(zone, 0, 64, r, r, z, z + 0.8, 7, 1.4, 8)
-    drum(zone, 0, 64, 3.0, 4.0, 34, 35.4, 18, 1.4, 8)
-    drum(zone, 0, 64, 4.0, 4.0, 35.4, 36.6, 18, 1.4, 8, cap=True)
-    drum(zone, 0, 64, 2.4, 2.4, 36.65, 36.9, FIRE, 1.0, 8, scale=2.0)
-    for x0, x1, y0, y1, out in ((-40, -28, 24, 32, (0, 1)), (30, 42, 90, 98, (0, -1))):
-        y = y1 if out[1] > 0 else y0  # hornos chicos: una boca encendida y chimenea corta
-        at = ((x0 + x1) / 2, y + out[1] * 0.08)
-        panel(zone, (*at, 2.4), out, 4.4, 3.2, FIRE, 0.9)
-        zone.area(at[0], at[1] + out[1], 2.4, 4, 1.5, 2600, (1.0, 0.55, 0.24), (0, out[1], -0.4))
+    zone = shell(7, floor=(3, 1.0), wall=(BRICK, 1.05), block=(BRICK, 1.15), low=(BRICK, 1.2),
+                 pillar=(BRICK, 1.15), ledge=(BRICK, 1.1), fine=True)
+    kilns = [(-7, 7, 57, 71, SIDES, (7.0, 1.2, 4.0, 1.9)),
+             (-40, -28, 24, 32, [(0, 1)], (4.6, 0.9, 2.6, 1.3)),
+             (30, 42, 90, 98, [(0, -1)], (4.6, 0.9, 2.6, 1.3))]
+    for x0, x1, y0, y1, mouths, arch in kilns:
+        inside = lambda p: x0 - 0.01 <= p[0] <= x1 + 0.01 and y0 - 0.01 <= p[1] <= y1 + 0.01
+        zone.faces = [face for face in zone.faces
+                      if not (all(inside(p) for p in face["p"])
+                              and max(p[2] for p in face["p"]) > 1)]
         cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
-        tier(zone, cx, cy, 2.6, TOP, 14.5, BRICK, 1.2)
-        tier(zone, cx, cy, 1.6, 14.5, 18, BRICK, 1.2, skip="b")
-    for sx in (-1, 1):
-        zone.point(sx * 16, 64 - sx * 12, 17, 5200, WARM, 1.0)
-    split(zone)
+        for side in SIDES:
+            wide, deep = ((y1 - y0, (x1 - x0) / 2) if side[0] else (x1 - x0, (y1 - y0) / 2))
+            foot = (cx + side[0] * deep, cy + side[1] * deep)
+            if side in mouths:
+                opening, sill, spring, depth = arch
+                arch_wall(zone, foot, side, wide, TOP, opening, sill, spring, depth, tint=1.15)
+                for d, energy in ((0.9, 3400), (-0.7, 700)):  # afuera, y dentro de la boca
+                    zone.area(foot[0] + side[0] * d, foot[1] + side[1] * d, spring,
+                              *((0.8, opening * 0.8) if side[0] else (opening * 0.8, 0.8)),
+                              energy * opening / 7, (1.0, 0.46, 0.16), (*side, -0.3))
+            else:
+                n, t = np.array(side, float), np.array([-side[1], side[0]], float) * wide / 2
+                p, q = np.array(foot) - t, np.array(foot) + t
+                zone.quad([(*p, 0), (*q, 0), (*q, TOP), (*p, TOP)], BRICK, 1.15, (*n, 0))
+        for px, py in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)):  # esquineros de piedra
+            for k in range(10):
+                w = 0.75 if k % 2 else 1.1
+                mx, my = px + (w / 2 - 0.14) * np.sign(cx - px), py + (w / 2 - 0.14) * np.sign(cy - py)
+                zone.box(mx - w / 2, mx + w / 2, my - w / 2, my + w / 2, k * 1.2 + 0.02,
+                         k * 1.2 + 1.18, 18, tint=1.1 if k % 2 else 0.95, skip="bt", scale=2.6)
+    # Cuerpo alto del horno y chimenea redonda, con zunchos y corona volada.
+    for half, z0, z1 in ((7.7, 11.0, 11.8), (8.0, 11.8, 12.5), (6.6, 12.5, 14.4),
+                         (5.4, 14.4, 16.4)):
+        tier(zone, 0, 64, half, z0, z1, 18 if z0 < 12.4 else BRICK, 1.15,
+             skip="" if z0 == 11.0 else "b")
+    round_drum(zone, 0, 64, 4.9, 4.6, 16.4, 17.6, 18, 1.1, cap=18)
+    round_drum(zone, 0, 64, 4.3, 3.0, 17.6, 33.4, BRICK, 1.2)
+    for z in (19.5, 23, 26.5, 30):
+        r = 4.3 - 1.3 * (z - 17.6) / 15.8 + 0.07
+        round_drum(zone, 0, 64, r, r - 0.03, z, z + 0.42, 9, 1.1, cap=9)
+    for z0, z1, r0, r1 in ((33.4, 33.9, 3.0, 3.5), (33.9, 34.5, 3.5, 3.5), (34.5, 35.0, 3.5, 4.0),
+                           (35.0, 36.4, 4.0, 3.9)):
+        round_drum(zone, 0, 64, r0, r1, z0, z1, 18, 1.15, cap=18 if z1 == 36.4 else None)
+    round_drum(zone, 0, 64, 2.7, 2.7, 36.42, 36.6, 45, 0.9, 20, cap=45, scale=2.4)
+    for k in range(26):  # escalera de gato
+        z = 17.8 + k * 0.6
+        r = 4.3 - 1.3 * (z - 17.6) / 15.8
+        tube(zone, (-0.35, 64 - r - 0.28, z), (0.35, 64 - r - 0.28, z), 0.035, sides=5)
+    for x in (-0.35, 0.35):
+        tube(zone, (x, 64 - 4.6, 17.6), (x, 64 - 3.32, 33.2), 0.05, sides=6)
+    # Hornos chicos: remate, chimenea corta y su ducto por lo alto hasta la grande.
+    for cx, cy in ((-34, 28), (36, 94)):
+        zone.box(cx - 6.3, cx + 6.3, cy - 4.3, cy + 4.3, 11.2, 12.2, 18, tint=1.1, skip="")
+        round_drum(zone, cx, cy, 2.3, 1.9, 12.2, 15.6, BRICK, 1.15, 24)
+        round_drum(zone, cx, cy, 2.2, 2.2, 15.6, 16.3, 18, 1.15, 24, cap=9)
+        way = np.array([-cx, 64 - cy]) / math.hypot(cx, 64 - cy)
+        a, b = np.array([cx, cy]) + way * 1.6, np.array([0, 64]) - way * 5.0
+        tube(zone, (*a, 14.2), (*b, 15.4), 0.85, tint=1.15, sides=18, flange=6.0)
+    # Anillo de circulación, vías y rejillas con brasa.
+    ring(zone, 0, 64, 10.6, 11.8, 0.03, CURB, 1.0, 40)
+    ring(zone, 0, 64, 23.0, 24.0, 0.03, CURB, 0.9, 64)
+    rails(zone, [(-60, 87), (-14, 87), (-14, 74), (-14, 47), (30, 47), (49, 28), (49, 4)])
+    for x, y, hx, hy in ((0, 50.5, 3.2, 0.8), (0, 77.5, 3.2, 0.8), (-34, 37.5, 2.4, 0.7),
+                         (36, 84.5, 2.4, 0.7)):
+        grate(zone, x, y, hx, hy)
+    # Tuberías por lo alto de los muros.
+    for z, r in ((9.45, 0.17), (9.05, 0.11)):
+        for a, b in (((-HALF + 0.3, 1), (-HALF + 0.3, SIZE - 1)),
+                     ((HALF - 0.3, 1), (HALF - 0.3, SIZE - 1)),
+                     ((-HALF + 1, SIZE - 0.3), (HALF - 1, SIZE - 0.3))):
+            tube(zone, (*a, z), (*b, z), r, tint=1.2, sides=8, flange=8.0)
+    # Faroles: en los pilares y a lo largo de los muros.
+    for x, y, half in LAYOUT["patios"]["7"]["pillars"]:
+        for side in SIDES[::2] if x else SIDES[1::2]:
+            bracket_lamp(zone, x + side[0] * half, y + side[1] * half, 7.4, side, 900)
+    for x, y, out in ((HALF, 40, (-1, 0)), (HALF, 88, (-1, 0)), (-HALF, 24, (1, 0)),
+                      (-HALF, 56, (1, 0)), (-20, 0, (0, 1)), (16, 0, (0, 1)),
+                      (24, SIZE, (0, -1)), (56, SIZE, (0, -1)), (-52, SIZE, (0, -1))):
+        bracket_lamp(zone, x, y, 7.2, out, 1100)
+    split(zone, 40.0)
     return zone
 
 

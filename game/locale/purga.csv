@@ -68,6 +68,8 @@ Parpadeo de avisos,Blinking warnings
 Subtítulos de avisos,Warning subtitles
 Sacudida de cámara,Camera shake
 "Un temblor corto al chocar, caer fuerte o recibir daño.","A short shake when you crash, land hard or take damage."
+Reflejos en el piso,Floor reflections
+El piso mojado refleja la escena. Apágalo si el juego va lento.,The wet floor mirrors the scene. Turn it off if the game runs slowly.
 Vibración del mando,Controller vibration
 "Fuerte en choques y caídas, fina en derrapes.","Strong on crashes and landings, light on drifts."
 "Escribe en pantalla los avisos sonoros: fijación, cuota, sirena y cuenta atrás.","Writes sound warnings on screen: lock-on, quota, siren and countdown."

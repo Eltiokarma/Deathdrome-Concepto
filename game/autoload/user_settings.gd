@@ -23,6 +23,8 @@ const RUNNER_LETTERS: StringName = &"runner_letters"
 const SUBTITLES: StringName = &"subtitles"
 const VIBRATION: StringName = &"vibration"
 const CAMERA_SHAKE: StringName = &"camera_shake"
+## Reflejo del piso mojado: dibuja la escena otra vez a media resolución.
+const REFLECTIONS: StringName = &"reflections"
 const CONTROLS: StringName = &"controls"
 ## Idiomas con textos: el español es la base (sus frases son las claves de la tabla
 ## `locale/purga.csv`) y nace elegido; el inglés, el segundo.
@@ -76,6 +78,7 @@ static func defaults() -> Dictionary:
 		SUBTITLES: false,
 		VIBRATION: true,
 		CAMERA_SHAKE: true,
+		REFLECTIONS: true,
 		CONTROLS: {},
 		LANGUAGE: "es",
 	}

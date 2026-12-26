@@ -23,6 +23,10 @@ OUT = HERE.parents[1] / "game/levels/domain_01/art"
 LAYOUT = json.loads((HERE / "layout.json").read_text())
 MODULE = 4.0
 LIGHT_RANGE = 4.0  # igual que en domain_surface.gdshader
+# Tres ejes en (tangente, bitangente, normal), a la misma distancia de la normal.
+AXES = [(math.sqrt(2 / 3), 0.0, 1 / math.sqrt(3)),
+        (-1 / math.sqrt(6), 1 / math.sqrt(2), 1 / math.sqrt(3)),
+        (-1 / math.sqrt(6), -1 / math.sqrt(2), 1 / math.sqrt(3))]
 LIGHT_KNEE = 2.0  # por más foco que haya, la luz no pasa de aquí: nada se quema a blanco
 
 
@@ -35,9 +39,12 @@ class Zone:
         self.faces = []
         self.lights = []
         self.part = "base"
+        self.fine = False  # materiales de `surfaces.py`, luz con dirección y aristas biseladas
+        self.bevel = 0.07
 
     # --- Caras -------------------------------------------------------------------------
-    def quad(self, points, tile, tint=1.0, out=None, scale=MODULE, fit=False, uv=None):
+    def quad(self, points, tile, tint=1.0, out=None, scale=MODULE, fit=False, uv=None,
+             smooth=None):
         """Cara de 3 o 4 puntos. `out` es hacia dónde mira: ordena los vértices sola.
         La loseta mide `scale` metros (número o par ancho, alto) y se ancla al mundo, así dos
         caras vecinas empalman; con `fit` se estira una vez sobre la cara. Sin `uv`, el eje U
@@ -61,12 +68,14 @@ class Zone:
         normal = np.cross(axis_u, axis_v)
         if out is not None and normal.dot(np.array(out, float)) < 0:
             p, uv, flat = p[::-1], uv[::-1], flat[::-1]
+            smooth = smooth[::-1] if smooth else None
         if isinstance(tint, (int, float)):
             tint = (tint,) * 3
         low = np.min(flat, axis=0)
         flat = [tuple(np.array(q) - low) for q in flat]
         self.faces.append({"p": p, "uv": uv, "flat": flat, "tile": tile, "tint": tint,
-                           "part": self.part, "size": tuple(np.max(flat, axis=0))})
+                           "part": self.part, "size": tuple(np.max(flat, axis=0)),
+                           "smooth": smooth})
 
     def box(self, x0, x1, y0, y1, z0, z1, side, top=None, tint=1.0, top_tint=None, skip="b",
             scale=MODULE, bottom=None, fit=False):
@@ -75,6 +84,10 @@ class Zone:
         top = side if top is None else top
         top_tint = tint if top_tint is None else top_tint
         args = {"scale": scale, "fit": fit}
+        cut = min(self.bevel, (x1 - x0) / 5, (y1 - y0) / 5, (z1 - z0) / 5)
+        if self.fine and not fit and cut > 0.008 and not set("nsew") & set(skip):
+            self._soft_box(x0, x1, y0, y1, z0, z1, side, top, tint, top_tint, skip, scale, cut)
+            return
         if "s" not in skip:
             self.quad([(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1)], side, tint,
                       (0, -1, 0), **args)
@@ -93,6 +106,34 @@ class Zone:
         if "b" not in skip:
             self.quad([(x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0)],
                       side if bottom is None else bottom, tint, (0, 0, -1), scale=scale)
+
+    def _soft_box(self, x0, x1, y0, y1, z0, z1, side, top, tint, top_tint, skip, scale, c):
+        """Caja con los filos matados hacia dentro: el canto recoge la luz como en la obra."""
+        capped = "t" not in skip
+        high = z1 - c if capped else z1
+        low = z0 + c if "b" not in skip else z0
+        ring = [((x0 + c, y0), (x1 - c, y0), (0, -1)), ((x1, y0 + c), (x1, y1 - c), (1, 0)),
+                ((x1 - c, y1), (x0 + c, y1), (0, 1)), ((x0, y1 - c), (x0, y0 + c), (-1, 0))]
+        for index, (a, b, out) in enumerate(ring):
+            n, following = np.array(out, float), ring[(index + 1) % 4]
+            self.quad([(*a, low), (*b, low), (*b, high), (*a, high)], side, tint, (*out, 0),
+                      scale)
+            e = following[0]
+            m = n + np.array(following[2], float)
+            self.quad([(*b, low), (*e, low), (*e, high), (*b, high)], side, tint, (*m, 0), scale)
+            for z, edge, way in ((high, z1, 1), (low, z0, -1)):
+                if (way > 0 and not capped) or (way < 0 and "b" in skip):
+                    continue
+                inner = [np.array(q) - n * c for q in (a, b)]
+                self.quad([(*a, z), (*b, z), (*inner[1], edge), (*inner[0], edge)], side, tint,
+                          (*out, way), scale)
+                self.quad([(*b, z), (*e, z), (*inner[1], edge)], side, tint, (*m, way), scale)
+        if capped:
+            self.quad([(x0 + c, y0 + c, z1), (x1 - c, y0 + c, z1), (x1 - c, y1 - c, z1),
+                       (x0 + c, y1 - c, z1)], top, top_tint, (0, 0, 1), scale)
+        if "b" not in skip:
+            self.quad([(x0 + c, y0 + c, z0), (x1 - c, y0 + c, z0), (x1 - c, y1 - c, z0),
+                       (x0 + c, y1 - c, z0)], side, tint, (0, 0, -1), scale)
 
     def floor(self, x0, x1, y0, y1, z, tile, tint=1.0, scale=MODULE):
         self.quad([(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], tile, tint, (0, 0, 1),
@@ -219,6 +260,12 @@ class Zone:
         assert attempt(low, True), "no caben las caras en el mapa de luz"
         return low
 
+    def _layer(self, tile):
+        if not self.fine:
+            return tile
+        from surfaces import LAYERS
+        return LAYERS[tile]
+
     def triangles(self):
         return sum(len(face["p"]) - 2 for face in self.faces)
 
@@ -255,16 +302,11 @@ class Zone:
         scene.render.bake.margin_type = "EXTEND"
         world = bpy.data.worlds.new("world")
         scene.world = world
-        for index, item in enumerate(objects):
-            bpy.ops.object.select_all(action="DESELECT")
-            item.select_set(True)
-            bpy.context.view_layer.objects.active = item
-            scene.render.bake.use_clear = index == 0
-            bpy.ops.object.bake(type="DIFFUSE")
-        light = np.empty(size * size * 4, np.float32)
-        image.pixels.foreach_get(light)
-        light = light.reshape(size, size, 4)[::-1, :, :3]
-        light = clean(light, *self._guides(size))
+        lights = [clean(self._bake(objects, image, material, axis), *self._guides(size))
+                  for axis in (AXES if self.fine else [None])]
+        light = sum(lights) / len(lights)
+        if self.fine:
+            self._save_direction(lights, light)
         light = light * (target / self._floor_light(light))
         light = light / (1 + light / LIGHT_KNEE) + np.array(ambient)
         self._save_light(light)
@@ -272,6 +314,32 @@ class Zone:
         print(f"{self.name}: {self.triangles()} triángulos, {density:.1f} px/m, "
               f"{len(self.lights)} luces, {time.time() - start:.0f} s")
         return light
+
+    def _bake(self, objects, image, material, axis):
+        """Una pasada de luz. Con `axis` se mide la que llega a una superficie inclinada así
+        (tangente, bitangente, normal): con tres se reconstruye cualquier relieve."""
+        if axis is not None:
+            for name, value in zip("TBN", axis):
+                material.node_tree.nodes[f"scale_{name}"].inputs["Scale"].default_value = value
+        for index, item in enumerate(objects):
+            bpy.ops.object.select_all(action="DESELECT")
+            item.select_set(True)
+            bpy.context.view_layer.objects.active = item
+            bpy.context.scene.render.bake.use_clear = index == 0
+            bpy.ops.object.bake(type="DIFFUSE")
+        size = image.size[0]
+        light = np.empty(size * size * 4, np.float32)
+        image.pixels.foreach_get(light)
+        return light.reshape(size, size, 4)[::-1, :, :3]
+
+    def _save_direction(self, lights, light):
+        """Qué parte de la luz trae cada uno de los tres ejes: 1/3 es repartida."""
+        from PIL import Image
+        weight = np.array((0.2126, 0.7152, 0.0722))
+        total = np.maximum(light.dot(weight) * len(lights), 1e-5)
+        share = np.dstack([item.dot(weight) / total for item in lights])
+        Image.fromarray((np.clip(share, 0, 1) * 255 + 0.5).astype(np.uint8)).save(
+            OUT / f"{self.name}_dir.webp", quality=92)
 
     def _guides(self, size):
         """Color y normal por cara, con su margen, para el reductor de ruido."""
@@ -326,6 +394,8 @@ class Zone:
         color = nodes.new("ShaderNodeVertexColor")
         color.layer_name = "Bounce"
         links.new(color.outputs["Color"], diffuse.inputs["Color"])
+        if self.fine:
+            self._tilt(nodes, links, diffuse)
         links.new(diffuse.outputs["BSDF"], output.inputs["Surface"])
         target = nodes.new("ShaderNodeTexImage")
         target.image = image
@@ -334,6 +404,42 @@ class Zone:
         links.new(where.outputs["UV"], target.inputs["Vector"])
         nodes.active = target
         return material
+
+    @staticmethod
+    def _tilt(nodes, links, diffuse):
+        """Normal = T·t + B·b + N·n, con la base de cada cara guardada en la malla."""
+        previous = None
+        for name in "TBN":
+            source = nodes.new("ShaderNodeAttribute")
+            source.attribute_name = f"axis_{name}"
+            scale = nodes.new("ShaderNodeVectorMath")
+            scale.operation, scale.name = "SCALE", f"scale_{name}"
+            links.new(source.outputs["Vector"], scale.inputs[0])
+            if previous is None:
+                previous = scale
+                continue
+            add = nodes.new("ShaderNodeVectorMath")
+            add.operation = "ADD"
+            links.new(previous.outputs[0], add.inputs[0])
+            links.new(scale.outputs[0], add.inputs[1])
+            previous = add
+        links.new(previous.outputs[0], diffuse.inputs["Normal"])
+
+    @staticmethod
+    def _basis(face):
+        """Por esquina: T (hacia donde crece la U), B = N × T y N. Igual que en el shader."""
+        p, uv = np.array(face["p"][:3]), np.array(face["uv"][:3], float)
+        e, d = p[1:] - p[0], uv[1:] - uv[0]
+        flat = np.cross(e[0], e[1])
+        flat = flat / np.linalg.norm(flat)
+        det = d[0][0] * d[1][1] - d[1][0] * d[0][1]
+        along = (e[0] * d[1][1] - e[1] * d[0][1]) / det if abs(det) > 1e-12 else e[0]
+        for index in range(len(face["p"])):
+            n = np.array(face["smooth"][index]) if face["smooth"] else flat
+            n = n / np.linalg.norm(n)
+            t = along - n * along.dot(n)
+            t = t / np.linalg.norm(t)
+            yield t, np.cross(n, t), n
 
     def _object(self, part, material, bounce):
         faces = [face for face in self.faces if face["part"] == part]
@@ -356,9 +462,15 @@ class Zone:
                 base.data[corner].uv = (u, 1 - v)
                 light.data[corner].uv = (light_uv[0], light_uv[1])
                 tint.data[corner].color = (*(min(c / 2, 1) for c in face["tint"]),
-                                           face["tile"] / 255)
+                                           self._layer(face["tile"]) / 255)
                 back.data[corner].color = (*average, 1)
                 corner += 1
+        if self.fine:
+            base = [axes for face in faces for axes in self._basis(face)]
+            for k, name in enumerate("TBN"):
+                values = mesh.attributes.new(f"axis_{name}", "FLOAT_VECTOR", "CORNER")
+                values.data.foreach_set("vector", np.array([b[k] for b in base]).ravel())
+            mesh.normals_split_custom_set([tuple(b[2]) for b in base])
         mesh.uv_layers.active = light  # Blender hornea sobre el UV activo
         mesh.color_attributes.active_color = tint
         mesh.color_attributes.render_color_index = 0
@@ -400,6 +512,9 @@ class Zone:
         bpy.ops.object.select_all(action="DESELECT")
         for item in objects:
             item.data.color_attributes.remove(item.data.color_attributes["Bounce"])
+            for name in "TBN":
+                if f"axis_{name}" in item.data.attributes:
+                    item.data.attributes.remove(item.data.attributes[f"axis_{name}"])
             item.data.materials.clear()
             item.select_set(True)
         bpy.ops.export_scene.gltf(

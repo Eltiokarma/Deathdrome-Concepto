@@ -32,3 +32,11 @@ Jugar o capturar con `--greybox` enseña las cajas de antes.
 7. **Nada en el mismo plano:** dos caras encimadas parpadean. Un adorno plano va a 0,02 m o más de la cara de abajo.
 8. **Presupuesto:** sala ≤ 12 000 triángulos (el resto de los 25 000 de docs/09 es de lo que se mueve), dos mallas por zona (`base` y `ceiling`), un material.
 9. **Marcas de lugar:** desde cualquier punto de la sala se sabe hacia dónde está la salida al hub.
+
+## Zonas de alta calidad
+
+`patios.shell(..., fine=True)` cambia de camino: cajas con canto biselado, normales suaves, materiales de `surfaces.py` y luz horneada en tres direcciones. Tope: 25 000 triángulos por zona.
+
+- `python3 surfaces.py` rehace `surface_color.webp`, `surface_detail.webp` y `clouds.webp` (20 s). Solo hay material para las losetas de `SURFACES`; usar otra en una zona `fine` falla al hornear.
+- `fine.py` trae las piezas: chimeneas y tubos lisos, bocas en arco con fondo, faroles, rieles y rejillas.
+- El horneado final del patio 7 toma 10 minutos; `--draft`, 1 minuto.

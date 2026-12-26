@@ -102,6 +102,8 @@ func _build_main_rows() -> void:
 	_section("PANTALLA")
 	_row(UserSettingsStore.FULLSCREEN, "Pantalla completa", OptionRow.Kind.TOGGLE,
 			"Desactivada, el juego va en una ventana.")
+	_row(UserSettingsStore.REFLECTIONS, "Reflejos en el piso", OptionRow.Kind.TOGGLE,
+			"El piso mojado refleja la escena. Apágalo si el juego va lento.")
 	_section("PARTIDA")
 	_row(UserSettingsStore.MERCY_ASSIST, "Ayuda tras tres muertes", OptionRow.Kind.TOGGLE,
 			"Tras tres muertes seguidas sin baja, los rivales aflojan hasta tu siguiente baja.")
