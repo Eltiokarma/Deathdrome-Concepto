@@ -21,6 +21,8 @@ func _ready() -> void:
 	var body := SphereMesh.new()
 	body.radius = RADIUS_M
 	body.height = RADIUS_M * 2.0
+	body.radial_segments = 20
+	body.rings = 10
 	body.material = FxKit.shaded(FxKit.PLASMA, {&"tone": TINT})
 	mesh.mesh = body
 	add_child(mesh)

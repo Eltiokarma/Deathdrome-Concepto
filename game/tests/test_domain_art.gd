@@ -45,7 +45,7 @@ func test_art_is_placed_over_the_greybox() -> void:
 			continue  # rayos y agua: los pone `DomainLife`
 		var bounds: AABB = mesh.get_aabb()
 		assert_lt(bounds.size.y, 40.0, "%s: hasta el mástil de la sala 4" % mesh.get_path())
-		assert_eq(mesh.layers, DomainArt.RENDER_LAYER)
+		assert_eq(mesh.layers & ~FloorMirror.NEAR_LAYER, DomainArt.RENDER_LAYER)
 	for patio: int in DomainPatios.LAYOUTS:
 		var yard: Node3D = art.get_node("Patio%d" % patio)
 		var corner: Vector2 = _greybox.room_point(DomainPatios.HALF, DomainPatios.SIZE, patio)

@@ -58,3 +58,21 @@ func test_the_air_takes_the_colour_of_the_zone() -> void:
 	var air: Color = get_viewport().find_world_3d().environment.fog_light_color
 	assert_almost_eq(air.r, DomainLife.AIR[7].r, 0.01)
 	assert_almost_eq(air.b, DomainLife.AIR[7].b, 0.01)
+
+
+## El charco solo repite lo que está cerca: las zonas detrás de los muros costaban igual.
+func test_the_floor_reflects_only_nearby_zones() -> void:
+	var mirror: FloorMirror
+	for child: Node in _art.get_children(true):
+		if child is FloorMirror:
+			mirror = child
+	assert_not_null(mirror)
+	mirror.mark_near(Vector3(0, 2, 0))
+	var near: Array[StringName] = []
+	for mesh: MeshInstance3D in mirror._zones:
+		assert_eq(mesh.layers & DomainArt.RENDER_LAYER, DomainArt.RENDER_LAYER)
+		if mesh.layers & FloorMirror.NEAR_LAYER:
+			near.append(mesh.get_parent().name)
+	assert_has(near, &"Hub")
+	for far: StringName in [&"Room1", &"Room4", &"Patio7"]:
+		assert_does_not_have(near, far)

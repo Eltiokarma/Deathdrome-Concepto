@@ -6,13 +6,20 @@ extends Node
 
 const SCALE: float = 0.5
 ## Más lejos el charco ya no deja ver qué refleja: no se dibuja dos veces.
-const REACH_M: float = 110.0
+const REACH_M: float = 95.0
 
 ## Partículas y cascos con detalle: el charco ondula y no los deja distinguir.
-const HIDDEN: int = DomainLife.RENDER_LAYER | RunnerModel.DETAIL_LAYER
+const HIDDEN: int = DomainArt.RENDER_LAYER | DomainLife.RENDER_LAYER | RunnerModel.DETAIL_LAYER
+
+## Zonas del nivel que están cerca: solo esas se repiten. Las demás las tapan los muros y
+## costaban lo mismo que verlas.
+const NEAR_LAYER: int = 32
+const NEAR_M: float = 45.0
 
 var _viewport := SubViewport.new()
 var _camera := Camera3D.new()
+## Malla de zona → su caja en el mundo.
+var _zones: Dictionary = {}
 var _materials: Array[ShaderMaterial] = []
 
 
@@ -20,6 +27,8 @@ static func attach(parent: Node, materials: Array[ShaderMaterial]) -> FloorMirro
 	var mirror := FloorMirror.new()
 	mirror.name = "FloorMirror"
 	mirror._materials = materials
+	for mesh: Node in parent.find_children("*", "MeshInstance3D", true, false):
+		mirror._zones[mesh] = mesh.global_transform * (mesh as MeshInstance3D).get_aabb()
 	parent.add_child(mirror, false, Node.INTERNAL_MODE_BACK)
 	return mirror
 
@@ -59,6 +68,7 @@ func _process(_delta: float) -> void:
 	var size := Vector2i(get_viewport().get_visible_rect().size * SCALE)
 	if _viewport.size != size:
 		_viewport.size = size
+	mark_near(eye.global_position)
 	_camera.fov = eye.fov
 	_camera.keep_aspect = eye.keep_aspect
 	_camera.near = eye.near
@@ -66,6 +76,14 @@ func _process(_delta: float) -> void:
 	_camera.cull_mask = (eye.cull_mask | RunnerModel.MIRROR_LAYER) & ~HIDDEN
 	_camera.global_transform = mirrored(eye.global_transform)
 	_camera.make_current()
+
+
+## Marca para el reflejo las zonas a menos de `NEAR_M` de la cámara.
+func mark_near(eye: Vector3) -> void:
+	for mesh: MeshInstance3D in _zones:
+		var box: AABB = _zones[mesh]
+		var gap: float = eye.distance_to(eye.clamp(box.position, box.end))
+		mesh.layers = DomainArt.RENDER_LAYER | (NEAR_LAYER if gap < NEAR_M else 0)
 
 
 ## La cámara vista en el espejo del suelo. Un reflejo puro no es una rotación: se da vuelta el

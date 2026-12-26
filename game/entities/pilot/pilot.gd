@@ -30,6 +30,8 @@ func setup(owner_value: Runner, origin: Vector3, direction: Vector3) -> void:
 	var capsule := CapsuleMesh.new()
 	capsule.radius = 0.25
 	capsule.height = 1.0
+	capsule.radial_segments = 16
+	capsule.rings = 4
 	var material := StandardMaterial3D.new()
 	material.albedo_color = owner_value.stats.color if owner_value.stats else Color.WHITE
 	material.emission_enabled = true

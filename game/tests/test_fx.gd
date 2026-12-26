@@ -46,3 +46,19 @@ func test_effects_never_collide() -> void:
 	add_child_autofree(flare)
 	for effect: Node in [missile, flare]:
 		assert_eq(effect.find_children("*", "CollisionObject3D", true, false).size(), 0)
+
+
+## Una esfera de Godot trae 4 000 triángulos si no se le dice nada: en una chispa de
+## centímetros eso se come el presupuesto de la pantalla entera.
+func test_small_round_things_are_cheap() -> void:
+	var pieces: Array[Node] = []
+	for kind: StatusMark.Kind in [StatusMark.Kind.STUN, StatusMark.Kind.DRAIN]:
+		var mark := StatusMark.new()
+		add_child_autofree(mark)
+		mark.setup(kind, Color.WHITE)
+		pieces.append(mark)
+	pieces.append(add_child_autofree(DecoyFlare.new()))
+	for piece: Node in pieces:
+		for mesh: Node in piece.find_children("*", "MeshInstance3D", true, false):
+			@warning_ignore("integer_division")
+			assert_lte((mesh as MeshInstance3D).mesh.get_faces().size() / 3, 600, "%s" % piece)

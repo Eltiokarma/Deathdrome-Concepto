@@ -15,6 +15,8 @@ func _ready() -> void:
 	var ball := SphereMesh.new()
 	ball.radius = 0.35
 	ball.height = 0.7
+	ball.radial_segments = 20
+	ball.rings = 10
 	ball.material = FxKit.shaded(FxKit.PLASMA, {&"tone": TINT})
 	mesh.mesh = ball
 	add_child(mesh)
