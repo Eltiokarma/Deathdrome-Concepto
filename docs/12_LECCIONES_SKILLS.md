@@ -140,11 +140,33 @@ De la skill `diseno-de-videojuegos` (Monedero, 5 de 21 lecciones). Todo es hipó
 | Primero con cajas, después el arte | Ya estaba | `PenalAltiplanoGreybox` manda; el arte se hornea encima |
 | Meta y avance siempre a la vista | Ya estaba | Bajas que faltan, en el HUD y en el portal |
 | Una idea nueva por nivel | Aplicada | Un verbo por patio: saltar, pasar por debajo, dar la vuelta, subir |
-| Entre dos cosas únicas, de 2 a 4 s; respiro de 3 s | Por medir | §10 |
-| El aviso dura más que la peor escapatoria | Por medir | §10 |
-| Un rival no es más complejo que el jugador; varía cuándo frena, cuánto falla y qué ruta toma | Por medir | §10 |
+| Entre dos cosas únicas, de 2 a 4 s; respiro de 3 s | A medias | Los patios cumplen; las salas 1 y 3 van más apretadas. §10 |
+| El aviso dura más que la peor escapatoria | Aplicada en la onda | `ChargeRing`: antes solo sonaba. §10 |
+| Un rival no es más complejo que el jugador; varía cuándo frena, cuánto falla y qué ruta toma | En medición | §10 |
 | Color propio por rival y silueta distinta en gris | Aplicada | Los ocho Runners |
 | Un dato del HUD se queda solo si se decide con él | Ya estaba | Centro libre |
-| Arma fuerte en sitio expuesto y de un solo acceso; comunes donde cruza la gente; salud en lugar tranquilo | Por medir | §10. **No sale de un curso**: es propuesta de la skill |
-| Ninguna arma gana más de la mitad de las bajas | Por medir | §10 |
-| Perder enseña y no borra lo ganado | A medias | Se reaparece con lo que se tenía (`respawn.keep_secondaries`). Nada explica todavía de dónde vino el golpe |
+| Arma fuerte en sitio expuesto y de un solo acceso; comunes donde cruza la gente; salud en lugar tranquilo | Probada y descartada | §10, experimento A. **No sale de un curso**: es propuesta de la skill |
+| Ninguna arma gana más de la mitad de las bajas | Ya estaba, medida por daño | §10 |
+| Perder enseña y no borra lo ganado | A medias | `HitCompass`: un arco dice de dónde vino el golpe. Al reaparecer sí se pierden las secundarias (`respawn.keep_secondaries` es `false`) |
+
+## 10. Lo medido con la guía de diseño
+
+Base: 24 rondas de bots (semillas 1–4). Son bots, no jugadores: sirve para ver si algo se rompe, no si divierte.
+
+**Armas.** Parte del daño: onda 35 %, láser 30 %, misil 21 %, embestida 6 %, barrera 3 %, drenador 2 %, látigo 2 %, torre 1 %. Ninguna pasa de la mitad. El simulador no anota qué arma remata, así que se usa el daño.
+
+**Ritmo.** Segundos entre dos cosas con las que se hace algo (caja, torre, rampa, salto), a 23,5 m/s y con 16 m a cada lado de la ruta:
+
+| Ruta | Segundos |
+|---|---|
+| Patios, de puerta a puerta | 0,6–4,1 |
+| Sala 2, por el pozo | 0,6–4,1 |
+| Sala 4, por el centro | 0,9–3,7 |
+| Sala 1, por el centro | 3,6 al entrar y luego 0,1–1,3 |
+| Sala 3, por la nave | 0,2–2,4 |
+
+Las salas 1 y 3 van por debajo de los 2 s de la guía. No se tocaron: la guía habla de cosas únicas, y ahí varias son cajas repetidas. Se decide con jugadores.
+
+**Aviso de la onda.** Carga 0,5 s y llega a 10 m. Desde parado no se sale rodando a tiempo; saltando sí: a 1,6 m de altura se llega en unos 0,2 s, y quedan 0,3 s para reaccionar. El fallo era que la carga solo se oía. Lo cuida `test_hit_warnings.gd`.
+
+**Experimento A, descartado: arma rara en los patios en vez de misil.** Buscaba dar un motivo para ir. Los bots no fueron más (patio 5 en ronda 1: 6 → 4 %), y en la ronda 3 quedaron eliminados más por ronda (4,4 ± 0,3 → 5,3 ± 0,3).
