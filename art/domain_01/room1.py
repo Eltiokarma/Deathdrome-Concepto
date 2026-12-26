@@ -6,10 +6,11 @@ cálido grande. El resto es luz fría de claraboya.
 """
 import numpy as np
 
+from fine import tube
 from shell import GATE_TOP, HALF, LEDGE, SIZE, TOP, exit_sign, layout, patio_doors, shell
 
 WARM = (1.0, 0.64, 0.30)
-COLD = (0.80, 0.90, 1.0)
+COLD = (0.90, 0.97, 1.0)
 GREEN = (0.45, 1.0, 0.62)
 
 
@@ -30,12 +31,24 @@ def number(zone, center, right, out, text, height, tile=32, tint=1.0):
 def pillars(zone):
     """Columnas con zócalo de sillería y su número por las dos caras de formación."""
     for index, (x, y, half) in enumerate(layout(1)["pillars"]):
-        zone.box(x - half, x + half, y - half, y + half, 1.2, TOP, 0, skip="bt")
+        zone.box(x - half, x + half, y - half, y + half, 1.0, 9.4, 0, tint=1.1, skip="bt")
         w = half + 0.2
-        zone.box(x - w, x + w, y - w, y + w, 0, 1.2, 18, 1, 0.95, 1.1)
+        zone.box(x - w, x + w, y - w, y + w, 0, 1.0, 1, tint=0.9)
+        for side in ((0, -1), (0, 1), (-1, 0), (1, 0)):  # franja blanca y capitel en hongo
+            n, t = np.array(side, float), np.array([-side[1], side[0]], float)
+            at = lambda u, z, d: (x + t[0] * u + n[0] * d, y + t[1] * u + n[1] * d, z)
+            b, top = half - 0.075, half + 2.3
+            zone.quad([at(-b, 2.7, half + 0.02), at(b, 2.7, half + 0.02), at(b, 5.7, half + 0.02),
+                       at(-b, 5.7, half + 0.02)], 57, 1.1, (*n, 0))
+            zone.part = "ceiling"
+            zone.quad([at(-half, 9.4, half), at(half, 9.4, half), at(top, TOP - 0.5, top),
+                       at(-top, TOP - 0.5, top)], 1, 1.2, (*n, -1))
+            zone.quad([at(-top, TOP - 0.5, top), at(top, TOP - 0.5, top), at(top, TOP, top),
+                       at(-top, TOP, top)], 1, 1.3, (*n, 0))
+            zone.part = "base"
         for side in (-1, 1):
             number(zone, (x, y + side * (half + 0.03), 4.2), (-side, 0, 0), (0, side, 0),
-                   f"{index + 1:02d}", 1.5, tint=0.72)
+                   f"{index + 1:02d}", 1.9, tint=(0.42, 0.46, 0.50))
 
 
 def cell_wall(zone, start, end, out, floors, lit=(), pitch=6.0):
@@ -48,9 +61,9 @@ def cell_wall(zone, start, end, out, floors, lit=(), pitch=6.0):
             middle = a + along * pitch * (index + 0.5) + out * 0.04
             low, high = np.array([0, 0, z + 0.1]), np.array([0, 0, z + 3.1])
             on = (level, index) in lit
-            zone.quad([middle - along * 1.5 + low, middle + along * 1.5 + low,
-                       middle + along * 1.5 + high, middle - along * 1.5 + high],
-                      9 if on else 8, 1.0, out, fit=True)
+            zone.quad([middle - along * 2.0 + low, middle + along * 2.0 + low,
+                       middle + along * 2.0 + high, middle - along * 2.0 + high],
+                      49 if on else 48, 1.0, out, fit=True)
         zone.frieze(*a[:2], *b[:2], z + 3.4, 0.7, out, tile=10, tint=1.0, depth=0.2)
     top = floors[-1] + 3.4
     for index in range(0, count + 1, 2):
@@ -70,8 +83,8 @@ def ledge_cells(zone):
             if abs(y - 110) < 10 or 68 < y < 88:  # rampas laterales; puertas de los patios
                 continue
             x = side * (96 - 0.04)
-            zone.quad([(x, y - 1.3, 0.1), (x, y + 1.3, 0.1), (x, y + 1.3, 2.7), (x, y - 1.3, 2.7)],
-                      8, 1.0, (-side, 0, 0), fit=True)
+            zone.quad([(x, y - 1.8, 0.1), (x, y + 1.8, 0.1), (x, y + 1.8, 2.7), (x, y - 1.8, 2.7)],
+                      48, 1.0, (-side, 0, 0), fit=True)
 
 
 def ceiling(zone):
@@ -81,24 +94,22 @@ def ceiling(zone):
         zone.box(-HALF, HALF, y - 0.7, y + 0.7, TOP - 1.4, TOP, 1, tint=0.75, skip="tew")
         zone.quad([(-HALF, y - 0.7, TOP - 1.4), (HALF, y - 0.7, TOP - 1.4),
                    (HALF, y + 0.7, TOP - 1.4), (-HALF, y + 0.7, TOP - 1.4)], 7, 0.6, (0, 0, -1))
-    for x, y, power in ((-56, 55, 1500), (0, 27, 900), (56, 55, 1500), (-84, 69, 700),
-                        (-70, 159, 1100), (0, 159, 900), (70, 187, 1100), (-30, 187, 700),
-                        (84, 27, 700), (-70, 103, 500), (70, 131, 500), (-98, 201, 900),
-                        (98, 187, 900), (100, 97, 500), (-100, 111, 500),
-                        (-90, 13, 700), (90, 201, 500), (-52, 200, 500)):
-        zone.lamp(x - 5, x + 5, y - 3, y + 3, TOP - 0.05, 12, power * 1.6, COLD)
-    # Claraboya de la tarima, partida en cuatro.
-    for x in (-8, 8):
-        for y in (106, 122):
-            zone.lamp(x - 5, x + 5, y - 5, y + 5, TOP - 0.05, 12, 2600, COLD)
+    # Tubos en cada calle, todos iguales: aquí la luz es pareja y no dice qué hora es.
+    for x in range(-84, 85, 28):
+        for y in (13, 27, 55, 83, 103, 131, 159, 187, 207):
+            zone.lamp(x - 4, x + 4, y - 0.8, y + 0.8, TOP - 0.05, 12, 520, COLD)
+    for x in (-8, 8):  # sobre la tarima, donde se cuenta, un poco más
+        zone.lamp(x - 4, x + 4, 113, 115, TOP - 0.05, 12, 900, COLD)
+    for x in (-HALF + 2.2, HALF - 2.2):  # ductos a lo largo de los muros
+        tube(zone, (x, 1, TOP - 1.9), (x, SIZE - 1, TOP - 1.9), 0.42, 1, 1.3, 10, 14.0)
     zone.part = "base"
 
 
 def counter(zone):
-    """Panel de conteo colgado sobre la tarima, todo por encima de 9 m."""
+    """Panel de conteo colgado sobre la tarima, todo por encima de 9 m. Las cifras las pone y
+    las cambia el juego (`DomainLife`)."""
     zone.box(-7, 7, 112.9, 115.1, 9.3, 11.6, 7, tint=0.7, skip="")
     for side in (-1, 1):
-        number(zone, (0, 114 + side * 1.13, 10.45), (-side, 0, 0), (0, side, 0), "0417", 1.9, 33)
         zone.area(0, 114 + side * 2.0, 10.3, 9, 1.4, 900, WARM, direction=(0, side, -0.7))
         for x in (-5, 5):
             zone.box(x - 0.15, x + 0.15, 113.85, 114.15, 11.6, TOP, 7, tint=0.6, skip="bt")
@@ -118,10 +129,11 @@ def way_out(zone):
 
 
 def build():
+    lines = [[x - 0.12, x + 0.12, 12, 85, 57, 0.95] for x in (-4, 4)]
     lanes = [[x - 3, x + 3, 28, 82, 34, 0.95] for x in range(-70, 71, 28)]
-    zone = shell(1, floor=(3, 0.9), patches=[[-4, 4, 0, 85, 2, 0.8], *lanes,
-                                             [-20, 20, 144, 150, 2, 0.8]],
-                 wall=(35, 1.0), block=(0, 0.95), low=(18, 1.0), ledge=(0, 0.95),
+    zone = shell(1, floor=(3, 0.9), patches=[*lanes, *lines, [-20, 20, 144, 144.3, 57, 0.95],
+                                             [-20, 20, 149.7, 150, 57, 0.95]],
+                 wall=(35, 1.0), block=(0, 0.95), low=(1, 1.2), ledge=(0, 1.0),
                  ledge_top=(6, 0.75), deck=(1, 1.0), skip_pillars=True)
     pillars(zone)
     # Encendidas en grupo: un bloque despierto en el muro oeste y otro al fondo.
@@ -143,4 +155,4 @@ def build():
     return zone
 
 
-BAKE = {"size": 2048, "ambient": (0.26, 0.30, 0.36), "target": 0.5}
+BAKE = {"size": 1280, "ambient": (0.27, 0.30, 0.32), "target": 0.52, "samples": 20}

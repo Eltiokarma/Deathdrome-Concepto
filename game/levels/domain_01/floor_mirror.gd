@@ -5,6 +5,8 @@ extends Node
 ## ve (solo tiene cara de arriba), así que no hace falta recortar nada.
 
 const SCALE: float = 0.5
+## Más lejos el charco ya no deja ver qué refleja: no se dibuja dos veces.
+const REACH_M: float = 110.0
 
 var _viewport := SubViewport.new()
 var _camera := Camera3D.new()
@@ -55,8 +57,8 @@ func _process(_delta: float) -> void:
 	_camera.fov = eye.fov
 	_camera.keep_aspect = eye.keep_aspect
 	_camera.near = eye.near
-	_camera.far = eye.far
-	_camera.cull_mask = eye.cull_mask
+	_camera.far = minf(eye.far, REACH_M)
+	_camera.cull_mask = eye.cull_mask & ~DomainLife.RENDER_LAYER
 	_camera.global_transform = mirrored(eye.global_transform)
 	_camera.make_current()
 

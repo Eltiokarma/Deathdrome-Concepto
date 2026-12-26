@@ -4,9 +4,8 @@ extends GutTest
 const SANDBOX := preload("res://levels/domain_01/penal_altiplano_sandbox.tscn")
 const ZONES: Array[String] = ["hub", "corridor", "room1", "room2", "room3", "room4",
 		"patio5", "patio6", "patio7", "patio8"]
-const MAX_TRIANGLES: int = 12000
-## Zonas con el material de alta calidad (traen `_dir.webp`): curvas, biseles y rejas de verdad.
-const MAX_FINE_TRIANGLES: int = 25000
+## Todas las zonas llevan ya el material de alta calidad: curvas, biseles y rejas de verdad.
+const MAX_TRIANGLES: int = 25000
 
 var _level: Node
 var _greybox: PenalAltiplanoGreybox
@@ -33,6 +32,7 @@ func test_every_zone_has_mesh_and_baked_light() -> void:
 	for zone: String in ZONES:
 		assert_true(ResourceLoader.exists(DomainArt.FOLDER + zone + ".glb"), zone)
 		assert_true(ResourceLoader.exists(DomainArt.FOLDER + zone + "_light.png"), zone)
+		assert_true(ResourceLoader.exists(DomainArt.FOLDER + zone + "_dir.webp"), zone)
 	assert_eq(DomainArt.ATLAS.get_layers(), 64, "Atlas de 8 × 8 losetas")
 
 
@@ -41,6 +41,8 @@ func test_art_is_placed_over_the_greybox() -> void:
 	assert_not_null(art)
 	assert_eq(art.get_child_count(), 13, "Hub, cuatro corredores, cuatro salas y cuatro patios")
 	for mesh: MeshInstance3D in art.find_children("*", "MeshInstance3D", true, false):
+		if mesh.layers == DomainLife.RENDER_LAYER:
+			continue  # rayos y agua: los pone `DomainLife`
 		var bounds: AABB = mesh.get_aabb()
 		assert_lt(bounds.size.y, 40.0, "%s: hasta el mástil de la sala 4" % mesh.get_path())
 		assert_eq(mesh.layers, DomainArt.RENDER_LAYER)
@@ -62,8 +64,7 @@ func test_zones_stay_inside_their_triangle_budget() -> void:
 		var triangles: int = 0
 		for mesh: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
 			triangles += mesh.mesh.get_faces().size() / 3
-		var fine: bool = ResourceLoader.exists(DomainArt.FOLDER + zone + "_dir.webp")
-		assert_between(triangles, 100, MAX_FINE_TRIANGLES if fine else MAX_TRIANGLES, zone)
+		assert_between(triangles, 100, MAX_TRIANGLES, zone)
 		root.free()
 
 

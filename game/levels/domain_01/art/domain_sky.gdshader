@@ -4,6 +4,8 @@ uniform vec3 zenith : source_color = vec3(0.022, 0.042, 0.088);
 uniform vec3 horizon : source_color = vec3(0.15, 0.25, 0.36);
 uniform vec3 snow : source_color = vec3(0.36, 0.47, 0.60);
 uniform vec3 rock : source_color = vec3(0.045, 0.065, 0.095);
+// Resplandor pegado al horizonte: lo pone cada zona (`DomainLife.GLOW`). Negro = noche cerrada.
+uniform vec3 afterglow = vec3(0.0);
 uniform vec3 moon_at = vec3(-0.62, 0.52, 0.58);
 
 float hash(vec2 cell) {
@@ -47,6 +49,8 @@ void sky() {
 	float height = asin(clamp(eye.y, -1.0, 1.0));
 	vec2 around = normalize(eye.xz + vec2(1e-5));
 	vec3 color = mix(horizon, zenith, pow(smoothstep(-0.02, 0.85, height), 0.6));
+	float low = exp(-max(height, 0.0) * 4.2);
+	color += afterglow * low + afterglow.brg * 0.35 * exp(-pow(height * 3.2 - 1.3, 2.0));
 	vec3 band_axis = normalize(vec3(0.55, 0.42, -0.72));
 	float band = exp(-pow(dot(eye, band_axis) * 2.6 + (fbm(eye.zy * 3.0) - 0.5) * 1.4, 2.0));
 	float dust = fbm(eye.xz * 5.0 + eye.y * 3.0);
@@ -82,6 +86,7 @@ void sky() {
 		float cap = smoothstep(0.085, 0.125, height + (gully - 0.5) * 0.07);
 		vec3 hill = mix(mix(rock * 0.8, rock * 1.8, light), snow * mix(0.30, 1.0, light), cap);
 		hill = mix(hill, horizon, 0.28 + 0.5 * smoothstep(0.15, 0.0, height));
+		hill += afterglow * 0.22;
 		color = mix(hill, color, smoothstep(back - soft, back + soft, height));
 	}
 	float front = -0.005 + 0.115 * ridge(around, 3.7, 21.0, 6);

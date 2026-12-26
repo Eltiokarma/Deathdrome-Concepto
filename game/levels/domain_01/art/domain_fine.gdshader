@@ -67,7 +67,9 @@ void fragment() {
 	rough = clamp(rough + (middle.r - 0.5) * 0.18, 0.05, 1.0);
 
 	// Agua en el piso: humedad general y charcos lisos en las zonas bajas.
-	float ground = step(0.7, n.y) * step(world.y, 0.12) * wetness;
+	// La tierra y el pasto (los más ásperos) se tragan el agua: no hacen charco.
+	float ground = step(0.7, n.y) * step(world.y, 0.12) * wetness
+			* (1.0 - smoothstep(0.88, 0.92, detail.z));
 	float pool = ground * smoothstep(0.53, 0.63, wide.g * 0.62 + middle.r * 0.38
 			- (1.0 - base.g) * 0.03);
 	float damp = max(pool, ground * 0.55);

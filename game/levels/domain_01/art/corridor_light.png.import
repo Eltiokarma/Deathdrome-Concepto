@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cm03hys8ov510"
-path="res://.godot/imported/corridor_light.png-39b1b6b5c9c74f5de207b09a28008b02.ctex"
+path.bptc="res://.godot/imported/corridor_light.png-39b1b6b5c9c74f5de207b09a28008b02.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://levels/domain_01/art/corridor_light.png"
-dest_files=["res://.godot/imported/corridor_light.png-39b1b6b5c9c74f5de207b09a28008b02.ctex"]
+dest_files=["res://.godot/imported/corridor_light.png-39b1b6b5c9c74f5de207b09a28008b02.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -14,9 +14,9 @@ import math
 
 import numpy as np
 
-from fine import arch_wall, bracket_lamp, grate, rails, round_drum, tube
+from fine import UP, arch_wall, beam, bracket_lamp, grate, rails, round_drum, tube
 from kit import LAYOUT, Zone
-from room4 import COLD, FLOOD, PAINT, SIDES, TRUSS, WARM, cable, coarse, line, panel, split, tier
+from room4 import COLD, PAINT, SIDES, TRUSS, WARM, cable, coarse, line, panel, split, tier
 from shell import DECK, DOOR_TOP, HALF as ROOM_HALF, LEDGE, TOP, cut, door, floor_patches, interior
 
 HALF, SIZE = LAYOUT["patio"]["size"] / 2, LAYOUT["patio"]["size"]
@@ -24,8 +24,10 @@ SHIFT = (LAYOUT["hub"]["radius"] + LAYOUT["corridor"]["length"]
          - ROOM_HALF - LAYOUT["room"]["wall"])
 CROWN = 13.6  # los muros asoman sobre la colisión: tapan el revés de los techos vecinos
 EARTH, BRICK, STONE, PLATE, CURB, WOVEN, FURROWS = range(19, 26)
-FIRE = 45
-STEEL = (0.62, 0.78, 1.0)
+IRON, LAMP, WATER, BRONZE = 9, 13, 26, 27
+STADIUM = (0.94, 0.98, 1.0)
+POOL = (0.36, 0.86, 1.0)
+DUSK = (0.70, 0.46, 1.0)
 
 
 def rooms_of(patio):
@@ -42,16 +44,16 @@ def doors(patio):
 
 
 # --- Lo común -------------------------------------------------------------------------------
-def shell(patio, floor, patches=(), wall=(0, 1.0), band=(24, 1.0), power=1.0, fine=False,
-          **looks):
+def shell(patio, floor, patches=(), wall=(0, 1.0), band=(24, 1.0), power=1.0, moon=COLD,
+          trim=18, merlons=True, **looks):
     data = LAYOUT["patios"][str(patio)]
     zone = Zone(f"patio{patio}")
-    zone.fine = fine
+    zone.fine = True
     floor_patches(zone, (-HALF, HALF, 0, SIZE), *floor, patches)
     style = {"pillar": (18, 1.1), "block": (18, 1.0), "low": (18, 1.15), "ledge": (0, 1.1),
              "ledge_top": (6, 0.95), "deck": (0, 1.1), "slab": (7, 1.0), "ramp_side": (1, 0.9)}
     interior(zone, data, **{**style, **looks})
-    walls(zone, *wall, *band)
+    walls(zone, *wall, *band, trim, merlons)
     tops(zone, data)
     entries = doors(patio)
     margin = 2.7
@@ -78,12 +80,12 @@ def shell(patio, floor, patches=(), wall=(0, 1.0), band=(24, 1.0), power=1.0, fi
     for at, out, width, room in entries:
         door(zone, at, out, width, room, 5200 * power)
         brakes(zone, at, out, width)
-    zone.spot(-120, -60, 230, (1.1e6 if fine else 6.5e5) * power, (120, 124, -230), 62, COLD, 5.0)
-    zone.area(0, SIZE / 2, 50, 130, 130, 16000 * power, COLD)
+    zone.spot(-120, -60, 230, 1.1e6 * power, (120, 124, -230), 62, moon, 5.0)
+    zone.area(0, SIZE / 2, 50, 130, 130, 16000 * power, moon)
     return zone
 
 
-def walls(zone, tile, tint, band, band_tint):
+def walls(zone, tile, tint, band, band_tint, trim, merlons):
     """Muro, zócalo, machones, faja y almenas escalonadas."""
     runs = [((-HALF, 0), (-HALF, SIZE), (1, 0)), ((-HALF, 0), (HALF, 0), (0, 1)),
             ((HALF, 0), (HALF, SIZE), (-1, 0)), ((-HALF, SIZE), (HALF, SIZE), (0, -1))]
@@ -94,7 +96,7 @@ def walls(zone, tile, tint, band, band_tint):
         zone.quad([(*a, CROWN), (*b, CROWN), (*(b - n * 0.9), CROWN), (*(a - n * 0.9), CROWN)], 1,
                   1.1, (0, 0, 1))
         inner = t * 0.13
-        zone.frieze(*(a + inner), *(b - inner), 0, 1.2, (*out, 0), 18, 0.95, 0.12)
+        zone.frieze(*(a + inner), *(b - inner), 0, 1.2, (*out, 0), trim, 0.95, 0.12)
         zone.frieze(*(a + inner), *(b - inner), 9.8, 1.9, (*out, 0), band, band_tint, 0.12)
         for k in range(7):
             c = a + t * (16 + 16 * k)
@@ -102,12 +104,14 @@ def walls(zone, tile, tint, band, band_tint):
                 p, q = c - t * w, c + t * w
                 shift = n * d
                 zone.quad([(*(p + shift), low), (*(q + shift), low), (*(q + shift), top),
-                           (*(p + shift), top)], 18, 1.1, (*out, 0))
+                           (*(p + shift), top)], trim, 1.1, (*out, 0))
                 zone.quad([(*p, top), (*q, top), (*(q + shift), top), (*(p + shift), top)], 1, 1.2,
                           (0, 0, 1))
                 for edge, way in ((p, -t), (q, t)):
                     zone.quad([(*edge, low), (*(edge + shift), low), (*(edge + shift), top),
-                               (*edge, top)], 18, 0.85, (*way, 0))
+                               (*edge, top)], trim, 0.85, (*way, 0))
+        if not merlons:
+            continue
         # Los muros de las puertas miden 1 m y detrás está la sala: la almena no los pasa.
         half = 0.42 if (a[0] == b[0] == -HALF) or (a[1] == b[1] == 0) else 0.6
         start = len(zone.faces)
@@ -116,7 +120,7 @@ def walls(zone, tile, tint, band, band_tint):
             for w, low, top in ((3.4, CROWN, CROWN + 0.9), (2.2, CROWN + 0.9, CROWN + 1.8),
                                 (1.0, CROWN + 1.8, CROWN + 2.7)):
                 p, q = c - abs(t) * w - abs(n) * half, c + abs(t) * w + abs(n) * half
-                zone.box(p[0], q[0], p[1], q[1], low, top, 18, 1, 1.05)
+                zone.box(p[0], q[0], p[1], q[1], low, top, trim, 1, 1.05)
         coarse(zone, start, 0.35)
 
 
@@ -150,131 +154,192 @@ def brakes(zone, at, out, width):
         line(zone, *p, *q, 0.6, 0.62, 0.025)
 
 
-def ring(zone, x, y, inner, outer, z, tile, tint, sides=24, scale=4.0):
+def ring(zone, x, y, inner, outer, z, tile, tint, sides=24, way=1):
     """Corona plana: marca la curva por dentro o por fuera."""
     for k in range(sides):
         a, b = (2 * math.pi * (k + d) / sides for d in (0, 1))
         point = lambda r, w: (x + r * math.cos(w), y + r * math.sin(w), z)
         zone.quad([point(outer, a), point(outer, b), point(inner, b), point(inner, a)], tile, tint,
-                  (0, 0, 1), uv=[(k, 1), (k + 1, 1), (k + 1, 0), (k, 0)])
+                  (0, 0, way), uv=[(k, 1), (k + 1, 1), (k + 1, 0), (k, 0)])
 
 
-def drum(zone, x, y, r0, r1, z0, z1, tile, tint=1.0, sides=10, scale=4.0, cap=False, turn=0.5):
-    """Tronco de prisma: tanque, chimenea y chullpa. Cada cara con un tono, como cincelada."""
-    for k in range(sides):
-        a, b = (2 * math.pi * (k + turn + d) / sides for d in (0, 1))
-        m = (a + b) / 2
-        at = lambda r, w, z: (x + r * math.cos(w), y + r * math.sin(w), z)
-        wide = 2 * max(r0, r1) * math.sin(math.pi / sides) / scale
-        zone.quad([at(r0, a, z0), at(r0, b, z0), at(r1, b, z1), at(r1, a, z1)], tile,
-                  tint * (1.0 if k % 2 else 0.9), (math.cos(m), math.sin(m), 0.001),
-                  uv=[(k * wide, -z0 / scale), ((k + 1) * wide, -z0 / scale),
-                      ((k + 1) * wide, -z1 / scale), (k * wide, -z1 / scale)])
-        if cap:
-            zone.quad([at(r1, a, z1), at(r1, b, z1), (x, y, z1)], 1, tint, (0, 0, 1))
-
-
-def mast(zone, x, y, z0, z1, half, aim, energy):
-    """Torre de luz: celosía desde un pilar y dos reflectores con su haz."""
+def mast(zone, x, y, z0, z1, aim, energy):
+    """Torre de luz: celosía de cuatro patas y un tablero de ocho focos blancos."""
     start = len(zone.faces)
-    zone.box(x - half, x + half, y - half, y + half, z0, z1, TRUSS, 1, 1.2, scale=2 * half)
-    coarse(zone, start, 0.4)
+    wide, thin = 1.25, 0.55
+    corner = lambda k, t: np.array([x + (1 if k in (0, 3) else -1) * (wide + (thin - wide) * t),
+                                    y + (1 if k < 2 else -1) * (wide + (thin - wide) * t),
+                                    z0 + (z1 - z0) * t])
+    bays = round((z1 - z0) / 2.6)
+    for k in range(4):
+        beam(zone, corner(k, 0), corner(k, 1), 0.26, 0.26, IRON, 1.5)
+        for j in range(bays):
+            a, b = (k, (k + 1) % 4) if j % 2 else ((k + 1) % 4, k)
+            beam(zone, corner(a, j / bays), corner(b, (j + 1) / bays), 0.12, 0.12, IRON, 1.6)
+    coarse(zone, start, 0.3)
     way = np.array([*aim, 0.0]) - np.array([x, y, 0.0])
     way = way / np.linalg.norm(way)
-    across = np.cross([0, 0, 1], way)
-    c = np.array([x, y, z1 + 1.6])
-    for k in (-1, 1):
-        f = c + across * k * 1.9 + way * 0.9
-        r, u, b = across * 1.7, np.array([0, 0, 1.7]), -way * 1.6
-        zone.quad([f - r - u, f + r - u, f + r + u, f - r + u], FLOOD, 1.0, way, fit=True)
-        for p, q, o in ((r - u, r + u, across), (-r - u, -r + u, -across), (-r - u, r - u, -u),
-                        (-r + u, r + u, u)):
-            zone.quad([f + p, f + q, f + q + b, f + p + b], 7, 0.9, o)
-        zone.quad([f + b - r - u, f + b + r - u, f + b + r + u, f + b - r + u], 7, 0.8, -way)
-    at = c + way * 1.6
-    zone.spot(*at, energy, tuple(np.array([*aim, 0.0]) - at), 74, (1.0, 0.84, 0.62), 0.8)
+    way = way * 0.93 - UP * 0.37  # mira un poco abajo
+    across = np.cross(UP, way)
+    across = across / np.linalg.norm(across)
+    rise = np.cross(way, across)
+    c = np.array([x, y, z1 + 1.3])
+    for z in (-1.35, 1.35):
+        beam(zone, c + across * -4 + rise * z, c + across * 4 + rise * z, 0.2, 0.2, IRON, 1.4)
+    for row in (-1, 1):
+        for column in (-3, -1, 1, 3):
+            m = c + across * column * 1.02 + rise * row * 0.95 + way * 0.25
+            rim = [across * math.cos(w) + rise * math.sin(w)
+                   for w in (2 * math.pi * k / 14 for k in range(14))]
+            for p, q in zip(rim, rim[1:] + rim[:1]):
+                zone.quad([m + p * 0.86, m + q * 0.86, m + q * 0.5 - way * 0.9,
+                           m + p * 0.5 - way * 0.9], IRON, 1.2, p + q, smooth=[p, q, q, p])
+                zone.quad([m + p * 0.8 + way * 0.02, m + q * 0.8 + way * 0.02, m + way * 0.1],
+                          12, (2.0, 2.0, 2.0), way, uv=[(0.31, 0.3), (0.31, 0.6), (0.32, 0.5)])
+    at = c + way * 1.4
+    zone.spot(*at, energy, tuple(np.array([*aim, 0.0]) - at), 84, STADIUM, 0.8)
 
 
-def lantern(zone, x, y, z, out, energy=900):
-    """Farol de muro: caja encendida y su charco de luz."""
-    n = np.array([*out, 0.0])
-    c = np.array([x, y, z]) + n * 0.2
-    r, u = np.cross([0, 0, 1], n) * 0.7, np.array([0, 0, 0.45])
-    zone.quad([c - r - u, c + r - u, c + r + u, c - r + u], 13, 1.0, n, fit=True)
-    zone.area(*(c + n * 0.5), 1.4, 1.4, energy, WARM, (out[0], out[1], -1.4))
+def bunting(zone, a, b, sag, tones):
+    """Cordel de banderines entre dos puntos altos: quedaron de la última fiesta."""
+    a, b = np.array(a, float), np.array(b, float)
+    count = int(np.linalg.norm(b - a) / 1.7)
+    at = lambda t: a + (b - a) * t - UP * sag * 4 * t * (1 - t)
+    for k in range(count):
+        p, q = at(k / count), at((k + 1) / count)
+        cable(zone, p, q, 0.03, 0.8)
+        side = np.cross(UP, q - p)
+        p, q = p + (q - p) * 0.12, p + (q - p) * 0.88
+        tip = (p + q) / 2 - UP * 1.25 + side * 0.12 * (-1) ** k
+        for way in (1, -1):
+            zone.quad([p, q, tip], PAINT, tones[k % len(tones)], side * way, scale=8.0)
+
+
+def fence(zone, a, b, z, high, out):
+    """Malla alta sobre un muro: postes doblados y tres hilos."""
+    a, b, n = np.array([*a, z], float), np.array([*b, z], float), np.array([*out, 0.0])
+    start = len(zone.faces)
+    count = round(np.linalg.norm(b - a) / 8)
+    for k in range(count + 1):
+        p = a + (b - a) * k / count
+        beam(zone, p, p + UP * high, 0.14, 0.14, IRON, 1.4)
+        beam(zone, p + UP * high, p + UP * (high + 0.7) + n * 0.7, 0.12, 0.12, IRON, 1.4)
+    for d, w in ((0.35, 0), (high * 0.66, 0), (high, 0), (high + 0.7, 0.7)):
+        cable(zone, a + UP * d + n * w, b + UP * d + n * w, 0.04, 1.3)
+    coarse(zone, start, 0.2)
 
 
 # --- 5 · Cancha -----------------------------------------------------------------------------
 def patio5():
-    court = [-30, 30, 28, 100, EARTH, 1.0]
-    zone = shell(5, floor=(3, 1.05), patches=[court], power=1.0)
+    lime = (PAINT, 0.82)
+    zone = shell(5, floor=(3, 1.05), patches=[[-30, 30, 28, 100, EARTH, 0.72]], power=0.55,
+                 wall=lime, block=lime, low=(PAINT, 1.0), pillar=(PAINT, 0.9), ledge=(1, 1.15), ledge_top=(3, 1.0),
+                 trim=1, merlons=False)
     for x0, y0, x1, y1 in ((-30, 28, 30, 28), (-30, 100, 30, 100), (-30, 28, -30, 100),
                            (30, 28, 30, 100), (-30, 50, -20, 50), (-30, 78, -20, 78),
                            (-20, 50, -20, 78), (30, 50, 20, 50), (30, 78, 20, 78),
                            (20, 50, 20, 78)):
-        line(zone, x0, y0, x1, y1, 0.5, 0.95, 0.03)
-    ring(zone, 0, 64, 9.6, 10.1, 0.035, PAINT, 0.95, 20)
-    # Tribuna: gradas pintadas en el canto y numeradas por la greca.
+        line(zone, x0, y0, x1, y1, 0.4, 1.1, 0.03)
+    ring(zone, 0, 64, 9.6, 10.0, 0.035, PAINT, 1.1, 40)
     zone.frieze(-20, 110, 44, 110, 0.6, 1.4, (0, -1, 0), WOVEN, 1.15, 0.1)
-    # Marcador sobre la tribuna, por encima del paso.
-    zone.box(-4, 28, 126.6, 128, 13.6, 21, 7, 1, 0.9, skip="")
-    for k, char in enumerate((0, 0, 0, 0)):
-        x = 1.5 + k * 7 + (0 if k < 2 else 0)
-        u0, v0 = char % 4 / 4 + 0.02, char // 4 / 4 + 0.005
+    # Marcador sobre la tribuna, por encima del paso. Nadie lo apagó.
+    zone.box(-4, 28, 126.6, 128, 13.8, 21, 7, 1, 0.55, skip="")
+    zone.box(-4.5, 28.5, 126.4, 128.2, 21, 21.5, IRON, tint=1.3, skip="")
+    for x in (1, 23):
+        for y in (126.8, 127.8):
+            beam(zone, (x, y, 12), (x, y, 13.8), 0.35, 0.35, IRON, 1.3)
+    for k in range(4):
+        x = 1.5 + k * 7
         panel(zone, (x, 126.5, 17.3), (0, -1), 4.6, 5.8, 33,
-              uv=[(u0, v0 + 0.24), (u0 + 0.21, v0 + 0.24), (u0 + 0.21, v0), (u0, v0)])
+              uv=[(0.02, 0.245), (0.23, 0.245), (0.23, 0.005), (0.02, 0.005)])
     zone.area(12, 124, 17, 26, 5, 1500, WARM, (0, -1, -0.8))
-    mast(zone, 48, 94, TOP, 27, 0.9, (6, 60), 420000)
-    mast(zone, -30, 94, TOP, 20, 0.8, (-6, 40), 150000)
-    for x in (-40, 30):
-        cable(zone, (x, 34, 11.4), (0, 22, 11.4), 0.12, 0.8)
-    split(zone)
+    mast(zone, 48, 94, TOP, 27, (6, 60), 900000)
+    mast(zone, -30, 94, TOP, 21, (-6, 40), 420000)
+    mast(zone, -40, 34, TOP, 24, (4, 72), 420000)
+    tones = [(1.5, 1.15, 0.25), (0.25, 0.75, 1.3), (1.45, 0.45, 0.85), (0.3, 1.1, 0.55),
+             (1.6, 1.55, 1.4)]
+    for a, b in (((-40, 34, 11.4), (0, 22, 11.4)), ((0, 22, 11.4), (30, 34, 11.4)),
+                 ((30, 34, 11.4), (48, 94, 11.4)), ((-30, 94, 11.4), (-12, 98, 11.4)),
+                 ((-40, 34, 11.4), (-30, 94, 11.4))):
+        bunting(zone, a, b, 1.3, tones)
+    fence(zone, (HALF + 0.4, 24), (HALF + 0.4, SIZE), CROWN, 3.2, (-1, 0))
+    fence(zone, (-HALF, SIZE + 0.4), (-8, SIZE + 0.4), CROWN, 3.2, (0, -1))
+    split(zone, 40.0)
     return zone
 
 
 # --- 6 · Tanque -----------------------------------------------------------------------------
 def patio6():
-    basin = [-16, 16, 48, 80, 2, 1.25]
-    zone = shell(6, floor=(3, 1.0), patches=[basin], slab=(PLATE, 1.3), pillar=(1, 1.35),
-                 ledge=(PLATE, 1.1))
-    for x in (-10, 10):  # cruces entre patas, sobre el paso
-        zone.box(x - 0.4, x + 0.4, 55.5, 72.5, 9.4, 10.2, TRUSS, 1, 1.2, skip="", scale=0.8)
-    for y in (54, 74):
-        zone.box(-8.5, 8.5, y - 0.4, y + 0.4, 9.4, 10.2, TRUSS, 1, 1.2, skip="", scale=0.8)
-    drum(zone, 0, 64, 9.0, 15.5, 10.6, 13.0, PLATE, 0.95, 12)
-    drum(zone, 0, 64, 15.5, 15.5, 13.0, 22.5, PLATE, 1.35, 12)
-    drum(zone, 0, 64, 16.3, 16.3, 21.6, 22.8, 1, 1.5, 12, cap=True)
-    drum(zone, 0, 64, 16.3, 2.0, 22.8, 27.5, PLATE, 0.9, 12)
-    drum(zone, 0, 64, 1.2, 1.2, 27.5, 30.0, 1, 1.2, 6, cap=True)
-    for k in range(12):  # vientre
-        a, b = (2 * math.pi * (k + 0.5 + d) / 12 for d in (0, 1))
-        zone.quad([(9 * math.cos(a), 64 + 9 * math.sin(a), 10.6),
-                   (9 * math.cos(b), 64 + 9 * math.sin(b), 10.6), (0, 64, 10.6)], 7, 0.9,
-                  (0, 0, -1))
-    ring(zone, 0, 64, 16.4, 17.4, 0.03, CURB, 0.95, 24)
-    zone.lamp(-4, 4, 62.5, 65.5, 10.5, 13, 5200, WARM)
-    # Acueducto: arcos dibujados por debajo no caben; se marca la sombra del paso.
+    steel = (PLATE, 1.1)
+    zone = shell(6, floor=(3, 0.95), patches=[[-16, 16, 48, 80, WATER, 1.0]], slab=steel,
+                 pillar=(PLATE, 1.0), ledge=steel, wall=(0, 0.8), low=(1, 1.2), power=0.8,
+                 band=(10, 0.9), trim=1, merlons=False)
+    legs = [(-10, 54), (10, 54), (10, 74), (-10, 74)]
+    for (ax, ay), (bx, by) in zip(legs, legs[1:] + legs[:1]):  # cruces, sobre el paso
+        a, b = np.array([ax, ay, 0.0]), np.array([bx, by, 0.0])
+        for z in (9.4, 10.6):
+            beam(zone, a + UP * z, b + UP * z, 0.42, 0.42, IRON, 1.5)
+        for k in range(5):
+            p, q = a + (b - a) * k / 5, a + (b - a) * (k + 1) / 5
+            low, high = (9.4, 10.6) if k % 2 else (10.6, 9.4)
+            beam(zone, p + UP * low, q + UP * high, 0.2, 0.2, IRON, 1.5)
+    bands = [(0.4, 9.0, 10.8, 11.2), (9.0, 15.4, 11.2, 13.2), (15.4, 15.5, 13.2, 22.4),
+             (16.1, 16.1, 22.4, 22.9), (16.1, 1.4, 22.9, 27.4), (1.3, 1.3, 27.4, 29.2),
+             (1.9, 0.1, 29.2, 30.2)]
+    for index, (r0, r1, z0, z1) in enumerate(bands):
+        round_drum(zone, 0, 64, r0, r1, z0, z1, PLATE, 1.15 if index != 4 else 0.85, 48)
+    for r0, r1, z, way in ((15.4, 16.1, 22.4, -1), (1.3, 1.9, 29.2, -1)):  # aleros
+        ring(zone, 0, 64, r0, r1, z, IRON, 1.2, 32, way=way)
+    for z in (13.4, 16.4, 19.4, 22.0):  # zunchos
+        round_drum(zone, 0, 64, 15.62, 15.62, z, z + 0.3, IRON, 1.4, 48)
+    # Pasarela alrededor de la panza y escalera hasta la tapa.
+    ring(zone, 0, 64, 15.4, 17.2, 13.3, 6, 1.1, 48)
+    ring(zone, 0, 64, 15.4, 17.2, 13.2, 6, 0.8, 48, way=-1)
+    round_drum(zone, 0, 64, 17.2, 17.2, 13.05, 13.35, IRON, 1.4, 48)
+    round_drum(zone, 0, 64, 17.2, 17.2, 14.25, 14.35, IRON, 1.6, 48)
+    for k in range(32):
+        w = 2 * math.pi * k / 32
+        p = np.array([17.2 * math.cos(w), 64 + 17.2 * math.sin(w), 13.3])
+        beam(zone, p, p + UP, 0.07, 0.07, IRON, 1.5, less=0.3)
+    for k in range(14):
+        z = 14 + k * 0.62
+        tube(zone, (-15.75, 63.65, z), (-15.75, 64.35, z), 0.035, sides=5)
+    for y in (63.65, 64.35):
+        tube(zone, (-15.75, y, 13.3), (-15.75, y, 23.4), 0.05, sides=6)
+    ring(zone, 0, 64, 16.6, 17.4, 0.03, CURB, 0.95, 48)
+    # El agua alumbra desde abajo: celeste en el vientre y en las patas.
+    zone.area(0, 64, 0.5, 26, 26, 9000, POOL, (0, 0, 1))
+    zone.area(0, 64, 10.6, 14, 14, 3200, POOL)
+    for x, y in ((-20, 64), (20, 64), (0, 44), (0, 84)):
+        zone.point(x, y, 9.5, 900, POOL, 0.8)
     for y in (90, 98):
         line(zone, -34, y, 34, y, 0.5, 0.7, 0.03)
-    zone.frieze(-34, 90, 34, 90, 2.5, 0.5, (0, -1, 0), CURB, 1.0, 0.05)
-    zone.frieze(34, 98, -34, 98, 2.5, 0.5, (0, 1, 0), CURB, 1.0, 0.05)
+    for y, out in ((90, (0, -1, 0)), (98, (0, 1, 0))):
+        zone.frieze(-34 * -out[1] * -1, y, 34 * -out[1] * -1, y, 2.5, 0.5, out, CURB, 1.0, 0.05)
     # Tubería que baja del tanque y corre por lo alto de los muros.
-    for x0, x1, y0, y1, z0, z1 in ((14, 63, 63, 65, 14.2, 16.2), (61, 63, 65, 127, 14.2, 16.2),
-                                   (-63, 61, 125.5, 127.5, 14.2, 16.2)):
-        zone.box(x0, x1, y0, y1, z0, z1, PLATE, PLATE, 1.15, skip="", scale=2.0)
+    route = [(15.0, 64, 15.2), (62, 64, 15.2), (62, 126.5, 15.2), (-62, 126.5, 15.2),
+             (-62, 30, 15.2)]
+    for a, b in zip(route, route[1:]):
+        tube(zone, a, b, 0.95, PLATE, 1.25, 20, flange=9.0)
+    for x, y, z in route[1:4]:  # codos
+        round_drum(zone, x, y, 1.25, 1.25, z - 1.25, z + 1.25, PLATE, 1.2, 20, cap=PLATE)
+        round_drum(zone, x, y, 0.1, 1.25, z - 1.26, z - 1.25, PLATE, 1.0, 20)
+    for x in (30, 46):  # patas de la tubería: suben desde pilares y muros
+        beam(zone, (x, 64, 14.3), (x, 64, 13.4), 1.6, 0.3, IRON, 1.3)
+    for x, y in ((62, 90), (62, 40), (20, 126.5), (-24, 126.5), (-62, 80)):
+        beam(zone, (x, y, 13.6), (x, y, 14.4), 0.5, 0.5, IRON, 1.3)
     for x, y, out in ((HALF, 88, (-1, 0)), (0, SIZE, (0, -1)), (-HALF, 40, (1, 0)),
                       (-24, 0, (0, 1)), (52, 0, (0, 1))):
-        lantern(zone, x, y, 7.2, out, 2600)
-    zone.point(0, 40, 16, 5000, WARM, 1.0)  # baña el tanque
-    zone.point(-24, 70, 18, 4200, STEEL, 1.0)
-    split(zone)
+        bracket_lamp(zone, x, y, 7.2, out, 900)
+    zone.point(-26, 40, 17, 3200, (0.75, 0.9, 1.0), 1.0)
+    split(zone, 40.0)
     return zone
 
 
 # --- 7 · Horno ------------------------------------------------------------------------------
 def patio7():
     zone = shell(7, floor=(3, 1.0), wall=(BRICK, 1.05), block=(BRICK, 1.15), low=(BRICK, 1.2),
-                 pillar=(BRICK, 1.15), ledge=(BRICK, 1.1), fine=True)
+                 pillar=(BRICK, 1.15), ledge=(BRICK, 1.1))
     kilns = [(-7, 7, 57, 71, SIDES, (7.0, 1.2, 4.0, 1.9)),
              (-40, -28, 24, 32, [(0, 1)], (4.6, 0.9, 2.6, 1.3)),
              (30, 42, 90, 98, [(0, -1)], (4.6, 0.9, 2.6, 1.3))]
@@ -360,31 +425,55 @@ def patio7():
 # --- 8 · Andenes ----------------------------------------------------------------------------
 def patio8():
     path = [[-44, -14, 40, 128, FURROWS, 1.0], [-14, 64, 40, 76, FURROWS, 1.0]]
-    zone = shell(8, floor=(3, 1.0), patches=path, wall=(STONE, 0.85), block=(STONE, 1.05),
-                 low=(STONE, 1.3), ledge=(STONE, 1.25), ledge_top=(18, 1.05), deck=(STONE, 1.35),
-                 pillar=(STONE, 1.15), ramp_side=(STONE, 1.1))
+    zone = shell(8, floor=(3, 1.0), patches=path, wall=(STONE, 0.95), block=(STONE, 1.05),
+                 low=(STONE, 1.2), ledge=(STONE, 1.15), ledge_top=(18, 0.85), deck=(STONE, 1.2),
+                 pillar=(STONE, 1.1), ramp_side=(STONE, 1.1), moon=DUSK, power=0.5,
+                 trim=STONE)
     x, y = 51, 116  # la chullpa: más ancha arriba que abajo, con su vano al este
     tier(zone, x, y, 5.24, DECK, DECK + 0.9, 18, 1.4)
-    drum(zone, x, y, 5.6, 7.4, TOP, 21, STONE, 1.6, 10)
-    drum(zone, x, y, 7.9, 7.9, 21, 22.4, 18, 1.6, 10)
-    drum(zone, x, y, 7.4, 4.0, 22.4, 25.5, STONE, 1.45, 10)
-    drum(zone, x, y, 4.0, 0.2, 25.5, 26.6, STONE, 1.45, 10)
-    drum(zone, x, y, 5.9, 5.6, TOP - 0.4, TOP, 1, 1.4, 10, cap=True)
-    panel(zone, (x - 5.12, y, 8.6), (-1, 0), 2.6, 3.8, 9, 1.0)
-    panel(zone, (x, y - 5.12, 8.6), (0, -1), 2.6, 3.8, 9, 1.0)
-    for at, way in (((x - 6.4, y), (-1, 0)), ((x, y - 6.4), (0, -1))):
-        zone.area(*at, 8.6, 2.4, 2.4, 2600, WARM, (*way, -0.7))
+    for r0, r1, z0, z1, tile, tint in (
+            (5.6, 6.0, TOP - 0.4, TOP + 0.4, 18, 1.2), (5.7, 7.5, TOP + 0.4, 21, STONE, 1.3),
+            (8.1, 8.1, 21, 21.7, 18, 1.35), (7.7, 7.7, 21.7, 22.5, 18, 1.2),
+            (7.3, 5.9, 22.5, 24.3, STONE, 1.2), (5.9, 3.2, 24.3, 25.8, STONE, 1.2),
+            (3.2, 0.1, 25.8, 26.5, STONE, 1.2)):
+        round_drum(zone, x, y, r0, r1, z0, z1, tile, tint, 32)
+    for r0, r1, z, way in ((0.1, 6.0, TOP - 0.4, -1), (7.4, 8.1, 21, -1), (7.7, 8.1, 21.7, 1),
+                           (7.2, 7.7, 22.5, 1)):
+        ring(zone, x, y, r0, r1, z, 18, 1.1, 32, way=way)
+    for k in range(16):  # la faja tejida de la torre
+        a, b = (2 * math.pi * (k + d) / 16 for d in (0, 1))
+        r = 7.13
+        rim = [np.array([math.cos(w), math.sin(w), 0.0]) for w in (a, b)]
+        c = np.array([x, y, 0.0])
+        zone.quad([c + rim[0] * r + UP * 18.0, c + rim[1] * r + UP * 18.0,
+                   c + rim[1] * (r + 0.32) + UP * 19.6, c + rim[0] * (r + 0.32) + UP * 19.6],
+                  WOVEN, 1.2, rim[0] + rim[1], uv=[(k, 1), (k + 1, 1), (k + 1, 0), (k, 0)],
+                  smooth=[rim[0], rim[1], rim[1], rim[0]])
+    for at, way in (((x - 5.12, y), (-1, 0)), ((x, y - 5.12), (0, -1))):  # vanos con lumbre
+        panel(zone, (*at, 8.4), way, 2.4, 3.6, 49, uv=[(0.62, 0.97), (0.9, 0.97), (0.9, 0.22),
+                                                       (0.62, 0.22)])
+        n, t = np.array([*way, 0.0]), np.cross(UP, np.array([*way, 0.0]))
+        c = np.array([*at, 0.0]) + n * 0.12
+        for side in (-1, 1):
+            beam(zone, c + t * side * 1.5 + UP * 6.6, c + t * side * 1.3 + UP * 10.4, 0.6, 0.35,
+                 18, 1.3)
+        beam(zone, c - t * 2.0 + UP * 10.6, c + t * 2.0 + UP * 10.6, 0.4, 0.6, 18, 1.4, ends=True)
+        zone.area(*(np.array(at) + np.array(way) * 1.3), 8.6, 2.4, 2.4, 2200, WARM, (*way, -0.7))
     zone.quad([(36, 108, DECK + 0.02), (44, 108, DECK + 0.02), (44, 116, DECK + 0.02),
-               (36, 116, DECK + 0.02)], 17, 1.7, (0, 0, 1), fit=True)
+               (36, 116, DECK + 0.02)], 17, 1.3, (0, 0, 1), fit=True)
     for px, py, z in ((38, 102, 13), (42, 124, 15)):  # baña la chullpa
-        zone.point(px, py, z, 5200, WARM, 1.0)
+        zone.point(px, py, z, 4200, WARM, 1.0)
     # Faroles por la subida: guían de terraza en terraza.
-    for lx, ly, z in ((-13, 86, LEDGE), (20, 104, DECK), (63, 86, LEDGE)):
-        zone.area(lx, ly - 0.8, z + 1.2, 3, 1, 1500, WARM, (0, -0.6, -1))
-    for lx, ly, out in ((-HALF, 60, (1, 0)), (HALF, 60, (-1, 0)), (-28, SIZE, (0, -1))):
-        lantern(zone, lx, ly, 7.2, out, 2600)
-    split(zone)
+    for lx, ly, z in ((-13, 85.98, LEDGE), (20, 103.98, DECK), (63, 85.98, LEDGE)):
+        zone.area(lx, ly - 0.8, z + 1.2, 3, 1, 1300, WARM, (0, -0.6, -1))
+    for lx, ly, out in ((-HALF, 60, (1, 0)), (HALF, 60, (-1, 0)), (HALF, 92, (-1, 0)),
+                        (-28, SIZE, (0, -1)), (8, SIZE, (0, -1)), (-HALF, 90, (1, 0))):
+        bracket_lamp(zone, lx, ly, 8.6, out, 1500)
+    for px, py, half in LAYOUT["patios"]["8"]["pillars"][:3]:
+        bracket_lamp(zone, px, py + half, 7.4, (0, 1), 900)
+    split(zone, 40.0)
     return zone
 
 
 BAKE = {"size": 1024, "ambient": (0.20, 0.23, 0.29), "target": 0.56}
+AMBIENT = {"patio5": (0.22, 0.26, 0.29), "patio6": (0.16, 0.27, 0.32), "patio8": (0.22, 0.16, 0.30)}

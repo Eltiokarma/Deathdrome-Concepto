@@ -8,11 +8,13 @@ import math
 
 import numpy as np
 
+from fine import UP, pendant, tube
+
 from shell import GATE_HALF, GATE_TOP, HALF, LEDGE, SIZE, TOP, layout, patio_doors, shell
 
 MACHINE, BOBBINS, YARN, CLOTH, GLASS, FIRE, WHEEL, SHEET = range(40, 48)
 SODIUM = (1.0, 0.70, 0.38)
-MOON = (0.62, 0.82, 1.0)
+MOON = (0.50, 0.82, 0.80)
 EXIT = (0.25, 1.0, 0.48)
 GREEN = [(0, 0.62), (4, 0.62), (4, 0.38), (0, 0.38)]  # solo el tubo de la loseta 11
 # Dientes con vidrio en las naves laterales (lado, diente); los demás están cegados.
@@ -20,7 +22,7 @@ OPEN = {(-1, 1), (-1, 5), (-1, 6), (-1, 10), (1, 0), (1, 3), (1, 7), (1, 8)}
 TOOTH, PEAK = 18.0, 17.0  # paso y altura del diente; el valle queda en el techo que choca
 BONE, STEEL, MOSS, OCHRE = ((1.05, 1.02, 0.92), (0.52, 0.68, 0.80), (0.54, 0.68, 0.60),
                             (0.95, 0.74, 0.50))
-IRON = (0.80, 0.95, 0.95)
+IRON = (0.95, 1.15, 0.92)
 
 
 def shaded(tint, k):
@@ -59,20 +61,7 @@ def slab(zone, center, out, width, z0, z1, depth, tile, tint=1.0, **look):
                   1, shaded(k, 0.6), (0, 0, -1))
 
 
-def disc(zone, center, out, z, radius, depth, tile=WHEEL, tint=1.0):
-    """Octágono plano sobre una cara vertical, con la loseta entera encima."""
-    n = np.array([out[0], out[1], 0.0])
-    a = np.array([-n[1], n[0], 0.0])
-    c = np.array([center[0], center[1], z]) + n * depth
-    k = radius * math.tan(math.pi / 8)
-    rows = [(-radius, k), (-k, radius), (k, radius), (radius, k)]
-    for (z0, w0), (z1, w1) in zip(rows, rows[1:]):
-        flat = [(-w0, z0), (w0, z0), (w1, z1), (-w1, z1)]
-        zone.quad([c + a * u + (0, 0, v) for u, v in flat], tile, tint, (*out, 0),
-                  uv=[(0.5 + u / radius / 2, 0.5 - v / radius / 2) for u, v in flat])
-
-
-def roller(zone, x0, x1, y, z, radius, tile, tint, scale=4.0, axis=0, sides=8):
+def roller(zone, x0, x1, y, z, radius, tile, tint, scale=4.0, axis=0, sides=14):
     """Rodillo a lo largo de u (`axis` 0) o de d (1), sin tapas."""
     for i in range(sides):
         a, b = (2 * math.pi * (i + k) / sides for k in (0, 1))
@@ -84,10 +73,34 @@ def roller(zone, x0, x1, y, z, radius, tile, tint, scale=4.0, axis=0, sides=8):
         if axis:
             points = [(q[1], q[0], q[2]) for q in points]
             out = (out[1], out[0], out[2])
-        zone.quad(points, tile, tint, out, scale)
+        n = [(0, math.cos(w), math.sin(w)) for w in (a, b)]
+        if axis:
+            n = [(q[1], q[0], q[2]) for q in n]
+        zone.quad(points, tile, tint, out, scale, smooth=[n[0], n[1], n[1], n[0]])
 
 
 SIDES = [(0, -1), (0, 1), (-1, 0), (1, 0)]
+
+
+def soft_square(zone, x, y, half, z0, z1, tile, tint, scale=4.0, turn=False, round_=0.45):
+    """Cuerpo cuadrado de esquinas redondas. `turn` acuesta la loseta: la lana da vueltas."""
+    rim = []
+    for k in range(4):
+        middle = math.pi / 2 * k
+        for d in (-1, 0, 1):
+            w = middle + math.pi / 4 * (1 + d)
+            cx, cy = (math.copysign(half - round_, f(middle + math.pi / 4))
+                      for f in (math.cos, math.sin))
+            n = np.array([math.cos(w), math.sin(w), 0.0])
+            rim.append((np.array([x + cx, y + cy, 0.0]) + n * round_, n))
+    run = 0.0
+    for (p, n), (q, m) in zip(rim, rim[1:] + rim[:1]):
+        far = run + np.linalg.norm(q - p)
+        flat = [(run, z0), (far, z0), (far, z1), (run, z1)]
+        uv = [((b, a) if turn else (a, -b)) for a, b in flat]
+        zone.quad([p + UP * z0, q + UP * z0, q + UP * z1, p + UP * z1], tile, tint, n + m,
+                  uv=[(u / scale, v / scale) for u, v in uv], smooth=[n, m, m, n])
+        run = far
 
 
 def column(zone, x, y, half, bands, neck=0.6):
@@ -95,8 +108,11 @@ def column(zone, x, y, half, bands, neck=0.6):
     (z0, z1, loseta, tinte, relieve, opciones de `panel`)."""
     for z0, z1, tile, tint, bump, look in bands:
         r = half + bump
-        for out in SIDES:
-            panel(zone, (x, y), out, r * 2, z0, z1, r, tile, tint, **look)
+        if look.get("fit"):
+            for out in SIDES:
+                panel(zone, (x, y), out, r * 2, z0, z1, r, tile, tint, **look)
+        else:
+            soft_square(zone, x, y, r, z0, z1, tile, tint, **look)
         if bump:
             zone.floor(x - r, x + r, y - r, y + r, z1, 1, tint)
             if z0 > 0:
@@ -128,7 +144,9 @@ def loom_machine(zone, x, y, half, front, wool):
         (10.2, TOP, 7, 0.9, 0.24, {"scale": 2.0})])
     for side in (-1, 1):
         out = (-front[1] * side, front[0] * side)
-        disc(zone, (x, y), out, 3.0, 2.1, half + 0.2, tint=1.25)
+        zone.box(x + out[0] * (half + 0.1) - 0.35, x + out[0] * (half + 0.1) + 0.35,
+                 y + out[1] * (half + 0.1) - 0.35, y + out[1] * (half + 0.1) + 0.35, 2.65, 3.35, 9,
+                 skip="")  # cojinete: el volante lo pone y lo gira el juego
 
 
 def rack_machine(zone, x, y, half):
@@ -149,6 +167,11 @@ def boiler(zone, x, y, half):
         (6.5, TOP, 14, 1.1, 0, {"scale": 3.0})])
     slab(zone, (x, y - half), (0, -1), 5.2, 0.6, 5.0, 0.2, 18, 1.1, scale=2.4)
     panel(zone, (x, y - half), (0, -1), 4.4, 0.9, 4.6, 0.24, FIRE, 1.25, fit=True)
+    for k in range(6):  # reja de la boca
+        u = x - 1.9 + k * 0.76
+        tube(zone, (u, y - half - 0.3, 0.9), (u, y - half - 0.3, 4.6), 0.07, sides=6)
+    for z in (1.4, 4.1):
+        tube(zone, (x - 2.2, y - half - 0.3, z), (x + 2.2, y - half - 0.3, z), 0.09, sides=6)
     for side in (-1, 1):
         panel(zone, (x + side * half, y), (side, 0), 2.6, 1.2, 3.6, 0.06, FIRE, 0.9, fit=True)
     zone.area(x, y - half - 0.5, 2.8, 4.2, 3.4, 2600, (1.0, 0.52, 0.2), direction=(0, -1, -0.1))
@@ -333,7 +356,7 @@ def build():
     pads = [[x - h - 1.5, x + h + 1.5, y - h - 1.5, y + h + 1.5, 7, 0.8]
             for x, y, h in layout(2)["pillars"] if h == 3]
     zone = shell(2, floor=(3, 1.0), wall=(0, 0.9), block=(18, 1.0), low=(MACHINE, 1.0),
-                 ledge=(0, 1.0), ledge_top=(6, 0.62), deck=(7, 1.1), slab=(7, 1.0), ceiling=None,
+                 ledge=(0, 1.0), ledge_top=(6, 0.95), deck=(7, 1.1), slab=(7, 1.0), ceiling=None,
                  skip_pillars=True,
                  patches=[[-48, 48, 62, 158, 3, (1.12, 0.98, 0.82)],
                           [-5, 5, 0, 62, 18, 0.95], *pads])
@@ -358,15 +381,15 @@ def build():
     walls(zone)
     catwalk(zone)
     way_out(zone)
-    # Focos fríos y sueltos en las naves; más juntos junto a las rampas.
+    # Focos de sodio sueltos en las naves; más juntos junto a las rampas.
     zone.part = "ceiling"
     for x, y in ((-74, 24), (-92, 54), (-96, 88), (-74, 140), (-60, 192), (66, 34),
                  (96, 104), (74, 172), (0, 172), (-20, 38), (24, 30), (-96, 172), (96, 200),
                  (-88, 118), (96, 52), (-40, 206), (44, 206)):
-        zone.lamp(x - 2, x + 2, y - 0.7, y + 0.7, 11.2, 12, 1500, tint=0.8)
+        pendant(zone, x, y, 11.2, 13.0, 2600, SODIUM)
     zone.part = "base"
     patio_doors(zone, 2)
     return zone
 
 
-BAKE = {"size": 2048, "ambient": (0.24, 0.28, 0.34), "target": 0.5}
+BAKE = {"size": 1280, "ambient": (0.27, 0.27, 0.22), "target": 0.55, "samples": 20}

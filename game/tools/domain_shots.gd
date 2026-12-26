@@ -1,7 +1,9 @@
 extends Node
 ## Capturas del Dominio 1 desde cámaras fijas (`art/domain_01/cameras.json`) y recuento de lo
 ## que se dibuja en cada una. Con `--greybox` salen las cajas de antes, para comparar.
-##   godot --path game res://tools/domain_shots.tscn -- --out=/ruta [--zone=1] [--greybox]
+##   godot --path game res://tools/domain_shots.tscn -- --out=/ruta [--zone=1]
+## Opciones: `--greybox` y `--no-signs`.
+## `--no-signs` quita los letreros: la zona se tiene que reconocer sola.
 
 const CAMERAS := "res://../art/domain_01/cameras.json"
 
@@ -26,6 +28,9 @@ func _run() -> void:
 		await get_tree().physics_frame
 	for layer: Node in level.find_children("*", "CanvasLayer", true, false):
 		(layer as CanvasLayer).visible = false
+	if "--no-signs" in OS.get_cmdline_user_args():
+		for label: Node in level.find_children("*", "Label3D", true, false):
+			(label as Label3D).transparency = 1.0
 	var greybox: PenalAltiplanoGreybox = level.get_node("Greybox")
 	for gate: int in greybox.GATES:
 		greybox.set_gate_open(gate, true)
@@ -40,6 +45,9 @@ func _run() -> void:
 		camera.look_at(_world(greybox, shot.zone, shot.to))
 		camera.make_current()
 		_aerial(level, greybox, camera, shot.get("aerial", false))
+		for life: Node in greybox.get_node("Art").get_children(true):
+			if life is DomainLife:
+				(life as DomainLife).blend_air(1.0)
 		for _frame: int in 3:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw

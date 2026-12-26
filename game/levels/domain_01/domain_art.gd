@@ -39,9 +39,9 @@ static func dress(greybox: PenalAltiplanoGreybox) -> DomainArt:
 		var turn := Basis(axis.cross(Vector3.UP), Vector3.UP, -axis)
 		var at: Vector2 = greybox.room_point(0, 0, patio)
 		art._place("patio%d" % patio, patio, Transform3D(turn, Vector3(at.x, 0, at.y)))
-	art._add_smoke()
 	if not art._wet.is_empty():
 		FloorMirror.attach(art, art._wet)
+	DomainLife.attach(art, greybox)
 	_hide_boxes(greybox)
 	return art
 
@@ -55,7 +55,7 @@ func _place(zone: String, area: int, at: Transform3D) -> void:
 	var path: String = FOLDER + zone + ".glb"
 	if not ResourceLoader.exists(path):
 		return
-	var root: Node3D = (_loaded(path) as PackedScene).instantiate()
+	var root: Node3D = (loaded(path) as PackedScene).instantiate()
 	root.name = zone.capitalize().replace(" ", "")
 	root.transform = at
 	root.set_meta(&"area", area)
@@ -69,105 +69,8 @@ func _place(zone: String, area: int, at: Transform3D) -> void:
 			mesh.add_to_group(&"greybox_ceiling")
 
 
-## Humo de la chimenea del patio 7: se ve moverse desde las salas 3 y 4.
-func _add_smoke() -> void:
-	var patio: Node3D = get_node_or_null("Patio7")
-	if patio == null:
-		return
-	var smoke := CPUParticles3D.new()
-	smoke.name = "Smoke"
-	smoke.position = Vector3(0, 37.5, -64)
-	smoke.amount = 40
-	smoke.lifetime = 7.0
-	smoke.preprocess = 7.0
-	smoke.direction = Vector3(0.35, 1, 0)
-	smoke.spread = 9.0
-	smoke.gravity = Vector3(0.25, 0, 0)
-	smoke.initial_velocity_min = 2.4
-	smoke.initial_velocity_max = 3.2
-	smoke.angle_max = 90.0
-	var grow := Curve.new()
-	grow.max_value = 4.0
-	grow.add_point(Vector2(0, 1.0))
-	grow.add_point(Vector2(1, 3.4))
-	smoke.scale_amount_curve = grow
-	var fade := Gradient.new()
-	fade.set_color(0, Color(0.50, 0.38, 0.30, 0.34))
-	fade.set_color(1, Color(0.20, 0.25, 0.31, 0.0))
-	smoke.color_ramp = fade
-	var puff := QuadMesh.new()
-	puff.size = Vector2(4.4, 4.4)
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	material.vertex_color_use_as_albedo = true
-	material.albedo_texture = _puff_texture()
-	puff.material = material
-	smoke.mesh = puff
-	smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	smoke.visibility_aabb = AABB(Vector3(-8, -2, -8), Vector3(26, 32, 16))
-	smoke.layers = RENDER_LAYER
-	patio.add_child(smoke)
-	# Chispas: salen de la chimenea y de las cuatro bocas del horno.
-	for at: Vector3 in [Vector3(0, 36.8, -64), Vector3(0, 3.5, -56), Vector3(0, 3.5, -72),
-			Vector3(-8, 3.5, -64), Vector3(8, 3.5, -64)]:
-		patio.add_child(_sparks(at))
-
-
-func _sparks(at: Vector3) -> CPUParticles3D:
-	var sparks := CPUParticles3D.new()
-	sparks.position = at
-	sparks.amount = 26
-	sparks.lifetime = 2.6
-	sparks.preprocess = 2.6
-	sparks.randomness = 0.8
-	sparks.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	sparks.emission_sphere_radius = 1.6
-	sparks.direction = Vector3.UP
-	sparks.spread = 35.0
-	sparks.gravity = Vector3(0.6, 1.2, 0.3)
-	sparks.initial_velocity_min = 0.8
-	sparks.initial_velocity_max = 3.4
-	sparks.scale_amount_min = 0.4
-	var fade := Gradient.new()
-	fade.set_color(0, Color(3.2, 1.5, 0.45, 1.0))
-	fade.set_color(1, Color(1.6, 0.25, 0.05, 0.0))
-	sparks.color_ramp = fade
-	var dot := QuadMesh.new()
-	dot.size = Vector2(0.09, 0.09)
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	material.vertex_color_use_as_albedo = true
-	dot.material = material
-	sparks.mesh = dot
-	sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	sparks.layers = RENDER_LAYER
-	return sparks
-
-
-## Bocanada redonda y deshilachada: un degradado roto con ruido.
-static func _puff_texture() -> Texture2D:
-	if not _cache.has("puff"):
-		var noise := FastNoiseLite.new()
-		noise.seed = 7
-		noise.frequency = 0.035
-		var image := Image.create_empty(128, 128, true, Image.FORMAT_RGBA8)
-		for y: int in 128:
-			for x: int in 128:
-				var far: float = Vector2(x - 63.5, y - 63.5).length() / 63.5
-				var body: float = smoothstep(1.0, 0.1, far + noise.get_noise_2d(x, y) * 0.55)
-				var tone: float = 0.8 + 0.2 * noise.get_noise_2d(x + 300, y)
-				image.set_pixel(x, y, Color(tone, tone, tone, body * smoothstep(1.0, 0.8, far)))
-		image.generate_mipmaps()
-		_cache["puff"] = ImageTexture.create_from_image(image)
-	return _cache["puff"]
-
-
-static func _loaded(path: String) -> Resource:
+## Recurso del disco, leído una sola vez.
+static func loaded(path: String) -> Resource:
 	if not _cache.has(path):
 		_cache[path] = load(path)
 	return _cache[path]
@@ -178,14 +81,14 @@ func _material(zone: String) -> ShaderMaterial:
 	if ResourceLoader.exists(FOLDER + zone + "_dir.webp"):
 		material.shader = FINE
 		for sheet: String in ["surface_color", "surface_detail", "clouds"]:
-			material.set_shader_parameter(sheet, _loaded(FOLDER + sheet + ".webp"))
-		material.set_shader_parameter(&"light_map", _loaded(FOLDER + zone + "_light.png"))
-		material.set_shader_parameter(&"light_direction", _loaded(FOLDER + zone + "_dir.webp"))
+			material.set_shader_parameter(sheet, loaded(FOLDER + sheet + ".webp"))
+		material.set_shader_parameter(&"light_map", loaded(FOLDER + zone + "_light.png"))
+		material.set_shader_parameter(&"light_direction", loaded(FOLDER + zone + "_dir.webp"))
 		_wet.append(material)
 		return material
 	material.shader = SURFACE
 	material.set_shader_parameter(&"atlas", ATLAS)
-	material.set_shader_parameter(&"light_map", _loaded(FOLDER + zone + "_light.png"))
+	material.set_shader_parameter(&"light_map", loaded(FOLDER + zone + "_light.png"))
 	return material
 
 

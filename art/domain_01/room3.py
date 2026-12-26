@@ -12,7 +12,9 @@ DARK, LIT, RAIL, SHAFT, SIGN, NAVE, COURSE, ODD = range(48, 56)
 STOREY = 3.0  # alto de una planta de celdas
 CELL = 2.0  # ancho de una celda
 WARM = (1.0, 0.60, 0.26)
-SKY = (0.80, 0.90, 1.0)
+SKY = (1.0, 0.86, 0.70)  # alba por la rendija
+COOL = (0.72, 0.84, 1.0)
+PALE = (1.12, 1.05, 0.93)  # el hormigón de esta sala tira a la caliza
 PORTICOS = [40 + 25 * i for i in range(7)]
 # Media bóveda en gradas: (u de dentro, u de fuera, techo, canto bajo del arco del pórtico).
 VAULT = [(14.0, 18.0, 15.0, 11.0), (10.0, 14.0, 17.0, 13.0), (6.5, 10.0, 19.0, 15.2),
@@ -114,8 +116,8 @@ def build():
     patches += [[-100, -40, 100, 108, 3, 1.3], [40, 100, 100, 108, 3, 1.3]]
     hidden = data["ledges"]  # bajo las plataformas no hay suelo que ver ni que alumbrar
     patches += [[*box, 16, 1.0] for box in hidden]
-    zone = shell(3, floor=(3, 1.15), patches=patches, wall=(18, 0.9), block=(18, 0.7),
-                 low=(1, 1.3), ledge=(0, 1.0), ledge_top=(6, 0.72), deck=(0, 1.0),
+    zone = shell(3, floor=(3, 1.15), patches=patches, wall=(NAVE, 0.85), block=(NAVE, 0.8),
+                 low=(1, 1.3), ledge=(0, 1.0), ledge_top=(6, 1.0), deck=(0, 1.0),
                  slab=(7, 1.0), ceiling=None, skip_pillars=True)
     drop(zone, lambda p: np.all(p[:, 2] == 0) and any(
         np.all((p[:, 0] >= a) & (p[:, 0] <= b) & (p[:, 1] >= c) & (p[:, 1] <= d))
@@ -131,7 +133,7 @@ def build():
     aisles(zone)
     zone.part = "base"
     lights(zone)
-    patio_doors(zone, 3, tile=18)
+    patio_doors(zone, 3, tile=NAVE)
     return zone
 
 
@@ -148,7 +150,7 @@ def side_walls(zone):
         wall.rail(0, SIZE, 6, (8, 17, 18, 27, 36, 47))
         for i in range(19):
             s = min(max(i * 12, 0.5), SIZE - 0.5)
-            wall.fin(s, 1.0, SOFFIT, 18, 1.1)
+            wall.fin(s, 1.0, SOFFIT, NAVE, 1.1)
 
 
 def end_wall(zone):
@@ -169,7 +171,7 @@ def end_wall(zone):
     for i in range(19):
         s = min(max(i * 12, 0.5), SIZE - 0.5)
         if abs(s - c) > 13:
-            wall.fin(s, 1.0, 9, 18, 1.1)
+            wall.fin(s, 1.0, 9, NAVE, 1.1)
     # Tímpano escalonado: dos plantas más dentro del perfil de la bóveda.
     for z, half, cloths in ((9, 18, (3, 7)), (12, 18, (2,)), (15, 10, ())):
         wall.cells(c - half, c + half, z, lit={9: (), 12: (5,), 15: (2, 3)}[z], power=260)
@@ -261,16 +263,16 @@ def monoliths(zone):
                                                      (0, 0, 1, 1), 0.06)
         zone.part = "ceiling"
         for grow, z0, z1 in ((0.0, TOP, 12.6), (-0.8, 12.6, 13.6), (-1.6, 13.6, 14.6)):
-            zone.box(-3 - grow, 3 + grow, y - 3 - grow, y + 3 + grow, z0, z1, 18, 1, 0.8)
+            zone.box(-3 - grow, 3 + grow, y - 3 - grow, y + 3 + grow, z0, z1, NAVE, 1, 0.9)
         zone.part = "base"
 
 
 def exit_wall(zone):
     """La salida: portada escalonada y, encima, la única señal verde de la sala."""
-    zone.stepped_gate(0, 0, (0, 1), 8, 5, steps=3, step=0.9, depth=0.2, tile=18, tint=1.4)
+    zone.stepped_gate(0, 0, (0, 1), 8, 5, steps=3, step=0.9, depth=0.2, tile=NAVE, tint=1.1)
     wall = Wall(zone, (0, 0), (0, 1))
     wall.face(-4, 4, 5.3, 5.8, 11, 1.0, (0, 0.32, 8, 0.68), 0.25)
-    wall.face(-18, 18, TOP, SLIT_TOP, 18, 1.1)
+    wall.face(-18, 18, TOP, SLIT_TOP, NAVE, 1.1)
     wall.face(-3.4, 3.4, 13.0, 19.8, SIGN, 1.0, (0, 0.5, 0.5, 1), 0.3)
     for i in range(1, 9):  # contrafuertes: este muro no tiene celdas
         for side in (-1, 1):
@@ -339,15 +341,15 @@ def arch(zone, y0, y1):
         for index, (inner, outer, low, top) in enumerate(steps):
             a, b = sorted((sign * inner, sign * outer))
             for y, out in ((y0, -1), (y1, 1)):
-                zone.quad([(a, y, low), (b, y, low), (b, y, top), (a, y, top)], 18, 1.25,
+                zone.quad([(a, y, low), (b, y, low), (b, y, top), (a, y, top)], NAVE, 1.1,
                           (0, out, 0))
             zone.quad([(a, y0, low), (b, y0, low), (b, y1, low), (a, y1, low)], 1, 1.1,
                       (0, 0, -1))
             following = steps[index + 1][2] if index + 1 < len(steps) else 19.4
             x = sign * inner
-            zone.quad([(x, y0, low), (x, y1, low), (x, y1, following), (x, y0, following)], 18,
+            zone.quad([(x, y0, low), (x, y1, low), (x, y1, following), (x, y0, following)], NAVE,
                       1.1, (-sign, 0, 0))
-    zone.box(-SLIT, SLIT, y0, y1, 19.4, 20.6, 18, 1, 1.3, skip="ew")
+    zone.box(-SLIT, SLIT, y0, y1, 19.4, 20.6, NAVE, 1, 1.1, skip="ew")
 
 
 def aisles(zone):
@@ -366,25 +368,31 @@ def aisles(zone):
 
 
 def lights(zone):
-    # La que manda: el cielo por la rendija.
-    zone.area(0, SIZE / 2, 23.5, 5.6, SIZE - 4, 36000, SKY, spread=62)
+    # La que manda: el alba por la rendija, tras un vidrio lechoso.
+    zone.part = "ceiling"
+    for y in range(0, 216, 24):
+        zone.quad([(-SLIT, y, SLIT_TOP), (SLIT, y, SLIT_TOP), (SLIT, y + 24, SLIT_TOP),
+                   (-SLIT, y + 24, SLIT_TOP)], 13, (1.0, 1.15, 1.3), (0, 0, -1),
+                  uv=[(0.1, 0.2), (0.1, 0.8), (0.9, 0.8), (0.9, 0.2)])
+    zone.part = "base"
+    zone.area(0, SIZE / 2, 22.8, 5.6, SIZE - 4, 36000, SKY, spread=62)
     zone.area(0, SIZE - 14, 20, 12, 1, 900, SKY, (0, 1, -0.5), spread=120)  # el fondo
     zone.part = "ceiling"
     for sign in (-1, 1):
         for y in (27, 77, 102, 127, 177):  # naves laterales, entre vigas
             a, b = sorted((sign * 58, sign * 64))
-            zone.lamp(a, b, y - 0.6, y + 0.6, TOP - 0.04, 12, 900, SKY, tint=0.7)
+            zone.lamp(a, b, y - 0.6, y + 0.6, TOP - 0.04, 12, 1800, COOL, tint=0.7)
         for y in (52, 102, 152, 202):  # tras los pilares
             a, b = sorted((sign * 29, sign * 33))
-            zone.lamp(a, b, y - 0.5, y + 0.5, TOP - 0.04, 12, 800, SKY, tint=0.6)
+            zone.lamp(a, b, y - 0.5, y + 0.5, TOP - 0.04, 12, 1600, COOL, tint=0.6)
         for y in (96, 122):  # miradores
             a, b = sorted((sign * 90, sign * 93))
-            zone.lamp(a, b, y - 0.5, y + 0.5, TOP - 0.04, 12, 380, SKY, tint=0.6)
+            zone.lamp(a, b, y - 0.5, y + 0.5, TOP - 0.04, 12, 760, COOL, tint=0.6)
         for y in range(18, 216, 36):  # canales: pocas y frías
             a, b = sorted((sign * 103.2, sign * 104.8))
-            zone.lamp(a, b, y - 0.6, y + 0.6, SOFFIT - 0.04, 12, 460, (0.7, 0.86, 1.0),
+            zone.lamp(a, b, y - 0.6, y + 0.6, SOFFIT - 0.04, 12, 920, COOL,
                       tint=0.6)
     zone.part = "base"
 
 
-BAKE = {"size": 2048, "ambient": (0.36, 0.41, 0.48), "target": 0.46}
+BAKE = {"size": 1280, "ambient": (0.27, 0.29, 0.33), "target": 0.5, "samples": 20}
