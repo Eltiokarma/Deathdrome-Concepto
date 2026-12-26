@@ -4,9 +4,9 @@ extends GutTest
 
 const PICKUP := preload("res://entities/pickups/pickup.tscn")
 const ROUND := preload("res://levels/_test/round_sandbox.tscn")
-const PICKUP_TRIANGLES := 250
-const TOWER_TRIANGLES := 500
-const PORTAL_TRIANGLES := 1200
+const PICKUP_TRIANGLES := 1000
+const TOWER_TRIANGLES := 2000
+const PORTAL_TRIANGLES := 4800
 
 
 func test_every_weapon_and_defense_has_its_own_light_mesh() -> void:

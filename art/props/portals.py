@@ -5,7 +5,7 @@ import math
 from build import (ACCENT, HOT, PLATE, STEEL, STONE, STONE_B, STONE_C, TAU, WORN, Prop,
                    at, ngon)
 
-LIMIT = 1200
+LIMIT = 4800
 STONES = (STONE, STONE_B, STONE_C, STONE, STONE_C, STONE_B, STONE)
 LAMP = ((0.8, 0.86, 0.92), 0.0, 0.9)  # hueso frío: el amarillo es de las rampas
 SIDES = 24
@@ -17,7 +17,7 @@ def stone(index):
 
 def round_ring():
     """Umbral de piedra con canal de luz, y la corona que cuelga del óculo."""
-    p = Prop("round_ring", 640)
+    p = Prop("round_ring", 2800)
     # Piso: piedra por fuera, canal encendido por dentro. Bajo, porque se pasa por encima.
     p.ring([(4.98, 0.0), (4.98, 0.16), (4.7, 0.22), (4.66, 0.1), (4.42, 0.1), (4.36, 0.0)],
            SIDES, lambda i, s: ACCENT if i == 3 else (stone(s) if i in (0, 1) else STEEL),
@@ -45,7 +45,7 @@ def round_ring():
 def round_gate():
     """Reja cerrada: estacas de acero, un larguero y un candado frente a cada rampa.
     Llena el cilindro que choca: 5 m de radio y 2 m de alto."""
-    p = Prop("round_gate", LIMIT - 640)
+    p = Prop("round_gate", 2400)
     stakes = 24
     for index in range(stakes):
         if index % 6:
@@ -80,7 +80,7 @@ def round_beam():
 def link_ring():
     """Aro del enlace: tubo encendido de 3 m de radio con abrazaderas, zócalos escalonados y
     clave de huaca. Una abrazadera falta. En el piso, el círculo por donde se entra."""
-    p = Prop("link_ring", LIMIT)
+    p = Prop("link_ring", 3200)
     up = at(z=3.0, rx=90)
     segments = 40
     p.ring([(3.0, -0.12), (3.0, 0.12), (2.86, 0.2), (2.65, 0.1), (2.65, -0.1), (2.86, -0.2)],

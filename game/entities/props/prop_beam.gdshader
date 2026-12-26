@@ -1,17 +1,24 @@
 shader_type spatial;
-// Luz del portal abierto: se apaga hacia arriba. Las flechas (UV.y > 0) no se apagan.
+// Luz del portal abierto: cortina que sube en hebras y se apaga. Las flechas (UV.y > 0) no.
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 
 uniform vec3 accent : source_color = vec3(1.0);
 uniform float height = 4.4;
 
-varying float rise;
+varying vec3 at;
 
 void vertex() {
-	rise = clamp(VERTEX.y / height, 0.0, 1.0);
+	at = VERTEX;
 }
 
 void fragment() {
-	ALBEDO = mix(vec3(1.0), accent, UV.x);
-	ALPHA = mix(0.5 * (1.0 - rise) * (1.0 - rise) + 0.06, 0.9, step(0.01, UV.y));
+	float rise = clamp(at.y / height, 0.0, 1.0);
+	float turn = atan(at.z, at.x);
+	float strand = 0.5 + 0.5 * sin(turn * 26.0 + sin(turn * 7.0 + TIME) * 2.0);
+	float climb = 0.5 + 0.5 * sin(turn * 9.0 + at.y * 2.4 - TIME * 5.0);
+	float veil = (0.24 + 0.34 * strand * climb) * (1.0 - rise) * (1.0 - rise) + 0.04;
+	veil += smoothstep(0.10, 0.0, rise) * 0.45;
+	float arrow = step(0.01, UV.y);
+	ALBEDO = mix(mix(accent, vec3(1.0), strand * climb * 0.35), mix(vec3(1.0), accent, UV.x), arrow);
+	ALPHA = mix(veil, 0.9 * (0.75 + 0.25 * sin(TIME * 5.0 - at.y * 3.0)), arrow);
 }

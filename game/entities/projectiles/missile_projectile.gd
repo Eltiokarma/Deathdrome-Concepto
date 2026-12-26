@@ -3,8 +3,7 @@ extends Node3D
 ## PUR-042: proyectil barrido, sin autodaño ni explosion radial.
 ## Velocidad respecto al mundo; no hereda la velocidad del Runner.
 
-const BODY_LENGTH_M := 0.9
-const BODY_RADIUS_M := 0.13
+const TINT := Color(1.0, 0.65, 0.15)
 ## Al llegar a esta distancia de un señuelo, el misil revienta en él sin dañar a nadie.
 const DECOY_BURST_M := 1.5
 
@@ -20,17 +19,8 @@ var _decoy: WeakRef
 
 func _ready() -> void:
 	add_to_group("weapon_projectiles")
-	var mesh := MeshInstance3D.new()
-	var body := CapsuleMesh.new()
-	body.radius = BODY_RADIUS_M
-	body.height = BODY_LENGTH_M
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.albedo_color = Color(1.0, 0.65, 0.15)
-	body.material = material
-	mesh.mesh = body
-	mesh.rotation.x = PI / 2.0
-	add_child(mesh)
+	add_child(PropModels.instance("pickups", &"rocket", PropModels.shared(TINT, 1.0)))
+	FxKit.trail(self, Color(1.0, 0.62, 0.2), Vector3(0, 0, 0.45))
 
 
 ## Agregar al arbol y colocar en el muzzle antes de llamar setup.

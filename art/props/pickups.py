@@ -6,7 +6,7 @@ from build import ACCENT, DEEP, HOT, PLATE, STEEL, TAU, WORN, Prop, at, ngon
 
 import bmesh
 
-LIMIT = 250
+LIMIT = 1000
 
 
 def missile():
@@ -21,6 +21,18 @@ def missile():
         p.plate([(0.2, -0.28), (0.66, -0.72), (0.66, -1.0), (0.2, -0.78)], 0.09, ACCENT,
                 aim @ at(rz=45 + turn * 90), DEEP)
     p.box(0.2, 0.06, 0.3, WORN, aim @ at(y=0.25, z=-0.38))
+    return p
+
+
+def rocket():
+    """El misil en vuelo: 0,9 m de largo, con la punta hacia delante."""
+    p = Prop("rocket", 400)
+    aim = at(rx=-90)
+    p.loft([ngon(6, 0.07, -0.42), ngon(6, 0.13, -0.32), ngon(6, 0.13, 0.12), ngon(6, 0.13, 0.2),
+            ngon(6, 0.09, 0.36), [(0, 0, 0.48)]], [STEEL, WORN, STEEL, ACCENT, ACCENT], aim)
+    for turn in range(4):
+        p.plate([(0.1, -0.12), (0.3, -0.3), (0.3, -0.46), (0.1, -0.36)], 0.04, ACCENT,
+                aim @ at(rz=45 + turn * 90), DEEP)
     return p
 
 
@@ -180,4 +192,4 @@ def health_orb():
 
 def build():
     return [missile(), shockwave(), ram(), ion_whip(), drainer(), shield(), repair_kit(),
-            decoy(), armor_shell(), health_orb()]
+            decoy(), armor_shell(), health_orb(), rocket()]

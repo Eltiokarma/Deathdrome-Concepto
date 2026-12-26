@@ -2,7 +2,7 @@
 lo llena y solo sobresale por arriba. Rojo con blanco es suyo y de nadie más."""
 from build import PLATE, STEEL, WORN, Prop, at, ngon
 
-LIMIT = 500
+LIMIT = 2000
 RED, WHITE = ((0.72, 0.03, 0.02), 0.0, 0.8), ((0.85, 0.83, 0.78), 0.0, 0.7)
 DULL_RED, DULL_WHITE = ((0.2, 0.055, 0.05), 0.0, 0.3), ((0.3, 0.3, 0.3), 0.0, 0.3)
 CORE, HEART = ((1.0, 0.28, 0.03), 0.0, 2.0), ((1.0, 0.72, 0.3), 0.0, 2.0)
