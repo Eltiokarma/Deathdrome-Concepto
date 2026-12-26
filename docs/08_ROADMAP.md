@@ -126,7 +126,7 @@ Tres modos (cercana, lejana, cabina) con `SpringArm3D`, retraso suave de giro y 
 **Etiquetas:** `art`, `good first issue`  
 **Depende de:** PUR-001
 
-`SubViewport` a 640×360 escalado con filtro *nearest*; opción para render nativo.
+Descartada el 26-dic-2026: Karma no quiere aspecto pixelado ([docs/09 §1](09_ARTE_Y_AUDIO.md#1-dirección)). El render es nativo.
 
 **Criterios de aceptación**
 - [ ] Escalado entero sin bordes borrosos a 1280×720 y 1920×1080.

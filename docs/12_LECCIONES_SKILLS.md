@@ -74,7 +74,7 @@ Si los apuntes de los tres últimos existen en otro lado, faltaría compararlos.
 | Grupos de tres alturas | Aplicada | Horno grande, hornos chicos y muretes en el patio 7 |
 | Suelo que cuenta qué pasó | Aplicada | Tierra pisada (5), surcos sembrados (8) |
 | Una rejilla, pocas rampas, sin píxeles sueltos | Ya estaba | Atlas de 64 px por loseta a 16 px por metro, filtro *nearest* |
-| Materiales realistas y mapas normales | No aplica | docs/09 pide 1996: ni normales ni brillo |
+| Materiales realistas y mapas normales | Aplicada en el piloto | Patio 7: 15 materiales con relieve, rugosidad y metal ([`surfaces.py`](../art/domain_01/surfaces.py)) y luz horneada con dirección. Falta el resto del Dominio. Antes decía «no aplica» por seguir el estilo de 1996, ya descartado |
 
 ## 5. Letreros
 

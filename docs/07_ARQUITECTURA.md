@@ -189,7 +189,7 @@ LOADING → INTRO → COUNTDOWN → PLAYING → PURGE → RESULTS
 | Partículas | Sprites billboard; ≤ 400 partículas activas |
 | Segmentos de barrera | Pool de 256; mallas fusionadas por Runner |
 | Física | 60 Hz; los bots piensan a 30 Hz, escalonados |
-| Render interno | 640×360 con escalado *nearest* (modo retro, por defecto) o nativo |
+| Render interno | Nativo, con MSAA 4×. El reflejo del piso se dibuja a la mitad |
 
 Medir con el monitor de Godot y un *benchmark* reproducible: `game/tools/bench_domain01.tscn` (8 Runners, 60 s; registra fps medios, del peor segundo, triángulos y llamadas de dibujo).
 

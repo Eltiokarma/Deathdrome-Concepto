@@ -1,5 +1,23 @@
 # Relevo de trabajo — Codex / Claude
 
+## 2026-12-26 · Claude: piloto de calidad visual (Horno y Runners)
+
+**Rama:** `claude/dazzling-gates-75mvlu`. Sin PR.
+
+**Pedido de Karma:** «esperaba un aumento de calidad y no que se mantenga el arte pixeleado o arte como de 1996». Queda anulada la dirección de 1996 ([09 §1](09_ARTE_Y_AUDIO.md#1-dirección)).
+
+**Qué hay ahora:**
+- **Patio 7 rehecho:** 15 materiales con relieve y brillo, luz horneada en tres direcciones, piso mojado que refleja, chimenea redonda, bocas en arco con fuego, ductos, faroles, rieles, chispas y humo. Colisiones y medidas, iguales.
+- **Los ocho Runners** con pintura metálica, cantos biselados y ruedas con tacos. El Amaru cambió de forma: serpiente blindada. Contorno más fino de cerca. Sombra de contacto.
+- **Todo el nivel** recibe cielo nuevo, revelado AgX, resplandor, MSAA 4× y anisotropía.
+- **Opciones → «Reflejos en el piso»** apaga el segundo dibujado.
+
+**Pendiente o sin verificar:**
+- **Falta el visto bueno de Karma** para extenderlo a hub, corredores, salas 1–4, patios 5, 6 y 8, cajas, torres, portales y efectos.
+- **Fps en una tarjeta real:** sin medir. El reflejo duplica los triángulos: 100 209 contra 50 535 ([09 §3](09_ARTE_Y_AUDIO.md#3-presupuestos-técnicos)).
+- Nadie lo jugó. Siete Runners conservan su forma y solo ganaron acabado.
+- La vista `--greybox` y los menús no se tocaron.
+
 ## 2026-12-25 · Claude (segunda tanda): lecciones del repo de skills y cuatro patios nuevos
 
 **Rama:** `claude/dazzling-gates-75mvlu`, sobre `main` (`e968610`). Sin PR: Karma pidió que se le pregunte antes de llevarla a `main`.
