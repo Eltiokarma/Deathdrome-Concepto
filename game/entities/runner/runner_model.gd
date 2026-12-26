@@ -8,6 +8,15 @@ extends RefCounted
 
 const P := RunnerMeshKit.Part
 const MESH_NODE := "Hull"
+## Versión simple: la que se ve de lejos y la única que se repite en el reflejo del piso.
+const FAR_NODE := "HullFar"
+const MIRROR_NODE := "HullMirror"
+## A esta distancia los tacos y los cantos ya no se distinguen.
+const FAR_FROM_M := 16.0
+## Lo que el reflejo no dibuja: el casco fino y el de lejos. Los dos van en esta capa.
+const DETAIL_LAYER: int = 8
+const MIRROR_LAYER: int = 16
+const MIRROR_GROUP := &"runner_mirror_hull"
 const ANCHORS: Array[StringName] = [
 	&"Muzzle", &"RearEmitter", &"SecondaryMount", &"PilotEject", &"CameraTarget"
 ]
@@ -61,6 +70,7 @@ static func build_with_color(id: StringName, color: Color, monochrome: bool = fa
 	hull.mesh = kit.bake(_material(color, monochrome))
 	root.add_child(hull)
 	if not monochrome:
+		_add_coarse(root, hull, id)
 		root.add_child(ContactShadow.new())
 	for anchor: StringName in ANCHORS:
 		var marker := Marker3D.new()
@@ -68,6 +78,33 @@ static func build_with_color(id: StringName, color: Color, monochrome: bool = fa
 		marker.position = kit.anchors[anchor]
 		root.add_child(marker)
 	return root
+
+
+## El casco fino hasta `FAR_FROM_M`; de ahí en adelante el simple. El del reflejo solo se
+## enciende mientras `FloorMirror` lo pide.
+static func _add_coarse(root: Node3D, hull: MeshInstance3D, id: StringName) -> void:
+	var kit := RunnerMeshKit.new()
+	kit.coarse = true
+	_shape(kit, id if IDS.has(id) else FALLBACK_ID)
+	var full: ShaderMaterial = hull.mesh.surface_get_material(0)
+	hull.layers = DETAIL_LAYER
+	hull.visibility_range_end = FAR_FROM_M
+	var far := MeshInstance3D.new()
+	far.name = FAR_NODE
+	far.mesh = kit.bake(full)
+	far.layers = DETAIL_LAYER
+	far.visibility_range_begin = FAR_FROM_M
+	root.add_child(far)
+	var twin := MeshInstance3D.new()
+	twin.name = MIRROR_NODE
+	twin.mesh = far.mesh
+	twin.material_override = full.duplicate()
+	twin.material_override.next_pass = null
+	twin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	twin.visible = false
+	twin.add_to_group(MIRROR_GROUP)
+	twin.layers = MIRROR_LAYER
+	root.add_child(twin)
 
 
 static func ids() -> Array[StringName]:

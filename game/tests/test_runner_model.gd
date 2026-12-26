@@ -112,3 +112,25 @@ func test_runner_wears_the_model_of_its_id_and_hides_it_on_death() -> void:
 	await wait_physics_frames(2)
 	assert_false(runner.model.visible, "Model se oculta al morir, con la silueta dentro")
 	assert_false(runner.model.get_node(Runner.VISUAL_NODE).is_visible_in_tree())
+
+
+## De lejos y en el reflejo se dibuja un casco simple: la misma caja, muchos menos triángulos.
+func test_the_far_hull_keeps_the_shape_and_costs_little() -> void:
+	for id: StringName in RunnerModel.ids():
+		var model: Node3D = autofree(RunnerModel.build(id))
+		var near := model.get_node(RunnerModel.MESH_NODE) as MeshInstance3D
+		var far := model.get_node(RunnerModel.FAR_NODE) as MeshInstance3D
+		@warning_ignore("integer_division")
+		assert_lte(far.mesh.get_faces().size() / 3, 1800, "Casco simple de %s" % id)
+		var gap: Vector3 = (near.mesh.get_aabb().size - far.mesh.get_aabb().size).abs()
+		assert_lt(maxf(gap.x, maxf(gap.y, gap.z)), 0.08, "%s cambia de tamaño al alejarse" % id)
+		assert_eq(near.visibility_range_end, far.visibility_range_begin, "Sin hueco ni doble")
+
+
+func test_the_mirror_draws_only_the_simple_hull() -> void:
+	var model: Node3D = autofree(RunnerModel.build(&"amaru"))
+	var twin := model.get_node(RunnerModel.MIRROR_NODE) as MeshInstance3D
+	assert_false(twin.visible, "Sin reflejo no se dibuja")
+	assert_eq(twin.layers & FloorMirror.HIDDEN, 0)
+	for hull: String in [RunnerModel.MESH_NODE, RunnerModel.FAR_NODE]:
+		assert_eq((model.get_node(hull) as MeshInstance3D).layers & ~FloorMirror.HIDDEN, 0)

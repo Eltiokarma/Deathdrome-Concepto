@@ -13,6 +13,7 @@ const BEVEL_M := 0.016
 const SMOOTH_SIDES := 3
 const MIN_ROUND_SIDES := 8
 const WHEEL_SIDES := 32
+const COARSE_SIDES := 10
 const TREAD_BLOCKS := 16
 const HUB_RADIUS_RATIO := 0.62
 const HUB_OVERHANG := 0.02
@@ -21,6 +22,8 @@ const FRAME_SIDE := Basis.IDENTITY
 ## Extrusión horizontal: el contorno (x, z) se extruye en altura (y).
 const FRAME_PLATE := Basis(Vector3(0, 1, 0), Vector3(0, 0, 1), Vector3(1, 0, 0))
 
+## Versión para lejos y para el reflejo: misma silueta, sin cantos ni tacos.
+var coarse: bool = false
 ## Transformación aplicada a todo lo que se añada (sirve para espejar piezas).
 var xf := Transform3D.IDENTITY
 ## Posiciones de los puntos de anclaje; cada silueta ajusta las suyas.
@@ -66,7 +69,7 @@ func extrude(
 		narrow = minf(narrow, width)
 	var bevel: float = minf(BEVEL_M, narrow * 0.35)
 	var inner: PackedVector2Array = _inset(profile, bevel, facing)
-	if inner.is_empty():
+	if coarse or inner.is_empty():
 		inner = profile
 		bevel = 0.0
 	var near: PackedVector3Array = PackedVector3Array()
@@ -157,7 +160,9 @@ func tube(
 	side = side.normalized()
 	var up: Vector3 = axis.cross(side).normalized()
 	var round_sides: int = sides * SMOOTH_SIDES if sides < WHEEL_SIDES else sides
-	if sides >= MIN_ROUND_SIDES:
+	if coarse:
+		sides = mini(sides, COARSE_SIDES)
+	elif sides >= MIN_ROUND_SIDES:
 		sides = mini(round_sides, WHEEL_SIDES)
 	var lean: Vector3 = axis * (radius_from - radius_to) / maxf(from.distance_to(to), 0.001)
 	for index: int in sides:
@@ -196,6 +201,8 @@ func blob(part: Part, center: Vector3, radii: Vector3, segments: int, bands: int
 ## [z, altura del centro, semiancho, semialto, cuadratura]: 2 es una elipse; 4, una caja
 ## redondeada. Las puntas quedan tapadas.
 func loft(part: Part, sections: Array, sides: int = 28) -> void:
+	if coarse:
+		sides = COARSE_SIDES
 	var rings: Array[PackedVector3Array] = []
 	for section: Array in sections:
 		var ring := PackedVector3Array()
@@ -240,6 +247,13 @@ func wheel(center: Vector3, radius: float, width: float, _sides: int = 0) -> voi
 	var tread: float = radius * 0.94
 	var half: float = width * 0.5
 	var hub: float = radius * HUB_RADIUS_RATIO
+	if coarse:
+		var side_face := Vector3(half + HUB_OVERHANG * 0.4, 0, 0)
+		tube(Part.DARK, center - Vector3(half, 0, 0), center + Vector3(half, 0, 0), radius * 0.97,
+				radius * 0.97, COARSE_SIDES)
+		tube(Part.BODY, center - side_face, center + side_face, hub * 0.8, hub * 0.8,
+				COARSE_SIDES)
+		return
 	var band := Vector3(half * 0.7, 0, 0)
 	tube(Part.DARK, center - band, center + band, tread, tread, WHEEL_SIDES)
 	for side: float in [-1.0, 1.0]:

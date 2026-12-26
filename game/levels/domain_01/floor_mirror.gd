@@ -8,6 +8,9 @@ const SCALE: float = 0.5
 ## Más lejos el charco ya no deja ver qué refleja: no se dibuja dos veces.
 const REACH_M: float = 110.0
 
+## Partículas y cascos con detalle: el charco ondula y no los deja distinguir.
+const HIDDEN: int = DomainLife.RENDER_LAYER | RunnerModel.DETAIL_LAYER
+
 var _viewport := SubViewport.new()
 var _camera := Camera3D.new()
 var _materials: Array[ShaderMaterial] = []
@@ -49,8 +52,10 @@ func _process(_delta: float) -> void:
 			else SubViewport.UPDATE_DISABLED)
 	for material: ShaderMaterial in _materials:
 		material.set_shader_parameter(&"mirror_on", 1.0 if on else 0.0)
+	get_tree().set_group(RunnerModel.MIRROR_GROUP, &"visible", on)
 	if not on:
 		return
+	eye.cull_mask &= ~RunnerModel.MIRROR_LAYER
 	var size := Vector2i(get_viewport().get_visible_rect().size * SCALE)
 	if _viewport.size != size:
 		_viewport.size = size
@@ -58,7 +63,7 @@ func _process(_delta: float) -> void:
 	_camera.keep_aspect = eye.keep_aspect
 	_camera.near = eye.near
 	_camera.far = minf(eye.far, REACH_M)
-	_camera.cull_mask = eye.cull_mask & ~DomainLife.RENDER_LAYER
+	_camera.cull_mask = (eye.cull_mask | RunnerModel.MIRROR_LAYER) & ~HIDDEN
 	_camera.global_transform = mirrored(eye.global_transform)
 	_camera.make_current()
 
