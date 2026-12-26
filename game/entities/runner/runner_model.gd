@@ -16,13 +16,11 @@ const IDS: Array[StringName] = [
 ]
 const FALLBACK_ID := &"amaru"
 const DARK_COLOR := Color(0.07, 0.08, 0.1)
-const SHADE_AMOUNT := 0.42
-const GLOW_LIGHTEN := 0.55
-const GLOW_ENERGY := 1.6
+const HULL_SHADER := preload("res://entities/runner/runner_hull.gdshader")
 const ROUGHNESS := 0.7
-const OUTLINE_WIDTH_M := 0.022
-## A partir de esta distancia el contorno crece para no bajar de ~1 px a 640×360.
-const OUTLINE_KEEP_DISTANCE_M := 9.0
+const OUTLINE_WIDTH_M := 0.007
+## Desde esta distancia el contorno crece: de cerca es un filo y de lejos marca al rival.
+const OUTLINE_KEEP_DISTANCE_M := 5.0
 const OUTLINE_SHADER := """shader_type spatial;
 render_mode unshaded, cull_front;
 uniform vec4 outline_color : source_color = vec4(1.0);
@@ -31,7 +29,7 @@ uniform float keep_distance = 9.0;
 void vertex() {
 	vec3 smooth_normal = COLOR.rgb * 2.0 - 1.0;
 	float distance_m = length((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
-	VERTEX += smooth_normal * width * max(1.0, distance_m / keep_distance);
+	VERTEX += smooth_normal * COLOR.a * width * max(1.0, distance_m / keep_distance);
 }
 void fragment() {
 	ALBEDO = outline_color.rgb;
@@ -62,6 +60,8 @@ static func build_with_color(id: StringName, color: Color, monochrome: bool = fa
 	hull.name = MESH_NODE
 	hull.mesh = kit.bake(_material(color, monochrome))
 	root.add_child(hull)
+	if not monochrome:
+		root.add_child(ContactShadow.new())
 	for anchor: StringName in ANCHORS:
 		var marker := Marker3D.new()
 		marker.name = anchor
@@ -105,34 +105,20 @@ static func _shape(kit: RunnerMeshKit, id: StringName) -> void:
 			_amaru(kit)
 
 
-## Un material para todo el casco: los colores de las piezas salen de una paleta de cuatro
-## téxeles (uno por `Part`). El monocromo es un color liso.
-static func _material(color: Color, monochrome: bool) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.roughness = ROUGHNESS
+## Un material para todo el casco: el sombreador distingue las piezas por la coordenada U
+## (una por `Part`). El monocromo es un color liso.
+static func _material(color: Color, monochrome: bool) -> Material:
 	if monochrome:
-		material.albedo_color = color
-		return material
-	var glow: Array[Color] = [Color.BLACK, Color.BLACK, Color.BLACK, Color.BLACK]
-	glow[P.GLOW] = color
-	material.albedo_texture = _palette([
-		color, color.darkened(SHADE_AMOUNT), DARK_COLOR, color.lightened(GLOW_LIGHTEN)])
-	material.emission_enabled = true
-	material.emission = Color.BLACK
-	material.emission_texture = _palette(glow)
-	material.emission_energy_multiplier = GLOW_ENERGY
-	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		var plain := StandardMaterial3D.new()
+		plain.roughness = ROUGHNESS
+		plain.albedo_color = color
+		return plain
+	var material := ShaderMaterial.new()
+	material.shader = HULL_SHADER
+	material.set_shader_parameter(&"body_color", color)
+	material.set_shader_parameter(&"dark_color", DARK_COLOR)
 	material.next_pass = _outline_material(color)
 	return material
-
-
-static func _palette(colors: Array[Color]) -> ImageTexture:
-	var image := Image.create_empty(colors.size(), 1, false, Image.FORMAT_RGB8)
-	for index: int in colors.size():
-		# `set_pixel` trunca; así cada canal queda en el valor de 8 bits más cercano.
-		var half := Color(0.5, 0.5, 0.5) / 255.0
-		image.set_pixel(index, 0, (colors[index] + half).clamp())
-	return ImageTexture.create_from_image(image)
 
 
 static func _outline_material(color: Color) -> ShaderMaterial:
@@ -141,7 +127,7 @@ static func _outline_material(color: Color) -> ShaderMaterial:
 		_outline_shader.code = OUTLINE_SHADER
 	var material := ShaderMaterial.new()
 	material.shader = _outline_shader
-	material.set_shader_parameter(&"outline_color", color)
+	material.set_shader_parameter(&"outline_color", color.darkened(0.25))
 	material.set_shader_parameter(&"width", OUTLINE_WIDTH_M)
 	material.set_shader_parameter(&"keep_distance", OUTLINE_KEEP_DISTANCE_M)
 	return material
@@ -380,30 +366,56 @@ static func _supay(kit: RunnerMeshKit) -> void:
 	)
 
 
-## Amaru: curvas suaves, cuerpo de serpiente en segmentos.
+## Amaru: serpiente blindada. Placas que se traslapan de la cabeza a la cola.
 static func _amaru(kit: RunnerMeshKit) -> void:
-	var centers: Array[Vector3] = [
-		Vector3(0, 0.48, -0.82), Vector3(0, 0.39, -0.3), Vector3(0, 0.37, 0.22),
-		Vector3(0, 0.33, 0.66), Vector3(0, 0.29, 0.96),
-	]
-	var radii: Array[Vector3] = [
-		Vector3(0.3, 0.22, 0.33), Vector3(0.38, 0.27, 0.31), Vector3(0.33, 0.24, 0.28),
-		Vector3(0.26, 0.2, 0.24), Vector3(0.16, 0.14, 0.18),
-	]
-	for index: int in centers.size():
-		kit.blob(P.BODY if index % 2 == 0 else P.SHADE, centers[index], radii[index], 10, 6)
-		var top := Vector3(0, radii[index].y, 0)
-		kit.blob(P.GLOW, centers[index] + top, radii[index] * Vector3(0.16, 0.1, 0.5), 6, 3)
-		if index > 0:
-			kit.tube(P.DARK, centers[index - 1], centers[index], 0.15, 0.12, 8)
+	# Cabeza: hocico chato, ceño alto y quijada de fierro.
+	kit.loft(P.BODY, [
+		[-1.2, 0.35, 0.10, 0.05, 2.6], [-1.12, 0.37, 0.19, 0.09, 2.8],
+		[-0.95, 0.42, 0.26, 0.14, 2.8], [-0.74, 0.47, 0.33, 0.19, 2.8],
+		[-0.52, 0.48, 0.35, 0.21, 2.8], [-0.42, 0.48, 0.31, 0.19, 2.8]])
+	kit.loft(P.SHADE, [
+		[-1.14, 0.25, 0.10, 0.04, 3.0], [-0.95, 0.24, 0.20, 0.07, 3.0],
+		[-0.6, 0.26, 0.27, 0.10, 3.0], [-0.4, 0.28, 0.24, 0.10, 3.0]])
+	kit.loft(P.DARK, [
+		[-0.92, 0.55, 0.05, 0.02, 2.4], [-0.78, 0.60, 0.15, 0.06, 2.4],
+		[-0.6, 0.63, 0.18, 0.07, 2.4], [-0.44, 0.62, 0.13, 0.05, 2.4]])
+	# Espinazo de fierro y cuatro placas, cada una más ancha atrás que la anterior delante.
+	kit.loft(P.DARK, [
+		[-0.5, 0.40, 0.25, 0.16, 2.4], [0.3, 0.38, 0.24, 0.15, 2.4],
+		[0.8, 0.34, 0.18, 0.13, 2.4], [1.08, 0.32, 0.10, 0.09, 2.4]])
+	var plates: Array[Vector4] = [  # z inicial, altura, semiancho, semialto
+		Vector4(-0.40, 0.44, 0.37, 0.22), Vector4(-0.03, 0.42, 0.35, 0.21),
+		Vector4(0.33, 0.39, 0.31, 0.19), Vector4(0.66, 0.36, 0.25, 0.16)]
+	for index: int in plates.size():
+		var plate: Vector4 = plates[index]
+		var part: P = P.SHADE if index % 2 == 0 else P.BODY
+		kit.loft(part, [
+			[plate.x, plate.y, plate.z * 0.80, plate.w * 0.80, 3.0],
+			[plate.x + 0.05, plate.y, plate.z * 0.90, plate.w * 0.90, 3.0],
+			[plate.x + 0.26, plate.y, plate.z, plate.w, 3.0],
+			[plate.x + 0.31, plate.y, plate.z * 0.97, plate.w * 0.97, 3.0]])
+		var top: float = plate.y + plate.w
+		kit.slab(P.BODY if part == P.SHADE else P.SHADE, _profile([
+			plate.x + 0.06, top - 0.05, plate.x + 0.30, top + 0.09, plate.x + 0.33, top - 0.04]),
+			0.022)
+	# Cola: tobera y luz.
+	kit.tube(P.SHADE, Vector3(0, 0.33, 0.96), Vector3(0, 0.33, 1.14), 0.14, 0.11, 12)
+	kit.tube(P.GLOW, Vector3(0, 0.33, 1.13), Vector3(0, 0.33, 1.15), 0.085, 0.085, 12)
 	_mirrored(
 		kit,
 		func() -> void:
-			kit.blob(P.GLOW, Vector3(0.16, 0.56, -1.02), Vector3(0.05, 0.04, 0.07), 6, 3)
-			for z: float in [-0.62, 0.0, 0.52]:
-				kit.wheel(Vector3(0.26, 0.15, z), 0.15, 0.1, 10)
+			# Ojos rasgados bajo la ceja, colmillo, franja de luz y guardabarros.
+			kit.box(P.GLOW, Vector3(0.235, 0.47, -0.93), Vector3(0.03, 0.035, 0.17),
+					Vector3(12, 17, 0))
+			kit.box(P.SHADE, Vector3(0.25, 0.505, -0.88), Vector3(0.07, 0.03, 0.30),
+					Vector3(12, 17, 0))
+			kit.tube(P.SHADE, Vector3(0.12, 0.31, -1.08), Vector3(0.13, 0.17, -1.13), 0.022, 0.0, 8)
+			kit.box(P.GLOW, Vector3(0.345, 0.36, 0.0), Vector3(0.02, 0.018, 0.62), Vector3(0, 3, 0))
+			for z: float in [-0.62, 0.02, 0.62]:
+				kit.wheel(Vector3(0.345, 0.19, z), 0.19, 0.13)
+				kit.tube(P.DARK, Vector3(0.1, 0.24, z), Vector3(0.3, 0.19, z), 0.035, 0.035, 8)
 	)
 	_set_anchors(
-		kit, Vector3(0, 0.48, -1.15), Vector3(0, 0.29, 1.15), Vector3(0, 0.66, -0.3),
-		Vector3(0, 0.7, -0.82)
+		kit, Vector3(0, 0.35, -1.2), Vector3(0, 0.33, 1.15), Vector3(0, 0.66, -0.2),
+		Vector3(0, 0.68, -0.6)
 	)

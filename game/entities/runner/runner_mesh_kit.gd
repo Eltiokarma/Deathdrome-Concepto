@@ -8,8 +8,13 @@ enum Part { BODY, SHADE, DARK, GLOW }
 
 const PART_COUNT := 4
 const WELD_PRECISION := 1000.0
-const HUB_SIDES := 6
-const HUB_RADIUS_RATIO := 0.45
+## Arista viva → arista de chapa doblada: los cantos atrapan un filo de luz.
+const BEVEL_M := 0.016
+const SMOOTH_SIDES := 3
+const MIN_ROUND_SIDES := 8
+const WHEEL_SIDES := 32
+const TREAD_BLOCKS := 16
+const HUB_RADIUS_RATIO := 0.62
 const HUB_OVERHANG := 0.02
 ## Extrusión vertical: el perfil (z, y) se extruye a lo ancho (x).
 const FRAME_SIDE := Basis.IDENTITY
@@ -56,25 +61,64 @@ func extrude(
 		var next: Vector2 = profile[(index + 1) % count]
 		area += profile[index].x * next.y - next.x * profile[index].y
 	var facing: float = 1.0 if area > 0.0 else -1.0
+	var narrow: float = half[0]
+	for width: float in half:
+		narrow = minf(narrow, width)
+	var bevel: float = minf(BEVEL_M, narrow * 0.35)
+	var inner: PackedVector2Array = _inset(profile, bevel, facing)
+	if inner.is_empty():
+		inner = profile
+		bevel = 0.0
 	var near: PackedVector3Array = PackedVector3Array()
 	var far: PackedVector3Array = PackedVector3Array()
+	var near_cap := PackedVector3Array()
+	var far_cap := PackedVector3Array()
 	for index: int in count:
 		var width: float = half[mini(index, half.size() - 1)]
-		near.append(frame * Vector3(width, profile[index].y, profile[index].x))
-		far.append(frame * Vector3(-width, profile[index].y, profile[index].x))
+		near.append(frame * Vector3(width - bevel, profile[index].y, profile[index].x))
+		far.append(frame * Vector3(bevel - width, profile[index].y, profile[index].x))
+		near_cap.append(frame * Vector3(width, inner[index].y, inner[index].x))
+		far_cap.append(frame * Vector3(-width, inner[index].y, inner[index].x))
 	var cap_hint: Vector3 = frame.basis * Vector3.RIGHT
-	var indices: PackedInt32Array = Geometry2D.triangulate_polygon(profile)
+	var indices: PackedInt32Array = Geometry2D.triangulate_polygon(inner)
 	for index: int in range(0, indices.size(), 3):
 		var i: int = indices[index]
 		var j: int = indices[index + 1]
 		var k: int = indices[index + 2]
-		tri(part, near[i], near[j], near[k], cap_hint)
-		tri(part, far[i], far[j], far[k], -cap_hint)
+		tri(part, near_cap[i], near_cap[j], near_cap[k], cap_hint)
+		tri(part, far_cap[i], far_cap[j], far_cap[k], -cap_hint)
 	for index: int in count:
 		var next_index: int = (index + 1) % count
 		var edge: Vector2 = profile[next_index] - profile[index]
 		var out: Vector3 = frame.basis * (Vector3(0, -edge.x, edge.y) * facing)
 		quad(part, near[index], near[next_index], far[next_index], far[index], out)
+		if bevel > 0.0:
+			var lean: Vector3 = out.normalized()
+			quad(part, near[index], near[next_index], near_cap[next_index], near_cap[index],
+					lean + cap_hint)
+			quad(part, far[index], far[next_index], far_cap[next_index], far_cap[index],
+					lean - cap_hint)
+
+
+## Contorno metido `amount` hacia dentro, vértice a vértice. Vacío si la pieza es tan fina que
+## se cruzaría consigo misma.
+static func _inset(
+	profile: PackedVector2Array, amount: float, facing: float
+) -> PackedVector2Array:
+	var result := PackedVector2Array()
+	var count: int = profile.size()
+	for index: int in count:
+		var here: Vector2 = profile[index]
+		var before: Vector2 = (here - profile[index - 1]).normalized()
+		var after: Vector2 = (profile[(index + 1) % count] - here).normalized()
+		var inward: Vector2 = (Vector2(-before.y, before.x) + Vector2(-after.y, after.x)) * facing
+		var spread: float = maxf(1.0 + before.dot(after), 0.35)
+		result.append(here + inward * amount / spread)
+	for index: int in count:
+		var next: int = (index + 1) % count
+		if (profile[next] - profile[index]).dot(result[next] - result[index]) <= 0.0:
+			return PackedVector2Array()
+	return result
 
 
 ## Extrusión de semiancho constante.
@@ -112,6 +156,10 @@ func tube(
 		side = axis.cross(Vector3.RIGHT)
 	side = side.normalized()
 	var up: Vector3 = axis.cross(side).normalized()
+	var round_sides: int = sides * SMOOTH_SIDES if sides < WHEEL_SIDES else sides
+	if sides >= MIN_ROUND_SIDES:
+		sides = mini(round_sides, WHEEL_SIDES)
+	var lean: Vector3 = axis * (radius_from - radius_to) / maxf(from.distance_to(to), 0.001)
 	for index: int in sides:
 		var angle_a: float = TAU * float(index) / float(sides)
 		var angle_b: float = TAU * float(index + 1) / float(sides)
@@ -122,7 +170,10 @@ func tube(
 		var b0: Vector3 = from + dir_b * radius_from
 		var a1: Vector3 = to + dir_a * radius_to
 		var b1: Vector3 = to + dir_b * radius_to
-		quad(part, a0, b0, b1, a1, out)
+		var soft_a: Vector3 = (dir_a + lean).normalized()
+		var soft_b: Vector3 = (dir_b + lean).normalized()
+		_smooth_tri(part, [a0, b0, b1], [soft_a, soft_b, soft_b], out)
+		_smooth_tri(part, [a0, b1, a1], [soft_a, soft_b, soft_a], out)
 		tri(part, from, a0, b0, -axis)
 		tri(part, to, a1, b1, axis)
 
@@ -141,13 +192,73 @@ func blob(part: Part, center: Vector3, radii: Vector3, segments: int, bands: int
 			_blob_tri(part, center, radii, [corners[0], corners[2], corners[3]])
 
 
-## Rueda con el eje a lo ancho: neumático oscuro y tapa del color del Runner.
-func wheel(center: Vector3, radius: float, width: float, sides: int) -> void:
-	var half := Vector3(width * 0.5, 0, 0)
-	tube(Part.DARK, center - half, center + half, radius, radius, sides)
-	var cap := Vector3(width * 0.5 + HUB_OVERHANG, 0, 0)
+## Carrocería lisa por secciones a lo largo de z. Cada sección es
+## [z, altura del centro, semiancho, semialto, cuadratura]: 2 es una elipse; 4, una caja
+## redondeada. Las puntas quedan tapadas.
+func loft(part: Part, sections: Array, sides: int = 28) -> void:
+	var rings: Array[PackedVector3Array] = []
+	for section: Array in sections:
+		var ring := PackedVector3Array()
+		for index: int in sides:
+			var turn: float = TAU * index / sides
+			var power: float = 2.0 / float(section[4])
+			var wide: float = signf(cos(turn)) * pow(absf(cos(turn)), power)
+			var high: float = signf(sin(turn)) * pow(absf(sin(turn)), power)
+			ring.append(Vector3(section[2] * wide, section[1] + section[3] * high, section[0]))
+		rings.append(ring)
+	var normals: Array[PackedVector3Array] = []
+	for band: int in rings.size():
+		var line := PackedVector3Array()
+		var middle := Vector3(0, sections[band][1], sections[band][0])
+		for index: int in sides:
+			var around: Vector3 = (rings[band][(index + 1) % sides] - rings[band][index - 1])
+			var along: Vector3 = (rings[mini(band + 1, rings.size() - 1)][index]
+					- rings[maxi(band - 1, 0)][index])
+			var normal: Vector3 = around.cross(along).normalized()
+			line.append(normal if normal.dot(rings[band][index] - middle) >= 0.0 else -normal)
+		normals.append(line)
+	for band: int in rings.size() - 1:
+		for index: int in sides:
+			var next: int = (index + 1) % sides
+			var a: PackedVector3Array = rings[band]
+			var b: PackedVector3Array = rings[band + 1]
+			var na: PackedVector3Array = normals[band]
+			var nb: PackedVector3Array = normals[band + 1]
+			var out: Vector3 = na[index] + na[next] + nb[index] + nb[next]
+			_smooth_tri(part, [a[index], a[next], b[next]], [na[index], na[next], nb[next]], out)
+			_smooth_tri(part, [a[index], b[next], b[index]], [na[index], nb[next], nb[index]], out)
+	for end: int in [0, rings.size() - 1]:
+		var hub := Vector3(0, sections[end][1], sections[end][0])
+		var way: Vector3 = Vector3.FORWARD if end == 0 else Vector3.BACK
+		for index: int in sides:
+			tri(part, hub, rings[end][index], rings[end][(index + 1) % sides], way)
+
+
+## Rueda con el eje a lo ancho: neumático de hombros redondos con tacos, aro de metal con
+## rayos y tapa del color del Runner.
+func wheel(center: Vector3, radius: float, width: float, _sides: int = 0) -> void:
+	var tread: float = radius * 0.94
+	var half: float = width * 0.5
 	var hub: float = radius * HUB_RADIUS_RATIO
-	tube(Part.BODY, center - cap, center + cap, hub, hub, HUB_SIDES)
+	var band := Vector3(half * 0.7, 0, 0)
+	tube(Part.DARK, center - band, center + band, tread, tread, WHEEL_SIDES)
+	for side: float in [-1.0, 1.0]:
+		var edge := Vector3(half * side, 0, 0)
+		tube(Part.DARK, center + band * side, center + edge, tread, radius * 0.8, WHEEL_SIDES)
+		var face := Vector3((half + HUB_OVERHANG * 0.4) * side, 0, 0)
+		tube(Part.SHADE, center + edge * 0.9, center + face, hub, hub * 0.94, WHEEL_SIDES)
+		var cap := Vector3((half + HUB_OVERHANG) * side, 0, 0)
+		tube(Part.BODY, center + edge, center + cap, hub * 0.42, hub * 0.3, 8)
+		for spoke: int in 5:
+			var turn: float = TAU * spoke / 5.0
+			var out := Vector3(0, cos(turn), sin(turn)) * hub * 0.6
+			box(Part.BODY, center + face + out, Vector3(0.012, hub * 0.7, hub * 0.2),
+					Vector3(rad_to_deg(turn), 0, 0))
+	for block: int in TREAD_BLOCKS:
+		var turn: float = TAU * block / TREAD_BLOCKS
+		var out := Vector3(0, cos(turn), sin(turn)) * (radius - radius * 0.05)
+		box(Part.DARK, center + out, Vector3(width * 0.8, radius * 0.09, radius * 0.2),
+				Vector3(rad_to_deg(turn), 0, 0))
 
 
 func triangle_count() -> int:
@@ -160,7 +271,7 @@ func triangle_count() -> int:
 ## Hornea todo en una sola superficie: un Runner es un dibujo (más el del contorno) y no uno
 ## por color. La coordenada U dice de qué pieza es cada vértice, para la paleta. El color de
 ## vértice guarda la normal soldada por posición, que usa el sombreador del contorno para
-## inflar la malla sin abrir las aristas.
+## inflar la malla sin abrir las aristas; su alfa a 0 deja el caucho y los vidrios sin contorno.
 func bake(material: Material) -> ArrayMesh:
 	var welded: Dictionary = _welded_normals()
 	var verts := PackedVector3Array()
@@ -173,7 +284,7 @@ func bake(material: Material) -> ArrayMesh:
 		for vertex: Vector3 in _verts[part]:
 			var smooth: Vector3 = (welded[_weld_key(vertex)] as Vector3).normalized()
 			smooth = smooth * 0.5 + Vector3.ONE * 0.5
-			colors.append(Color(smooth.x, smooth.y, smooth.z))
+			colors.append(Color(smooth.x, smooth.y, smooth.z, 0.0 if part == Part.DARK else 1.0))
 			uvs.append(Vector2((part + 0.5) / PART_COUNT, 0.5))
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -197,6 +308,13 @@ func _blob_tri(part: Part, center: Vector3, radii: Vector3, unit: Array[Vector3]
 	if _oriented_normal(points[0], points[1], points[2], hint) == Vector3.ZERO:
 		return
 	_emit(part, points, normals, hint)
+
+
+func _smooth_tri(
+	part: Part, points: Array[Vector3], normals: Array[Vector3], hint: Vector3
+) -> void:
+	if _oriented_normal(points[0], points[1], points[2], hint) != Vector3.ZERO:
+		_emit(part, points, normals, hint)
 
 
 func _oriented_normal(a: Vector3, b: Vector3, c: Vector3, hint: Vector3) -> Vector3:
