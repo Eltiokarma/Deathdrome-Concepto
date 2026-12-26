@@ -30,7 +30,7 @@ func _run() -> void:
 		(layer as CanvasLayer).visible = false
 	if "--no-signs" in OS.get_cmdline_user_args():
 		for label: Node in level.find_children("*", "Label3D", true, false):
-			(label as Label3D).transparency = 1.0
+			(label as Label3D).layers = 0
 	var greybox: PenalAltiplanoGreybox = level.get_node("Greybox")
 	for gate: int in greybox.GATES:
 		greybox.set_gate_open(gate, true)
