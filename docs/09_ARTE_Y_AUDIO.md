@@ -4,7 +4,7 @@
 
 **Penal industrial nocturno con identidad andina, con calidad de juego actual.** Materiales creíbles (ladrillo, piedra labrada, concreto mojado, fierro oxidado) con relieve y brillo, luz horneada con dirección, reflejos en el piso, humo, chispas y resplandor. Curvas lisas y cantos biselados. **No se busca aspecto pixelado ni de 1996**: Karma lo descartó el 26-dic-2026; de esa época queda la inspiración del juego, no la imagen.
 
-El patio 7 (Horno) y los ocho Runners son el piloto de esta dirección. Lo demás del Dominio 1 (hub, corredores, salas 1–4 y patios 5, 6 y 8), los props y los efectos siguen con el arte anterior hasta que Karma dé el visto bueno.
+El patio 7 (Horno) y los ocho Runners fueron el piloto. Desde el 26-dic-2026 todo el Dominio 1 lleva esta calidad, por pedido de Karma: hub, corredores, cuatro salas, cuatro patios, cajas, torres, portales y efectos.
 
 Referencias de *sensación* (no de copia): arcades 3D de mediados de los 90, la arquitectura brutalista de penales, la geometría escalonada de las huacas, los colores de los tejidos del altiplano.
 
@@ -30,12 +30,12 @@ Referencias de *sensación* (no de copia): arcades 3D de mediados de los 90, la 
 |---|---|---|---|
 | Runner | 1 500–12 000 | Material por código | Pintura con barniz, metal y caucho en un solo dibujo. Contorno de color por shader o *inverted hull* |
 | Piloto | ≤ 200 | 64×64 | — |
-| Pickup | ≤ 250 | Color por vértice | Gira y flota; una silueta por arma y defensa, una superficie ([art/props](../art/props/README.md)) |
-| Torre de fusión | ≤ 500 | Color por vértice | Cargada: núcleo encendido y remate arriba. Descargada: apagada y con el remate caído |
-| Portal de ascenso o de enlace | ≤ 1 200 | Color por vértice | Dos llamadas como mucho: aro, y reja o luz |
+| Pickup | ≤ 1 000 | Color por vértice y desgaste por código | Gira y flota; una silueta por arma y defensa, una superficie ([art/props](../art/props/README.md)) |
+| Torre de fusión | ≤ 2 000 | Color por vértice y desgaste por código | Cargada: núcleo encendido y remate arriba. Descargada: apagada y con el remate caído |
+| Portal de ascenso o de enlace | ≤ 4 800 | Color por vértice | Dos llamadas como mucho: aro, y reja o luz |
 | Módulo de kit (4×4 m) | ≤ 300 | atlas 512×512 por Dominio | — |
-| Sala completa | ≤ 25 k | Materiales de 1024 px cada 4 m (256 px por metro) | Las zonas aún no rehechas siguen en ≤ 12 k con el atlas viejo |
-| Efectos | Sprites billboard animados de 64×64 o 128×128, 8–16 frames | — | Fuego, explosión, chispas, humo |
+| Sala completa | ≤ 25 k | Materiales de 1024 px cada 4 m (256 px por metro) | Vale para las diez zonas: hub, corredor, salas y patios |
+| Efectos | Una o dos mallas con shader y hasta tres emisores | Ruido generado una vez | Explosión, onda, rayo, barrera y estelas (`FxKit`). Lo que se ve llega justo hasta donde daña |
 
 - Filtrado de texturas: con mipmaps y anisotropía 8×; MSAA 4×.
 - Posproceso: AgX, resplandor suave y contraste leve. El reflejo del piso se apaga en Opciones.
@@ -56,7 +56,7 @@ El nivel de cajas (`PenalAltiplanoGreybox`) sigue mandando en medidas, colisione
 | `domain_surface.gdshader` | Loseta × luz horneada. El sol de la escena no lo toca; explosiones y portales, sí |
 | `DomainArt` | Coloca las mallas y deja de dibujar las cajas, que siguen chocando |
 
-**Zonas de alta calidad** (`zone.fine = True`; hoy, el patio 7): los materiales salen de `surfaces.py` (color, relieve, rugosidad y metal), la geometría curva de `fine.py`, y la luz se hornea en tres direcciones (`<zona>_dir.webp`) para que el relieve reaccione. Las dibuja `domain_fine.gdshader`; `FloorMirror` hace el reflejo del piso.
+**Zonas de alta calidad** (`zone.fine = True`; hoy, todas): los materiales salen de `surfaces.py` (color, relieve, rugosidad y metal), la geometría curva de `fine.py`, y la luz se hornea en tres direcciones (`<zona>_dir.webp`) para que el relieve reaccione. Las dibuja `domain_fine.gdshader`; `FloorMirror` hace el reflejo del piso y `DomainLife` pone lo que se mueve, el color del aire y el resplandor del horizonte de cada zona.
 
 `--greybox` después de `--` (o `PURGA_GREYBOX=1`) enseña las cajas de antes. `tests/test_domain_art.gd` avisa si la planta cambia y el arte no se volvió a hornear.
 
