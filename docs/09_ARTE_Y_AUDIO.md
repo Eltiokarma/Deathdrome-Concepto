@@ -42,7 +42,21 @@ Referencias de *sensación* (no de copia): arcades 3D de mediados de los 90, la 
 - Iluminación: horneada en Blender (Dominio 1, ver [§3.1](#31-cómo-se-hace-el-arte-de-un-dominio)) + luces emisivas; máximo 4 luces dinámicas a la vez.
 - Niebla de distancia por Dominio para ocultar el fin del dibujado y dar atmósfera.
 
-**Costo del piloto** (patio 7, vista de juego, medido): 76 llamadas y 100 209 triángulos con reflejo; 45 y 50 535 sin él. El tope por fotograma sube de 80 000 a 150 000 triángulos. Texturas: 249 MB en memoria con todo el Dominio cargado. Los fotogramas por segundo **no** están medidos en una tarjeta de video real.
+**Costo con todo el Dominio en alta calidad** (vista de juego, medido el 26-dic-2026). Topes por fotograma: 300 llamadas y 150 000 triángulos. Texturas: 320 MB en memoria (249 MB con solo el Horno). Los fotogramas por segundo **no** están medidos en una tarjeta de video real.
+
+| Zona | Con reflejo: llamadas / triángulos | Sin reflejo |
+|---|---:|---:|
+| Hub | 77 / 137 645 | 48 / 79 361 |
+| Sala 1 | 70 / 92 307 | 57 / 55 223 |
+| Sala 2 | 63 / 106 365 | 47 / 61 585 |
+| Sala 3 | 74 / 88 837 | 57 / 51 499 |
+| Sala 4 | 63 / 114 455 | 49 / 70 373 |
+| Cancha | 32 / 66 305 | 23 / 33 945 |
+| Tanque | 39 / 87 939 | 27 / 43 961 |
+| Horno | 63 / 123 047 | 51 / 70 495 |
+| Andenes | 38 / 103 399 | 29 / 61 263 |
+
+Es una vista por zona, sin combate encima; la cámara fija más cara de las que se juegan (`0_hub_alto`) da 65 / 140 304. El hub es el que menos margen tiene.
 
 ### 3.1 Cómo se hace el arte de un Dominio
 
