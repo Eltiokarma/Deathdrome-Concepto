@@ -15,6 +15,7 @@ var manager: RoundManager
 var round_panel := HudRoundPanel.new()
 var vitals := HudVitalsPanel.new()
 var slots := HudWeaponSlots.new()
+var compass := HitCompass.new()
 
 
 func _ready() -> void:
@@ -23,6 +24,9 @@ func _ready() -> void:
 	round_panel.name = "RoundPanel"
 	vitals.name = "Vitals"
 	slots.name = "WeaponSlots"
+	compass.name = "HitCompass"
+	compass.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(compass)
 	add_child(round_panel)
 	add_child(slots)
 	add_child(vitals)
@@ -56,6 +60,7 @@ func setup(
 	round_panel.respawner = round_respawner
 	vitals.player = runner
 	slots.player = runner
+	compass.player = runner
 
 
 ## Hay ronda en curso y la cámara activa es la del jugador (no la vista general, la de
@@ -80,6 +85,8 @@ func refresh() -> void:
 	round_panel.visible = should_show_round()
 	vitals.visible = should_show() and not player.health.destroyed
 	slots.visible = vitals.visible
+	# También después de caer: ahí es cuando sirve saber de dónde vino.
+	compass.visible = should_show()
 
 
 func _on_setting_changed(key: StringName) -> void:

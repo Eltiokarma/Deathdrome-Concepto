@@ -76,8 +76,17 @@ func tick(delta: float, pressed: bool) -> void:
 		_charge_life = runner.health.life_id
 		if charge_left <= 0.0:
 			BlastDamage.apply(runner, runner, &"shockwave")
+		else:
+			_warn()
 	lock.reset()
 	EventBus.secondary_fired.emit(runner, selected)
+
+
+## El aviso se ve además de oírse; dura lo mismo que la carga.
+func _warn() -> void:
+	var ring := ChargeRing.new()
+	runner.get_parent().add_child(ring)
+	ring.setup(self, Balance.get_f("weapons.shockwave.radius_m"))
 
 
 func _tick_charge(delta: float) -> void:

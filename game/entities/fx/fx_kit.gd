@@ -12,6 +12,7 @@ const BOLT := preload("res://entities/fx/bolt.gdshader")
 const VEIL := preload("res://entities/fx/veil.gdshader")
 const WALL := preload("res://entities/fx/energy_wall.gdshader")
 const SMOKE := preload("res://entities/fx/smoke.gdshader")
+const CHARGE := preload("res://entities/fx/charge_ring.gdshader")
 const PUFF_PX: int = 128
 
 static var _puff: Texture2D
