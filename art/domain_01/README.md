@@ -20,6 +20,8 @@ Jugar o capturar con `--greybox` enseña las cajas de antes.
 | `tiles_common.py`, `tiles_room<N>.py` | Losetas de 64 × 64: 0–31 comunes, 32–39 sala 1, 40–47 sala 2, 48–55 sala 3, 56–63 sala 4 |
 | `hub.py`, `corridor.py`, `room<N>.py` | Una zona cada uno: `build()` y `BAKE` |
 | `patios.py`, `tiles_patios.py` | Los cuatro patios (`patio5()`…`patio8()`), lo que comparten y sus losetas 19–25 |
+| `surfaces.py`, `surfaces_zones.py` | Los 50 materiales: 15 de base y 35 propios de cada zona. **Una capa nueva va siempre al final** de `ZONES`: las mallas guardan el número |
+| `fine.py` | Geometría curva: chimeneas, tubos, arcos, faroles, campanas, vigas |
 
 ## Reglas
 
@@ -30,13 +32,15 @@ Jugar o capturar con `--greybox` enseña las cajas de antes.
 5. **Colores con dueño:** rojo con blanco es torre; amarillo con negro, rampa; naranja con flechas, rampa de salto; rojo pulsante, la Purga; los colores vivos, Runners y armas. El escenario vive en azul acero, gris y verde apagado, con sodio cálido en poca cantidad.
 6. **El dibujo no miente sobre la colisión.** Lo que se pisa o frena va exacto. Un relieve sobresale 0,25 m como mucho hasta 9 m de altura. Por encima de 9 m es libre. Un bulto que no choca no puede estar donde se conduce.
 7. **Nada en el mismo plano:** dos caras encimadas parpadean. Un adorno plano va a 0,02 m o más de la cara de abajo.
-8. **Presupuesto:** sala ≤ 12 000 triángulos (el resto de los 25 000 de docs/09 es de lo que se mueve), dos mallas por zona (`base` y `ceiling`), un material.
+8. **Presupuesto:** zona ≤ 25 000 triángulos, dos mallas por zona (`base` y `ceiling`), un material.
 9. **Marcas de lugar:** desde cualquier punto de la sala se sabe hacia dónde está la salida al hub.
 
 ## Zonas de alta calidad
 
-`patios.shell(..., fine=True)` cambia de camino: cajas con canto biselado, normales suaves, materiales de `surfaces.py` y luz horneada en tres direcciones. Tope: 25 000 triángulos por zona.
+Las diez zonas llevan `zone.fine = True`, que cambia de camino: cajas con canto biselado, normales suaves, materiales de `surfaces.py` y luz horneada en tres direcciones. Tope: 25 000 triángulos por zona.
 
 - `python3 surfaces.py` rehace `surface_color.webp`, `surface_detail.webp` y `clouds.webp` (20 s). Solo hay material para las losetas de `SURFACES`; usar otra en una zona `fine` falla al hornear.
 - `fine.py` trae las piezas: chimeneas y tubos lisos, bocas en arco con fondo, faroles, rieles y rejillas.
-- El horneado final del patio 7 toma 10 minutos; `--draft`, 1 minuto.
+- El horneado final toma de 5 a 10 minutos por zona; `--draft`, 1 minuto. `--keep-surfaces` se salta rehacer los materiales (70 s) si no cambiaron.
+- No importes ni captures mientras se escribe un `_light.png`: Godot lee el archivo a medias.
+- La luz se compara entre zonas en `docs/09 §3.2`: antes de cambiar un color, mira que no se parezca a otra.

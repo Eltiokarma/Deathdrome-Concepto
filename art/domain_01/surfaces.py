@@ -4,7 +4,7 @@ Cada material parte de un relieve en metros. De él salen la normal, el hueco so
 desgaste de los filos; encima van color, rugosidad, metal y brillo propio. Todo es periódico:
 la loseta se repite sin costura. Los números son los mismos que usaban las losetas viejas.
 
-Salida: dos hojas de 4 × 4 capas (color + brillo, y normal + rugosidad + metal) y `LAYERS`,
+Salida: dos hojas de 7 × 8 capas (color + brillo, y normal + rugosidad + metal) y `LAYERS`,
 que dice en qué capa quedó cada loseta.
 """
 import math
@@ -254,7 +254,7 @@ def tread():
     dirt = noise(80, 3, 80, 1.1)
     color = mix(rgb("#5f676d"), rgb("#a9afb3"), used) * (1 + 0.08 * dirt)[..., None]
     rough = mix(0.62, 0.30, used) + 0.05 * dirt
-    return finish(*rusted(color, height, rough, 0.85, 81, -0.3))
+    return finish(*rusted(color, height, rough, 0.85, 81, -0.85))
 
 
 def painted(pattern_dark, base, dark, seed):
@@ -392,19 +392,26 @@ def digits():
 
 SURFACES = {1: plain, 3: slab, 4: ramp, 5: kicker, 6: tread, 7: panel, 13: lamp, 18: ashlar,
             20: brick, 23: curb, 24: woven, 33: digits, 45: embers, 57: paint, 9: cast_iron}
-LAYERS = {tile: layer for layer, tile in enumerate(sorted(SURFACES))}
-GRID = 4
+# Capas de las hojas, en orden: las de base y, después, las de cada zona (`surfaces_zones.py`).
+# El número de capa va guardado en las mallas: solo se agrega al final.
+ZONES = (0, 2, 53, 54, 21, 19, 25, 26, 63, 10, 17, 14, 15, 40, 41, 42, 43, 44, 47, 61, 22, 48, 49,
+         55, 50, 32, 52, 11, 12, 34, 56, 58, 59, 60,
+         27)
+LAYERS = {tile: layer for layer, tile in enumerate((*sorted(SURFACES), *ZONES))}
+COLUMNS, ROWS = 7, 8  # igual que slices/* en los .import de las dos hojas
 
 
 def write(size=N):
     """Escribe las dos hojas y devuelve el color medio de cada loseta, para el rebote."""
-    color = np.zeros((GRID * size, GRID * size, 4), np.uint8)
+    from surfaces_zones import MORE
+    makers = {**SURFACES, **MORE}
+    color = np.zeros((ROWS * size, COLUMNS * size, 4), np.uint8)
     detail = np.zeros_like(color)
     color[..., :3], detail[..., :2], detail[..., 2] = 128, 128, 200
     average = {}
     for tile, layer in LAYERS.items():
-        made = SURFACES[tile]()
-        y, x = layer // GRID * size, layer % GRID * size
+        made = makers[tile]()
+        y, x = layer // COLUMNS * size, layer % COLUMNS * size
         both = (np.dstack([made["color"], made["glow"]]),
                 np.dstack([made["normal"] * 0.5 + 0.5, made["rough"], made["metal"]]))
         for sheet, data in zip((color, detail), both):
@@ -420,5 +427,18 @@ def write(size=N):
     return average
 
 
+def averages():
+    """El mismo color medio, leído de la hoja ya escrita."""
+    sheet = Image.open(OUT / "surface_color.webp").convert("RGB")
+    size = sheet.width // COLUMNS
+    result = {}
+    for tile, layer in LAYERS.items():
+        x, y = layer % COLUMNS * size, layer // COLUMNS * size
+        part = np.asarray(sheet.crop((x, y, x + size, y + size)), np.float32) / 255
+        result[tile] = (part ** 2.2).mean((0, 1))
+    return result
+
+
 if __name__ == "__main__":
-    write()
+    from surfaces import write as run  # el mismo módulo que importa `surfaces_zones`
+    run()

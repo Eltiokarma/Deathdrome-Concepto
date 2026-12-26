@@ -30,6 +30,10 @@ AXES = [(math.sqrt(2 / 3), 0.0, 1 / math.sqrt(3)),
 LIGHT_KNEE = 2.0  # por más foco que haya, la luz no pasa de aquí: nada se quema a blanco
 
 
+# Losetas viejas que en alta calidad salen de otro material: (loseta, tinte).
+STAND_IN = {16: (1, 0.12), 35: (0, 1.0), 51: (18, 1.0), 62: (13, 1.4)}
+
+
 class Zone:
     """Acumula caras y luces de una zona. `part` separa lo que Godot muestra u oculta aparte:
     "base" y "ceiling" (se quita en las vistas aéreas)."""
@@ -49,6 +53,9 @@ class Zone:
         La loseta mide `scale` metros (número o par ancho, alto) y se ancla al mundo, así dos
         caras vecinas empalman; con `fit` se estira una vez sobre la cara. Sin `uv`, el eje U
         va del punto 0 al 1 y el V del último al 0 (arriba de la loseta = lado del punto 3)."""
+        if self.fine and tile in STAND_IN:
+            tile, factor = STAND_IN[tile]
+            tint = tuple(np.multiply(tint, factor)) if isinstance(tint, tuple) else tint * factor
         p = [np.array(q, float) for q in points]
         axis_u = p[1] - p[0]
         width = np.linalg.norm(axis_u)
@@ -269,7 +276,7 @@ class Zone:
     def triangles(self):
         return sum(len(face["p"]) - 2 for face in self.faces)
 
-    def build(self, bounce, size=1024, samples=48, target=0.6, ambient=(0.13, 0.15, 0.18),
+    def build(self, bounce, size=1024, samples=24, target=0.6, ambient=(0.13, 0.15, 0.18),
               blockers=()):
         """Arma la malla, hornea la luz y escribe `<zona>.glb` y `<zona>_light.png`.
         `target` es la luz típica del suelo y lo que se pisa: la exposición se ajusta sola para

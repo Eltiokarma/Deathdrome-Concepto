@@ -41,11 +41,12 @@ def floor_patches(zone, bounds, tile, tint, patches, z=0.0):
 
 def shell(room, floor=(3, 0.9), patches=(), wall=(0, 1.0), pillar=(0, 1.0), block=(7, 1.0),
           low=(7, 1.0), ledge=(1, 1.0), ledge_top=(6, 0.8), deck=(7, 1.0), slab=(7, 1.0),
-          ceiling=(15, 1.0), ramp_side=(1, 0.9), skip_pillars=False):
+          ceiling=(15, 1.0), ramp_side=(1, 0.9), skip_pillars=False, fine=True):
     """Planta completa. Cada acabado es (loseta, tinte). `ceiling=None` deja la sala a cielo
     abierto (la colisión del techo sigue ahí). `skip_pillars` deja los pilares a la sala."""
     data = layout(room)
     zone = Zone(f"room{room}")
+    zone.fine = fine
     floor_patches(zone, (-HALF, HALF, 0, SIZE), floor[0], floor[1], patches)
     walls(zone, *wall)
     interior(zone, data, pillar, block, low, ledge, ledge_top, deck, slab, ramp_side, skip_pillars)

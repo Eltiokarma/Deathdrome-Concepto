@@ -74,6 +74,25 @@ def tube(zone, a, b, r, tile=IRON, tint=1.0, sides=12, flange=0.0):
     _light_less(zone, start, 0.3 if r < 0.5 else 0.6)
 
 
+def beam(zone, a, b, width, height, tile, tint=1.0, scale=MODULE, ends=False, less=1.0):
+    """Viga recta de `a` a `b` (centros), en cualquier dirección."""
+    start = len(zone.faces)
+    a, b = np.array(a, float), np.array(b, float)
+    t = (b - a) / np.linalg.norm(b - a)
+    s = np.cross(UP if abs(t[2]) < 0.9 else np.array([1.0, 0, 0]), t)
+    s = s / np.linalg.norm(s)
+    v = np.cross(t, s)
+    s, v = s * width / 2, v * height / 2
+    for p, q, out in ((-s - v, s - v, -v), (s - v, s + v, s), (s + v, -s + v, v),
+                      (-s + v, -s - v, -s)):
+        zone.quad([a + p, a + q, b + q, b + p], tile, tint, out, scale)
+    if ends:
+        for at, way in ((a, -t), (b, t)):
+            zone.quad([at - s - v, at + s - v, at + s + v, at - s + v], tile, tint, way, scale)
+    if less != 1.0:
+        _light_less(zone, start, less)
+
+
 def arch_wall(zone, center, out, width, height, opening, sill, spring, depth, tile=BRICK,
               tint=1.0, segments=14, bars=7):
     """Muro con una boca de horno en arco de medio punto: grueso, dovelas, reja y brasas.
@@ -147,6 +166,20 @@ def bracket_lamp(zone, x, y, z, out, energy, reach=1.7):
         rim = [low + np.array([math.cos(w), math.sin(w), 0]) * 0.62 for w in (a, b)]
         zone.quad([rim[0], rim[1], low], LAMP, 1.0, -UP, uv=[(0.4, 0.4), (0.6, 0.4), (0.5, 0.6)])
     zone.area(tip[0], tip[1], tip[2] - 0.7, 1.0, 1.0, energy, (1.0, 0.66, 0.34), spread=150)
+
+
+def pendant(zone, x, y, z, roof, energy, color=(1.0, 0.70, 0.38), radius=1.5):
+    """Campana de taller colgada del techo: pantalla de fierro, vidrio encendido y su charco."""
+    tube(zone, (x, y, z), (x, y, roof), 0.05, sides=5)
+    round_drum(zone, x, y, radius, radius * 0.35, z - 0.75, z - 0.1, IRON, 1.2, 18, cap=IRON)
+    round_drum(zone, x, y, radius * 0.86, radius * 0.3, z - 0.72, z - 0.14, LAMP, 0.8, 18,
+               inside=True)
+    for k in range(14):
+        rim = [np.array([x + math.cos(w) * radius * 0.6, y + math.sin(w) * radius * 0.6, z - 0.5])
+               for w in (2 * math.pi * (k + d) / 14 for d in (0, 1))]
+        zone.quad([rim[0], rim[1], np.array([x, y, z - 0.62])], LAMP, 1.6, -UP,
+                  uv=[(0.4, 0.4), (0.6, 0.4), (0.5, 0.6)])
+    zone.area(x, y, z - 0.85, radius, radius, energy, color, spread=150)
 
 
 def rails(zone, points, gauge=1.5):
