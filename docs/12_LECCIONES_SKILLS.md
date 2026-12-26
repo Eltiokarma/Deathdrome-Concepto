@@ -55,11 +55,11 @@ La guía de zonas distintas y la de objetos con pocos triángulos (`diseno-de-vi
 | Color guardado: el verde neón es solo la salida al hub | Ya estaba | Los patios no usan verde encendido |
 | Frente, medio y fondo | Ya estaba; aplicada en patios | Murete, hito y nevados |
 | Ningún costado casi negro | Aplicada | Sala 2 con más ambiente; la 3 se aclaró en la tanda anterior |
-| Algo se mueve siempre | A medias | Fuego que titila (sala 2 y patio 7) y humo de la chimenea. Hub y salas 1, 3 y 4 siguen quietos |
+| Algo se mueve siempre | Aplicada | `DomainLife`: polvo en el rayo, panel que cuenta, volantes, foco que barre, bichos, agua, ichu, humo |
 | Pocas piezas, reordenadas | Ya estaba | Un módulo común para los cuatro patios y un atlas |
 | Dos zonas no coinciden en más de dos rasgos de siete | Aplicada en el plano | Tabla de las nueve zonas en [docs/09 §3.2](09_ARTE_Y_AUDIO.md#32-las-nueve-zonas-para-que-ninguna-se-confunda) |
-| Ocho siluetas negras de 50 px, juntas, se distinguen | A medias | Se comprueba con cada zona rehecha |
-| Ocho capturas en gris y sin letreros, se distinguen | A medias | Igual |
+| Ocho siluetas negras de 50 px, juntas, se distinguen | Falta | Se hizo la prueba en gris, no la de siluetas en negro |
+| Ocho capturas en gris y sin letreros, se distinguen | Aplicada | [Las nueve](dominios/img/01_zonas_en_gris.jpg). La más floja es la entrada de la sala 4: un pilar tapa la torre. Lo juzgué yo, no un jugador |
 | Cambiar solo la luz no hace otra zona | Aplicada en el plano | Cada zona tiene su material, su hito y su movimiento |
 | El color que guía es el mismo en todas y no adorna | Ya estaba | Verde: salida al hub. Amarillo con negro: rampa. Rojo con blanco: torre |
 | Una pieza de tamaño real a la vista | A medias | Puertas de celda de 2 m; falta en los patios |
@@ -130,6 +130,16 @@ La guía de zonas distintas y la de objetos con pocos triángulos (`diseno-de-vi
 - Los muros de los patios se dibujan hasta 13,6 m para tapar el revés de los techos vecinos.
 - Cajas de armas más grandes (1,3–2,1 m); el radio para recogerlas no cambió.
 - La torre pasó de naranja a rojo con blanco, el color que docs/09 le reservaba.
+
+**Del 26-dic-2026:**
+
+- El techo del hub sube a cúpula solo como dibujo; choca donde siempre.
+- El verde salió del piso del hub: queda para la salida. Las compuertas llevan número.
+- Luz horneada con 20–24 muestras y limpieza de ruido; las salas, a 2 560 px.
+- El reflejo del piso llega a 110 m, no repite partículas y se apaga en Opciones.
+- Cajas, torres y portales gastan más triángulos ([09 §3](09_ARTE_Y_AUDIO.md#3-presupuestos-técnicos)).
+- Los Andenes viven al atardecer y el resto de noche: es lo que más los separa.
+- El arco de golpe sale para cualquier daño y dura 1,4 s.
 
 ## 9. Diseño: ritmo, rutas, armas y rivales
 

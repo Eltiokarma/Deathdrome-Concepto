@@ -88,17 +88,19 @@ Va encima de la planta sin cambiar medidas, colisiones, rampas, reservas ni nave
 
 | Zona | Triángulos | Motivo |
 |---|---:|---|
-| Hub | 3 056 | Óculo escalonado sobre el portal; avenidas de losas con chakana y filo verde; portadas de huaca |
-| Corredor (×4) | 248 | Pórticos cada 12 m y greca |
-| Sala 1 | 3 144 | Columnas numeradas del 01 al 48, celdas en dos pisos y panel de conteo sobre la tarima |
-| Sala 2 | 3 302 | Telar gigante dentro del anillo: bobinas de pie, urdimbre en el techo, caldera al fondo, techo de sierra |
-| Sala 3 | 4 048 | Nave con siete pórticos escalonados, rendija de cielo y celdas con mantas |
-| Sala 4 | 8 398 | Cielo abierto con nevados, torre panóptica con ventanas cálidas y reflectores, patios A–D |
-| Patios 5, 6, 7 y 8 | 2 320 · 2 624 · 2 434 · 2 260 | Ver [Patios](#patios-2026-12-25-pedido-de-karma) |
+| Hub | 7 920 | Cúpula de casetones con un ojo de cielo sobre el portal; basalto y bronce, avenidas con chakana |
+| Corredor (×4) | 1 304 | Encofrado y piedra, tubos en el techo y filo verde: la única salida al hub |
+| Sala 1 | 8 272 | Pilares numerados con capitel, tubos blancos y panel que cuenta |
+| Sala 2 | 8 102 | Telar gigante, lana de colores, campanas de sodio y vitrales de la sierra |
+| Sala 3 | 7 574 | Nave de caliza en gradas con el alba por la rendija; celdas con mantas |
+| Sala 4 | 10 982 | Cielo abierto con malla, torre panóptica encendida, zócalo verde, patios A–D |
+| Patios 5, 6, 7 y 8 | 4 756 · 9 540 · 17 206 · 6 168 | Ver [Patios](#patios-2026-12-25-pedido-de-karma) |
 
 El techo sigue chocando a 12 m en todas las salas. La sierra, la bóveda, el cielo y la corona de la torre pasan de ahí, pero son solo dibujo. El supersalto más alto llega a 8 m, así que en juego normal nadie los toca.
 
-Antes y después desde las mismas cámaras (`art/domain_01/cameras.json`): [hub](img/01_arte_hub.jpg) · [sala 1](img/01_arte_sala1.jpg) · [sala 2](img/01_arte_sala2.jpg) · [sala 3](img/01_arte_sala3.jpg) · [sala 4](img/01_arte_sala4.jpg) · [puertas a los patios](img/01_puertas_patios.jpg) · [cajas, torre y portales](img/01_props.jpg) · [todo el Dominio](img/01_ampliacion.jpg). Los patios son nuevos: [así se ven](img/01_arte_patios.jpg).
+**Calidad actual (26-dic-2026)**, antes y ahora desde las mismas cámaras: [hub y salas](img/01_calidad_hub_salas.jpg) · [patios](img/01_calidad_patios.jpg) · [objetos y efectos](img/01_calidad_objetos.jpg) · [las nueve zonas en gris y sin letreros](img/01_zonas_en_gris.jpg).
+
+Primera versión del arte contra las cajas (`art/domain_01/cameras.json`): [hub](img/01_arte_hub.jpg) · [sala 1](img/01_arte_sala1.jpg) · [sala 2](img/01_arte_sala2.jpg) · [sala 3](img/01_arte_sala3.jpg) · [sala 4](img/01_arte_sala4.jpg) · [puertas a los patios](img/01_puertas_patios.jpg) · [cajas, torre y portales](img/01_props.jpg) · [todo el Dominio](img/01_ampliacion.jpg). Los patios son nuevos: [así se ven](img/01_arte_patios.jpg).
 
 ## Salas 2–4 (escala oficial, 2026-11-06)
 
