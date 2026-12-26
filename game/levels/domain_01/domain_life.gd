@@ -24,7 +24,7 @@ const AIR: Dictionary = {
 ## estadio en la cancha. Las demás zonas ven la noche tal cual.
 const GLOW: Dictionary = {
 	5: Color(0.05, 0.075, 0.085), 6: Color(0.0, 0.05, 0.07), 7: Color(0.20, 0.06, 0.015),
-	8: Color(0.62, 0.23, 0.22),
+	8: Color(0.72, 0.25, 0.20),
 }
 
 var _glow := Color.BLACK

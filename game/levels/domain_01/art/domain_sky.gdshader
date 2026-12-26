@@ -50,7 +50,9 @@ void sky() {
 	vec2 around = normalize(eye.xz + vec2(1e-5));
 	vec3 color = mix(horizon, zenith, pow(smoothstep(-0.02, 0.85, height), 0.6));
 	float low = exp(-max(height, 0.0) * 4.2);
-	color += afterglow * low + afterglow.brg * 0.35 * exp(-pow(height * 3.2 - 1.3, 2.0));
+	// Cálido abajo y violeta encima, que es como se apaga el cielo.
+	vec3 violet = afterglow.r * vec3(0.30, 0.07, 0.42);
+	color += afterglow * low * low + violet * exp(-pow(height * 2.4 - 0.55, 2.0));
 	vec3 band_axis = normalize(vec3(0.55, 0.42, -0.72));
 	float band = exp(-pow(dot(eye, band_axis) * 2.6 + (fbm(eye.zy * 3.0) - 0.5) * 1.4, 2.0));
 	float dust = fbm(eye.xz * 5.0 + eye.y * 3.0);
