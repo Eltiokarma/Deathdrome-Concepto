@@ -4,7 +4,8 @@ extends Node
 ##   xvfb-run -a godot --path game --audio-driver Dummy --resolution 1920x1080 \
 ##       res://tools/runner_chase_shots.tscn -- --out=/ruta --ids=puma,supay
 ## `--mask` lo saca en negro sobre blanco, a la distancia de cámara y a 12 y 30 m.
-## `--yaw=grados` lo gira; `--dist=30` aleja la cámara; `--spots=hub,sala4` elige sitios; `--brake` enciende el freno.
+## `--yaw=grados` lo gira; `--dist=30` aleja la cámara;
+## `--spots=hub,sala4` elige sitios; `--brake` enciende el freno.
 
 const SPOTS: Array[Dictionary] = [
 	{"name": "hub", "zone": 0, "at": [4, 26], "to": [0, 0]},
