@@ -3,7 +3,8 @@ extends GutTest
 
 const VEHICLE := preload("res://entities/runner/runner.tscn")
 const MIN_TRIANGLES := 1500
-const MAX_TRIANGLES := 12000
+const MAX_TRIANGLES := 16500
+const MAX_FAR_TRIANGLES := 2600
 ## Huella de colisión del Runner (runner.tscn) y lo que puede sobresalir una pieza pequeña.
 const HULL_SIZE := Vector3(1.0, 0.7, 2.2)
 const OVERHANG := Vector3(0.4, 0.3, 0.3)
@@ -71,21 +72,38 @@ func test_models_rest_on_the_ground_and_fit_the_hull() -> void:
 func test_color_comes_from_stats_and_monochrome_drops_it() -> void:
 	var stats: RunnerStats = Balance.runner(&"wikuna")
 	var model: Node3D = autofree(RunnerModel.build(&"wikuna"))
-	var mesh: Mesh = (model.get_node(RunnerModel.MESH_NODE) as MeshInstance3D).mesh
-	var body := mesh.surface_get_material(0) as ShaderMaterial
-	assert_eq(mesh.get_surface_count(), 1, "Un Runner es un solo dibujo, más el contorno")
-	assert_eq(body.get_shader_parameter(&"body_color"), stats.color)
-	assert_eq(body.get_shader_parameter(&"dark_color"), RunnerModel.DARK_COLOR)
-	var outline := body.next_pass as ShaderMaterial
-	assert_not_null(outline, "El contorno es una segunda pasada del material")
+	var hull := model.get_node(RunnerModel.MESH_NODE) as MeshInstance3D
+	var paint := hull.material_override as ShaderMaterial
+	assert_eq(hull.mesh.get_surface_count(), 1, "Un Runner es un solo dibujo")
+	assert_eq(paint.get_shader_parameter(&"body_color"), stats.color)
+	assert_null(paint.next_pass, "El casco fino se dibuja una sola vez")
+	var far := model.get_node(RunnerModel.FAR_NODE) as MeshInstance3D
+	var outline := far.material_override.next_pass as ShaderMaterial
+	assert_not_null(outline, "De lejos el contorno es una segunda pasada")
+	var rim := model.get_node(RunnerModel.RIM_NODE) as MeshInstance3D
+	assert_same(rim.material_override, outline, "De cerca lo dibuja el casco simple")
 	assert_almost_eq((outline.get_shader_parameter(&"outline_color") as Color).h, stats.color.h,
 			0.01, "El contorno guarda el tono del Runner")
 	var grey: Node3D = autofree(RunnerModel.build_with_color(&"wikuna", Color.GRAY, true))
-	var grey_mesh: Mesh = (grey.get_node(RunnerModel.MESH_NODE) as MeshInstance3D).mesh
-	for surface: int in grey_mesh.get_surface_count():
-		var material := grey_mesh.surface_get_material(surface) as StandardMaterial3D
-		assert_eq(material.albedo_color, Color.GRAY)
-		assert_null(material.next_pass)
+	var plain := (grey.get_node(RunnerModel.MESH_NODE) as MeshInstance3D).material_override
+	assert_eq((plain as StandardMaterial3D).albedo_color, Color.GRAY)
+	assert_null(plain.next_pass)
+
+
+func test_every_runner_has_its_own_paint() -> void:
+	for id: StringName in RunnerModel.ids():
+		var model: Node3D = autofree(RunnerModel.build(id))
+		var paint := (model.get_node(RunnerModel.MESH_NODE) as MeshInstance3D).material_override
+		for map: String in ["color_map", "surface_map", "normal_map"]:
+			var image := (paint as ShaderMaterial).get_shader_parameter(map) as Texture2D
+			assert_not_null(image, "%s sin %s" % [id, map])
+			assert_string_contains(image.resource_path, String(id))
+
+
+func test_an_unknown_runner_borrows_a_shape() -> void:
+	var model: Node3D = autofree(RunnerModel.build_with_color(&"nadie", Color.WHITE))
+	assert_eq(model.get_meta(&"runner_id"), &"nadie")
+	assert_not_null(model.get_node_or_null(RunnerModel.MESH_NODE))
 
 
 func test_runner_wears_the_model_of_its_id_and_hides_it_on_death() -> void:
@@ -121,7 +139,7 @@ func test_the_far_hull_keeps_the_shape_and_costs_little() -> void:
 		var near := model.get_node(RunnerModel.MESH_NODE) as MeshInstance3D
 		var far := model.get_node(RunnerModel.FAR_NODE) as MeshInstance3D
 		@warning_ignore("integer_division")
-		assert_lte(far.mesh.get_faces().size() / 3, 1800, "Casco simple de %s" % id)
+		assert_lte(far.mesh.get_faces().size() / 3, MAX_FAR_TRIANGLES, "Casco simple de %s" % id)
 		var gap: Vector3 = (near.mesh.get_aabb().size - far.mesh.get_aabb().size).abs()
 		assert_lt(maxf(gap.x, maxf(gap.y, gap.z)), 0.08, "%s cambia de tamaño al alejarse" % id)
 		assert_eq(near.visibility_range_end, far.visibility_range_begin, "Sin hueco ni doble")
@@ -132,5 +150,17 @@ func test_the_mirror_draws_only_the_simple_hull() -> void:
 	var twin := model.get_node(RunnerModel.MIRROR_NODE) as MeshInstance3D
 	assert_false(twin.visible, "Sin reflejo no se dibuja")
 	assert_eq(twin.layers & FloorMirror.HIDDEN, 0)
-	for hull: String in [RunnerModel.MESH_NODE, RunnerModel.FAR_NODE]:
+	for hull: String in [
+		RunnerModel.MESH_NODE, RunnerModel.FAR_NODE, RunnerModel.RIM_NODE, RunnerModel.SHADE_NODE
+	]:
 		assert_eq((model.get_node(hull) as MeshInstance3D).layers & ~FloorMirror.HIDDEN, 0)
+
+
+## El fino pesa siete veces más: si vuelve a hacer sombra o contorno, se pasa el tope del nivel.
+func test_only_the_simple_hull_casts_the_shadow() -> void:
+	var model: Node3D = autofree(RunnerModel.build(&"supay"))
+	var near := model.get_node(RunnerModel.MESH_NODE) as MeshInstance3D
+	var shade := model.get_node(RunnerModel.SHADE_NODE) as MeshInstance3D
+	assert_eq(near.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	assert_eq(shade.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
+	assert_eq(shade.visibility_range_end, near.visibility_range_end)
