@@ -4,7 +4,7 @@ extends Node
 ##   xvfb-run -a godot --path game --audio-driver Dummy --resolution 1920x1080 \
 ##       res://tools/runner_chase_shots.tscn -- --out=/ruta --ids=puma,supay
 ## `--mask` lo saca en negro sobre blanco, a la distancia de cámara y a 12 y 30 m.
-## `--yaw=grados` lo gira; `--spots=hub,sala4` elige sitios; `--brake` enciende el freno.
+## `--yaw=grados` lo gira; `--dist=30` aleja la cámara; `--spots=hub,sala4` elige sitios; `--brake` enciende el freno.
 
 const SPOTS: Array[Dictionary] = [
 	{"name": "hub", "zone": 0, "at": [4, 26], "to": [0, 0]},
@@ -26,6 +26,7 @@ func _ready() -> void:
 func _run() -> void:
 	var out: String = _options.get("--out", "user://")
 	var ids: PackedStringArray = str(_options.get("--ids", "puma")).split(",")
+	var far: float = float(_options.get("--dist", Balance.get_f("camera.near.distance_m")))
 	var yaw: float = deg_to_rad(float(_options.get("--yaw", "0")))
 	var camera := Camera3D.new()
 	camera.fov = Balance.get_f("camera.fov_vertical_deg")
@@ -54,7 +55,7 @@ func _run() -> void:
 			var to: Vector3 = _world(greybox, spot.zone, spot.to)
 			model.global_position = at
 			model.look_at(Vector3(to.x, at.y, to.z))
-			_chase(camera, model.global_transform, Balance.get_f("camera.near.distance_m"))
+			_chase(camera, model.global_transform, far)
 			model.rotate_y(yaw)
 			await _shoot("%s/%s_%s.png" % [out, id, spot.name])
 		model.queue_free()
