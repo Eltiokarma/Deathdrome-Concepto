@@ -1,0 +1,452 @@
+{
+	"amaru": {
+		"wheels": [
+			{
+				"at": [
+					0.385,
+					0.2,
+					-0.6
+				],
+				"radius": 0.2,
+				"steer": true
+			},
+			{
+				"at": [
+					-0.385,
+					0.2,
+					-0.6
+				],
+				"radius": 0.2,
+				"steer": true
+			},
+			{
+				"at": [
+					0.385,
+					0.2,
+					0.06
+				],
+				"radius": 0.2,
+				"steer": false
+			},
+			{
+				"at": [
+					-0.385,
+					0.2,
+					0.06
+				],
+				"radius": 0.2,
+				"steer": false
+			},
+			{
+				"at": [
+					0.345,
+					0.2,
+					0.7
+				],
+				"radius": 0.2,
+				"steer": false
+			},
+			{
+				"at": [
+					-0.345,
+					0.2,
+					0.7
+				],
+				"radius": 0.2,
+				"steer": false
+			}
+		],
+		"anchors": {
+			"Muzzle": [
+				0,
+				0.29,
+				-1.22
+			],
+			"RearEmitter": [
+				0,
+				0.335,
+				1.18
+			],
+			"SecondaryMount": [
+				0,
+				0.7,
+				-0.2
+			],
+			"PilotEject": [
+				0,
+				0.7,
+				-0.55
+			]
+		}
+	},
+	"chikchi": {
+		"wheels": [],
+		"anchors": {
+			"Muzzle": [
+				0,
+				0.61,
+				-1.09
+			],
+			"RearEmitter": [
+				0,
+				0.3,
+				1.0
+			],
+			"SecondaryMount": [
+				0,
+				0.84,
+				0.2
+			],
+			"PilotEject": [
+				0,
+				0.8,
+				0.2
+			]
+		}
+	},
+	"illapa": {
+		"wheels": [
+			{
+				"at": [
+					0,
+					0.255,
+					-0.7
+				],
+				"radius": 0.255,
+				"steer": true
+			},
+			{
+				"at": [
+					0,
+					0.285,
+					0.62
+				],
+				"radius": 0.285,
+				"steer": false
+			}
+		],
+		"anchors": {
+			"Muzzle": [
+				0,
+				0.28,
+				-1.22
+			],
+			"RearEmitter": [
+				0,
+				0.38,
+				1.1
+			],
+			"SecondaryMount": [
+				0,
+				0.65,
+				-0.1
+			],
+			"PilotEject": [
+				0,
+				0.64,
+				-0.2
+			]
+		}
+	},
+	"kuntur": {
+		"wheels": [
+			{
+				"at": [
+					0.0,
+					0.165,
+					-0.7
+				],
+				"radius": 0.165,
+				"steer": true
+			},
+			{
+				"at": [
+					0.43,
+					0.165,
+					0.5
+				],
+				"radius": 0.165,
+				"steer": false
+			},
+			{
+				"at": [
+					-0.43,
+					0.165,
+					0.5
+				],
+				"radius": 0.165,
+				"steer": false
+			}
+		],
+		"anchors": {
+			"Muzzle": [
+				0,
+				0.22,
+				-1.26
+			],
+			"RearEmitter": [
+				0,
+				0.28,
+				1.12
+			],
+			"SecondaryMount": [
+				0,
+				0.46,
+				0.3
+			],
+			"PilotEject": [
+				0,
+				0.48,
+				-0.1
+			]
+		}
+	},
+	"lloqlla": {
+		"wheels": [
+			{
+				"at": [
+					0.475,
+					0.315,
+					-0.46
+				],
+				"radius": 0.315,
+				"steer": true
+			},
+			{
+				"at": [
+					-0.475,
+					0.315,
+					-0.46
+				],
+				"radius": 0.315,
+				"steer": true
+			},
+			{
+				"at": [
+					0.475,
+					0.315,
+					0.56
+				],
+				"radius": 0.315,
+				"steer": false
+			},
+			{
+				"at": [
+					-0.475,
+					0.315,
+					0.56
+				],
+				"radius": 0.315,
+				"steer": false
+			}
+		],
+		"anchors": {
+			"Muzzle": [
+				0,
+				0.5,
+				-1.06
+			],
+			"RearEmitter": [
+				0,
+				0.36,
+				1.12
+			],
+			"SecondaryMount": [
+				0,
+				0.92,
+				-0.05
+			],
+			"PilotEject": [
+				0,
+				0.92,
+				-0.05
+			]
+		}
+	},
+	"puma": {
+		"wheels": [
+			{
+				"at": [
+					0.355,
+					0.2,
+					-0.68
+				],
+				"radius": 0.2,
+				"steer": true
+			},
+			{
+				"at": [
+					-0.355,
+					0.2,
+					-0.68
+				],
+				"radius": 0.2,
+				"steer": true
+			},
+			{
+				"at": [
+					0.415,
+					0.265,
+					0.68
+				],
+				"radius": 0.265,
+				"steer": false
+			},
+			{
+				"at": [
+					-0.415,
+					0.265,
+					0.68
+				],
+				"radius": 0.265,
+				"steer": false
+			}
+		],
+		"anchors": {
+			"Muzzle": [
+				0,
+				0.2,
+				-1.2
+			],
+			"RearEmitter": [
+				0,
+				0.3,
+				1.16
+			],
+			"SecondaryMount": [
+				0,
+				0.54,
+				0.4
+			],
+			"PilotEject": [
+				0,
+				0.54,
+				0.15
+			]
+		}
+	},
+	"supay": {
+		"wheels": [
+			{
+				"at": [
+					0.395,
+					0.205,
+					-0.74
+				],
+				"radius": 0.205,
+				"steer": true
+			},
+			{
+				"at": [
+					-0.395,
+					0.205,
+					-0.74
+				],
+				"radius": 0.205,
+				"steer": true
+			},
+			{
+				"at": [
+					0.435,
+					0.31,
+					0.62
+				],
+				"radius": 0.31,
+				"steer": false
+			},
+			{
+				"at": [
+					-0.435,
+					0.31,
+					0.62
+				],
+				"radius": 0.31,
+				"steer": false
+			}
+		],
+		"anchors": {
+			"Muzzle": [
+				0,
+				0.26,
+				-1.24
+			],
+			"RearEmitter": [
+				0,
+				0.32,
+				1.1
+			],
+			"SecondaryMount": [
+				0,
+				0.62,
+				0.55
+			],
+			"PilotEject": [
+				0,
+				0.62,
+				0.25
+			]
+		}
+	},
+	"wikuna": {
+		"wheels": [
+			{
+				"at": [
+					0.49,
+					0.27,
+					-0.66
+				],
+				"radius": 0.27,
+				"steer": true
+			},
+			{
+				"at": [
+					-0.49,
+					0.27,
+					-0.66
+				],
+				"radius": 0.27,
+				"steer": true
+			},
+			{
+				"at": [
+					0.49,
+					0.27,
+					0.62
+				],
+				"radius": 0.27,
+				"steer": false
+			},
+			{
+				"at": [
+					-0.49,
+					0.27,
+					0.62
+				],
+				"radius": 0.27,
+				"steer": false
+			}
+		],
+		"anchors": {
+			"Muzzle": [
+				0,
+				0.26,
+				-1.1
+			],
+			"RearEmitter": [
+				0,
+				0.33,
+				1.0
+			],
+			"SecondaryMount": [
+				0,
+				0.7,
+				0.28
+			],
+			"PilotEject": [
+				0,
+				0.62,
+				0.15
+			]
+		}
+	}
+}

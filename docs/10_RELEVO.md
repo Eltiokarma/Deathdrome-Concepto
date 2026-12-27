@@ -1,18 +1,66 @@
 # Relevo de trabajo — Codex / Claude
 
+## 2026-12-27 · Claude: práctica de los cursos en el Puma
+
+**Rama:** `claude/dazzling-gates-75mvlu` (se hizo en `claude/practica-reglas-vehiculos`). Va a `main` junto con los ocho Runners, con el sí de Karma del 27.
+
+**Pedido de Karma:** contrastar la teoría de los cursos con otras fuentes y practicarla. Vio el antes y el ahora, y pidió sumar el Puma. Después: «Primero la silueta».
+
+**Qué cambió:**
+- **Puma:** luz de atrás con contorno que alumbra en marcha y se llena al frenar, luz de costado, orejas en punta, cantos de un solo paso y placa con la huella. Las aletas ya no cruzan los escapes ni las rejillas el vidrio.
+- **Sombreador del casco:** lo que lleva luz baja dentro del marco (`glow` de 0,02 a 0,8) se enciende con el freno. En los otros siete solo alcanza al filo de cada luz (unos cientos de píxeles de la imagen).
+- **`Vehicle.slim_bevel`** en `forge.py`: canto mínimo en un paso. Solo lo usa el Puma; otro Runner lo activa con una línea.
+- **`res://tools/runner_chase_shots.tscn`:** fotos de un Runner con la cámara de persecución, y en negro a 3,6, 12 y 30 m.
+- **Silueta del Puma:** cuerpo bajo, nariz angosta y orejas en las esquinas, sobre las ancas; el lomo queda hundido entre ellas. Se cambió el Puma y no el Chikchi porque estaba en los dos pares más confundidos. No cambian manejo, balance ni colisión.
+- **Costo:** 12 868 triángulos en vez de 15 274; de lejos, 2 390.
+
+**Silueta medida por detrás y en negro** (área compartida con el Puma; 1 = iguales), primera versión de la práctica → ahora:
+
+| Con | 3,6 m | 12 m | 30 m |
+|---|---|---|---|
+| Chikchi | 0,84 → 0,75 | 0,82 → 0,66 | 0,78 → 0,61 |
+| Supay | 0,78 → 0,75 | 0,77 → 0,70 | 0,79 → 0,73 |
+| Kuntur | 0,65 → 0,65 | 0,53 → 0,57 | 0,46 → 0,50 |
+| Amaru | 0,64 → 0,58 | 0,62 → 0,48 | 0,59 → 0,45 |
+
+Con Lloqlla, Illapa y Wik'uña también baja. Se repite con `runner_chase_shots.tscn -- --mask`.
+
+**Medido y descartado:** cambiar la torreta del Chikchi (bajaba menos), cola levantada al centro del Puma (parecía torreta), sombra multiplicada en el color, volumen pintado en tres capas, dientes en la llanta y parachoques en U.
+
+**Pendiente o sin verificar:**
+- En la lámina de antes y ahora, el Puma nuevo está en el corredor 1; los otros siete, en el lugar de la primera toma.
+- Nadie lo jugó y los fps no están medidos.
+
+## 2026-12-27 · Claude: los ocho Runners, de nuevo
+
+**Rama:** `claude/dazzling-gates-75mvlu`. Karma dijo «Sí, llévalos a main».
+
+**Pedido de Karma:** «mejoremos los vehículos, con los skills». La vara es la del 26: nada pixeleado ni de 1996. No tiene Godot: lo visible se le muestra en video.
+
+**Qué hay ahora:**
+- **Ocho modelos nuevos** ([antes y ahora](runners/antes_ahora.jpg)) con pintura, juntas, pernos, barro y desgaste propios. Se hacen por código en [`art/runners/`](../art/runners/README.md); `runner_mesh_kit.gd` ya no existe.
+- **Ruedas que giran y doblan, y suspensión** (`RunnerPose`). Solo se ve: manejo, colisión y balance no cambiaron.
+- **Luz blanca adelante, roja atrás;** la roja sube al frenar.
+- **Costo:** peor pico de 161 llamadas y 137 090 triángulos con ocho peleando (topes 300 y 150 000). La primera versión daba 185 362: el contorno y la sombra repetían el modelo fino. Ahora salen del simple.
+
+**Pendiente o sin verificar:**
+- **Nadie lo jugó y los fps no están medidos** en una tarjeta real. Las imágenes suman 24 de 1 024 px.
+- La versión de navegador y de Windows que tiene Karma es la anterior.
+- Las orugas del Chikchi no se mueven.
+
 ## 2026-12-27 · Claude: a `main`, versión para probar y pendientes de la tanda anterior
 
-**Rama:** `claude/dazzling-gates-75mvlu`. La tanda del 26 ya está en `main` (PR #22). Lo de abajo marcado con (rama) todavía no.
+**Rama:** `claude/dazzling-gates-75mvlu`. Todo está en `main` (PR #22 y #23).
 
 **Pedido de Karma:** llevar el arte a `main`, una versión que se juegue sin instalar Godot y en privado, un video del estado actual, y seguir con los pendientes.
 
 **Qué hay ahora:**
 - **Versión de navegador y de Windows:** presets en `game/export_presets.cfg` y pasos en el [README](../README.md#datos-y-exportación). Se entregan en privado: una *release* de este repo sería pública.
-- **Para que ande en el navegador:** el banco de sonido escribe un sonido por fotograma si no hay hilos; el piso ya no se dibuja sobre la misma imagen que lee; flechas y ⚠ con letra propia; Barrera en Mayús, porque Ctrl + W cierra la pestaña, y sin botón «Salir» (rama).
+- **Para que ande en el navegador:** el banco de sonido escribe un sonido por fotograma si no hay hilos; el piso ya no se dibuja sobre la misma imagen que lee; flechas y ⚠ con letra propia; Barrera en Mayús, porque Ctrl + W cierra la pestaña, y sin botón «Salir».
 - **Opciones → «Texturas detalladas»:** apagado, 118 MB menos para gráficos integrados.
 - **Entrada de la sala 4:** no había nada que mover. El pilar solo tapa la torre en unos 8 m detrás de él, y ahí estaba mi cámara de capturas; por donde entra el jugador se ve entera.
-- **Siluetas en negro a 50 px:** las ocho se distinguen ([lámina](runners/siluetas_negro.png)) (rama).
-- **Qué arma remata:** ya se anota, y ninguna domina ([12 §10](12_LECCIONES_SKILLS.md#10-lo-medido-con-la-guía-de-diseño)) (rama).
+- **Siluetas en negro a 50 px:** las ocho se distinguen ([lámina](runners/siluetas_negro.png)).
+- **Qué arma remata:** ya se anota, y ninguna domina ([12 §10](12_LECCIONES_SKILLS.md#10-lo-medido-con-la-guía-de-diseño)).
 - **CI:** los videos pasaban de 10 min con el arte nuevo. Ahora comparten la importación y se dibujan livianos; no se quitó ninguno.
 
 **Qué mirar en una máquina real:**

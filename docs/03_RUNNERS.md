@@ -26,7 +26,7 @@ La referencia de armas 3 para fijación vive en `weapons.missile.lock_reference_
 
 | Runner | Significado | Vel. | Blind. | Manejo | Armas | Rol | Silueta | Color |
 |---|---|---|---|---|---|---|---|---|
-| **Puma** | puma | 4 | 2 | 4 | 2 | Cazador ágil: entra, golpea, sale | Baja y alargada, morro en cuña | Naranja `#FF8A1F` |
+| **Puma** | puma | 4 | 2 | 4 | 2 | Cazador ágil: entra, golpea, sale | Baja y alargada, morro angosto, orejas sobre las ancas | Naranja `#FF8A1F` |
 | **Kuntur** | cóndor | 5 | 2 | 3 | 2 | El más rápido; vive de la embestida y la huida | Alas laterales, perfil plano | Blanco `#E8EEF2` |
 | **Chikchi** | granizo | 2 | 4 | 2 | 4 | Artillero: aguanta y castiga | Bloque angular con torreta alta | Celeste `#5EC8FF` |
 | **Lloqlla** | huaico | 2 | 5 | 2 | 3 | Tanque: el más resistente | Ancha y pesada, placas frontales | Marrón `#A0673A` |
@@ -56,11 +56,12 @@ TTK medido con un atacante de armas 3 (×1.00).
 
 1. **Silueta primero.** A 40 m y a 640×360 tienen que distinguirse sin color. Prueba: render en escala de grises a 64×36 px; si dos se confunden, se rediseña.
 2. **Color único y saturado** por Runner. Ese color se usa en: contorno del modelo, estela de barrera, marcador de fijación, HUD del jugador y nombre en el kill feed.
-3. **Presupuesto:** 600–1 200 triángulos, una textura de 256×256, sin mapas normales (estética retro).
+3. **Presupuesto:** hasta 16 500 triángulos de cerca y 2 600 desde 11 m; tres imágenes de 1 024 px (color, superficie y relieve).
 4. **Puntos de anclaje** en el modelo: `Muzzle` (láser), `RearEmitter` (barrera), `SecondaryMount`, `PilotEject`, `CameraTarget`.
 
-**Estado (2026-12-22):** las ocho siluetas existen como modelos construidos por código (`game/entities/runner/runner_model.gd`, 604–1 180 triángulos, contorno del color del Runner y los cinco anclajes como `Marker3D`). La prueba de silueta se repite con `res://tools/runner_contact_sheet.tscn` (necesita render: `xvfb-run`). Faltan la textura de 256×256, las ruedas que giren y conectar los anclajes a armas y cámara; a 40 m, Puma y Kuntur son los más parecidos de perfil. **2026-12-27:** en negro y a 50 px las ocho se distinguen ([lámina](runners/siluetas_negro.png)).
 5. **Pilotos**: nombres de convicto generados por partida (lista en `data/convicts.json`, a crear en M5), mostrados en el kill feed como `NOMBRE (RUNNER)`.
+
+**Estado (2026-12-27):** los ocho están modelados y pintados de nuevo en [`art/runners/`](../art/runners/README.md) ([antes y ahora](runners/antes_ahora.jpg)). Las ruedas giran con la velocidad real y las de adelante doblan; el casco se hunde al caer, cabecea al frenar y se ladea en la curva (`RunnerPose`). Es solo visual: no cambia ni el manejo ni la colisión. En negro y a 50 px se distinguen ([lámina](runners/siluetas_negro.png)); por detrás, los pares más parecidos son Puma con Supay y Chikchi con Supay; al Puma lo separan las orejas en las esquinas, con el lomo hundido. La hoja se repite con `res://tools/runner_contact_sheet.tscn` (necesita render: `xvfb-run`). Falta conectar los anclajes a armas y cámara.
 
 ## 4. Desbloqueo
 
