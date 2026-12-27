@@ -179,6 +179,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if bank != null:
+		bank.tick()
 	tick(delta)
 
 

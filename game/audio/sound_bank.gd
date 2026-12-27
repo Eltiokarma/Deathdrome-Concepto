@@ -6,6 +6,8 @@ extends RefCounted
 ## Milisegundos que tomó cada trabajo, para medir.
 var report: Dictionary = {}
 var _thread: Thread
+## Lo que falta escribir cuando no hay hilos (la versión de navegador).
+var _pending: Array[Array] = []
 var _cancelled: bool = false
 
 
@@ -13,14 +15,24 @@ var _cancelled: bool = false
 func start(with_theme: bool) -> void:
 	if _thread != null:
 		return
+	if not OS.has_feature("threads"):
+		_pending = jobs(with_theme)
+		return
 	_thread = Thread.new()
 	if _thread.start(_run.bind(jobs(with_theme)), Thread.PRIORITY_LOW) != OK:
 		_thread = null
 
 
+## Sin hilos, un trabajo por fotograma: el menú va a saltos unos segundos y la pelea no.
+func tick() -> void:
+	if not _pending.is_empty():
+		_run([_pending.pop_front()])
+
+
 ## Corta tras el trabajo en curso y espera al hilo: no puede quedar vivo al cerrar.
 func stop() -> void:
 	_cancelled = true
+	_pending.clear()
 	if _thread != null:
 		_thread.wait_to_finish()
 		_thread = null

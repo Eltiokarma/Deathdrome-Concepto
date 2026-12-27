@@ -94,3 +94,14 @@ func _energy_above(samples: PackedFloat32Array, cutoff_hz: float) -> float:
 			y1 = y
 			low[index] = y
 	return 1.0 - pow(SfxSynth.rms_of(low) / SfxSynth.rms_of(samples), 2.0)
+
+
+## La versión de navegador no tiene hilos: el banco escribe un sonido por fotograma.
+func test_the_bank_works_without_threads() -> void:
+	var bank := SoundBank.new()
+	bank._pending = [["a", func() -> void: pass], ["b", func() -> void: pass]]
+	bank.tick()
+	assert_eq(bank.report.keys(), ["a"])
+	bank.tick()
+	bank.tick()
+	assert_eq(bank.report.keys(), ["a", "b"])
