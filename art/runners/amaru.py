@@ -110,7 +110,12 @@ def livery(s):
     s.fill(np.where(under, y - .320 + .012 * np.sin(z * 60), 9), belly)
     s.seam(np.abs(((z / .055) % 1) - .5) * .055, under & (y < .32), .003, .002)
     s.bolts(z, y, [(p + .27, .385) for p in (-.40, -.135, .130, .395, .655)], s.side & paint, .0085)
-    s.finish(mud=1.0, mud_top=.28, age=0.7)
+    # Lo que le pasó: hollín del escape y golpes a la vista de quien persigue, cada uno de un solo lado.
+    s.soot(0, .34, 1.10, .22, .6)
+    s.strike("side", .55, .46, .06, True)
+    s.strike("side", .0, .46, .06, False)
+    s.strike("top", .20, .70, .05, True)
+    s.finish(mud=1.0, mud_top=.28, age=0.9)
 
 
 from paint import _R  # noqa: E402

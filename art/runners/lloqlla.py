@@ -149,4 +149,8 @@ def livery(s):
     s.louvers(z, y, (-.72, .42, -.40, .52), 8, s.side & paint & (z < -.35))
     s.seam(np.abs(x - .155), up & (z < -.30) & (y < .75))
     s.bolts(x, z, [(.27, -.78), (.28, -.55), (.29, -.35)], up & (y < .75), .008)
-    s.finish(mud=1.5, mud_top=.46, dust=(.17, .118, .070), age=1.25)
+    # Lo que le pasó: golpes a la vista de quien persigue, cada uno de un solo lado.
+    s.strike("back", .35, .62, .07, True)
+    s.strike("side", .55, .62, .08, False)
+    s.strike("side", -.55, .60, .06, True)
+    s.finish(mud=1.5, mud_top=.46, dust=(.17, .118, .070), age=1.05)

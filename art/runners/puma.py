@@ -168,4 +168,9 @@ def livery(s):
     # Posición: manda el contorno. Al frenar el sombreador llena también lo de adentro.
     inner = (s.part == TAIL) & (z < 1.122) & (np.abs(y - .34) < .042) & (x > .14) & (x < .368)
     s.glow[inner], s.color[inner] = .05, (.30, .008, .004)
-    s.finish(age=0.55)
+    # Lo que le pasó: hollín del escape y golpes a la vista de quien persigue, cada uno de un solo lado.
+    s.soot(.055, .22, 1.13, .17)
+    s.strike("back", .46, .50, .05, True)
+    s.strike("side", .62, .58, .07, False)
+    s.strike("top", .33, 1.05, .05, False)
+    s.finish(age=0.65)

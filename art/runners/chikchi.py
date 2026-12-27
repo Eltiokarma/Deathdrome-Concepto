@@ -137,11 +137,11 @@ def livery(s):
     s.seam(np.abs(x - .30), back & (y < .392) & (y > .16))
     s.bolts(x, y, [(.08, .415), (.22, .415), (.325, .36), (.325, .30)], back, .008)
     s.over(ramp(.13, .03, np.hypot(x - .16, (y - .235) * .8)) * back, (.02, .019, .018), rough=.85, k=.7)
-    # Golpes a la vista de quien persigue, uno por lado.
-    s.dent(x, y, (.20, .42), .085, True, (s.n[..., 2] > .3) & plate)
-    s.dent(z, y, (.12, .64), .10, False, s.side & plate & (x < .36))
-    s.dent(z, y, (.44, .33), .055, True, skirt)
     # Las orugas llevan metal gastado en el canto del eslabón.
     link = s.part == TYRE
     s.over(link * ramp(.45, .6, fbm(s.p, 30)), (.16, .15, .14), rough=.5, metal=.6, k=.7)
+    # Lo que le pasó: golpes a la vista de quien persigue, cada uno de un solo lado.
+    s.strike("back", .20, .42, .085, True)
+    s.strike("side", .12, .64, .10, False)
+    s.strike("side", .44, .33, .055, True)
     s.finish(mud=1.35, mud_top=.36, age=1.2)

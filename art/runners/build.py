@@ -344,6 +344,8 @@ def simplify(target, wanted):
 
 def save(image, path, quality):
     data = (np.clip(image[::-1], 0, 1) * 255 + .5).astype(np.uint8)
+    if quality == 100:        # el relieve, sin pérdida y a 7 bits: pesa un quinto menos y no se nota
+        data[..., :3] = np.minimum(np.round(data[..., :3] / 2) * 2, 254)
     Image.fromarray(data).save(path, quality=quality, method=6, exact=True, lossless=quality == 100)
 
 

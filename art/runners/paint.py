@@ -164,13 +164,35 @@ class Skin:
             self.color *= (1 - .6 * ring)[..., None]
             self.over(ramp(r, r * .8, d) * m, (.33, .33, .34), rough=.4, metal=.6, k=.8)
 
-    def dent(self, u, v, at, size, right, where, lean=.35):
-        """Golpe puesto a mano, de un solo lado: pintura saltada con borde mordido y raspón de salida."""
-        a, b = u - at[0], v - at[1]
-        d = np.hypot(a, b * 1.5) + (fbm(self.p + 40, 30) - .5) * size * 1.5
-        d = np.minimum(d, np.abs(b - lean * a) * 3.2 + np.abs(a - size * 1.1) * .55 + (noise(self.p, 90) - .5) * size)
-        m = ramp(size * .56, size * .44, d) * where * self.body
+    def strike(self, seen, a, b, size, right):
+        """Golpe puesto a mano, de un solo lado: pintura saltada con borde mordido y raspón de salida.
+
+        `seen` es desde dónde se mira: "back" usa (x, y), "side" (z, y) y "top" (x, z). Cae en el punto
+        pintado más cercano, así el golpe sigue a la forma aunque cambie.
+        """
+        u, v, w, face = {"back": (self.x, self.y, self.z, self.n[..., 2]),
+                         "side": (self.z, self.y, self.x, np.abs(self.n[..., 0])),
+                         "top": (self.x, self.z, self.y, self.n[..., 1])}[seen]
+        ok = self.mask & self.body & (face > .35) & (self.ao > .5) & (self.part == BODY)
+        far = np.where(ok, np.hypot(u - a, v - b) - w * .15, 9)
+        at = np.unravel_index(np.argmin(far), far.shape)
+        along, across = (self.z - self.z[at], self.y - self.y[at])
+        if seen == "back":
+            along = self.x - self.x[at]
+        elif seen == "top":
+            across = self.x - self.x[at]
+        depth = np.abs(w - w[at])
+        d = np.hypot(np.hypot(along, across * 1.4), depth * .6) + (fbm(self.p + 40, 30) - .5) * size * 1.5
+        d = np.minimum(d, np.abs(across - .35 * along) * 3.2 + np.abs(along - size * 1.1) * .55
+                       + depth * .6 + (noise(self.p, 90) - .5) * size)
+        m = ramp(size * .56, size * .44, d) * self.body * (self.part == BODY)
         self.hit = np.where(m > .02, m * (1 if right else -1), self.hit)
+
+    def soot(self, x, y, z, size, k=.75):
+        """Hollín alrededor de una boca de escape: manda cerca y se deshilacha lejos."""
+        d = np.sqrt((self.x - x) ** 2 + (self.y - y) ** 2 + ((self.z - z) * .6) ** 2)
+        m = ramp(size, size * .25, d + (fbm(self.p + 50, 26) - .5) * size * .9) * self.body
+        self.over(m * (self.part == BODY), (.020, .019, .018), rough=.88, metal=0, k=k)
 
     def louvers(self, u, v, box, count, where, along="u"):
         """Persiana de toma de aire dentro de la caja (u0, v0, u1, v1)."""
@@ -196,7 +218,8 @@ class Skin:
         steel = ((self.part == METAL) | (self.part == BARE)) & body
         hollow, ridge = self._carved()
         self._panels(painted, n0, n1)
-        core = self._edges(painted, n0, n1, n2, ridge, age)
+        core = self._edges(painted, n1, n2, ridge, age)
+        self._rubs(painted, n1, n2, age)
         # Rayones que corren con la marcha.
         q = p * np.array([1, 1, .10], np.float32)
         scratch = ramp(.82, .88, noise(q, 190)) * ramp(.50, .66, n1) * painted
@@ -207,6 +230,7 @@ class Skin:
         grease = np.maximum(ramp(.62, .25, self.ao), hollow * .7) * (self.glow < .1)
         grease = grease * ramp(.30, .62, n0 * .5 + n2 * .5) * (1 - rust)
         self.over(grease, (.020, .018, .016), rough=.62, metal=.1, k=.70)
+        self._heading(painted, n0, n1, n2, dust, age)
         # Barro abajo, polvo arriba: caen encima de todo.
         low = ramp(mud_top, .06, self.y) * body
         clay = ramp(.52, .74, low * .62 + n2 * .50) * mud * (self.glow < .1) * (self.part != GLASS)
@@ -214,13 +238,15 @@ class Skin:
         self.h += clay * n3 * .0009
         film = ramp(.45, .8, n1) * np.clip(self.n[..., 1], 0, 1) * body * (self.glow < .1)
         self.over(film, np.array(dust) * 2.0, rough=.75, metal=0, k=.10)
-        # Mugre que no es igual a los dos lados: cada punto ensucia solo uno (el signo dice cuál).
-        lean = fbm(p * np.array([1, .35, 1], np.float32) + 31, 5) - .5
-        lean = np.sign(lean) * ramp(.05, .20, np.abs(lean)) * ramp(.02, .10, self.x) * .38 * painted * np.clip(1 - self.n[..., 1] * .6, 0, 1)
+        # Chorreo que no es igual a los dos lados: cada punto ensucia solo uno (el signo dice cuál).
+        lean = fbm(p + 31, 3.5) - .5
+        runs = ramp(.56, .66, noise(p * np.array([1, .10, 1], np.float32) + 33, 34))
+        lean = np.sign(lean) * ramp(.03, .12, np.abs(lean)) * runs * .30 * painted * min(age, 1)
+        lean = lean * ramp(.02, .10, self.x) * np.clip(1 - np.abs(self.n[..., 1]) * 1.3, 0, 1)
         self.hit = np.where(np.abs(self.hit) > .02, self.hit, lean) * (self.glow < .02) * self.mask
         self._rubber(n2, dust)
         self.rough = np.clip(self.rough + (n2 - .5) * .16, .05, 1)
-        self.h += (n3 - .5) * .00012 * (self.part != GLASS)
+        self.h += (n3 - .5) * .00012 * np.isin(self.part, (TYRE, DARK, METAL))
 
     def blur(self, a, r):
         return smear(a, self.mask, max(1, round(r * self.dots)))
@@ -228,12 +254,29 @@ class Skin:
     def _carved(self):
         """Lo hundido y lo salido del relieve pintado: el horno no ve juntas ni pernos."""
         d = self.blur(self.h, 9) - self.h
-        return np.clip(d / .0009, 0, 1), np.clip(-d / .0007, 0, 1)
+        hollow, ridge = np.clip(d / .0009, 0, 1), np.clip(-d / .0007, 0, 1)
+        # Un relieve que se repite por toda la chapa (escamas) es dibujo, no junta: ahí no nace óxido.
+        lone = 1 - ramp(.10, .24, self.blur(hollow, 44))
+        return hollow * lone, ridge * lone
 
     def lighten(self, m, k):
         """Pintura comida por el sol o el roce: sube de claridad y pierde un poco de color."""
         m = (k * m)[..., None]
         self.color = np.minimum(self.color * (1 + m) + .16 * m, 1)
+
+    def _heading(self, painted, n0, n1, n2, dust, age):
+        """El desgaste dice para dónde anda: piedrazos adelante, polvo chupado por la cola atrás."""
+        p, ahead = self.p, -self.n[..., 2]
+        nose = ramp(.15, .75, ahead) * ramp(.95, .35, self.y) * ramp(.1, -.6, self.z)
+        hit = np.maximum(ramp(.70, .75, noise(p + 14, 62)), ramp(.74, .78, noise(p + 15, 110)))
+        hit = hit * ramp(.25, .55, n1) * nose * painted * min(1.2, .5 + .6 * age)
+        # Cada piedrazo cae de un solo lado: repetidos en espejo se leen como dibujo.
+        way = np.where(noise(p + 16, 21) > .5, 1, -1)
+        self.hit = np.where((hit > .1) & (np.abs(self.hit) < .5), hit * way, self.hit)
+        tail = ramp(.20, .80, -ahead) * ramp(.85, .15, self.y) * ramp(.1, .6, self.z)
+        cling = tail * ramp(.45, .57, n1 * .5 + n2 * .5) * (self.glow < .02) * (self.part != TAIL) * self.body
+        self.over(cling, np.array(dust) * 1.25, rough=.92, metal=0, k=.60)
+        self.nose, self.cling = hit, cling                  # para medirlos
 
     def _panels(self, painted, n0, n1):
         """Cada plancha con su tono y su brillo; pocas se distinguen, como repuestos repintados."""
@@ -242,15 +285,15 @@ class Skin:
         self.color *= (1 + np.minimum(tone, 0))[..., None]
         self.lighten(np.maximum(tone, 0), 1.6)
         self.rough -= tone * .6
-        self.color *= (1 - .36 * ramp(.40, .72, n1) * painted)[..., None]
+        self.color *= (1 - .16 * ramp(.40, .72, n1) * painted)[..., None]
         # Manchas del mismo color, más hondo, y chapa comida por el sol donde mira arriba.
-        deep = ramp(.52, .66, n0) * painted
-        self.color *= (1 - .20 * deep)[..., None]
+        deep = ramp(.56, .60, n0 * .75 + fbm(self.p + 12, 17) * .25) * painted      # con borde: difusa se lee como sombra
+        self.color *= (1 - .11 * deep)[..., None]
         sun = ramp(.48, .66, fbm(self.p + 9, 4)) * np.clip(self.n[..., 1], 0, 1) * painted
         self.lighten(sun, .22)
         self.rough += .22 * sun
 
-    def _edges(self, painted, n0, n1, n2, ridge, age):
+    def _edges(self, painted, n1, n2, ridge, age):
         """Canto en tres pasos: pintura aclarada, borde oscuro y, al centro, fierro."""
         size = self.wear.shape
         row, col = np.indices(size)
@@ -260,9 +303,14 @@ class Skin:
         r, c = np.clip(row + dy, 0, size[0] - 1), np.clip(col + dx, 0, size[1] - 1)
         torn = np.where(self.mask[r, c], self.rim[r, c], self.rim)
         worn = np.clip(torn * .95 + self.wear * .35 + ridge * .6, 0, 1.2) * painted
-        zone = ramp(.46, .62, n0 + (age - 1) * .1)         # unos filos sí y otros no
-        worn *= ramp(.26, .57, n2 * .6 + n1 * .4) * (.5 * age + (1 - .5 * age) * zone) * (.55 + .4 * age)
-        worn *= ramp(.24, .40, noise(self.p + 60, 9))           # ningún filo pelado de punta a punta
+        # La edad dice en cuántos filos pasa, no cuánto: un filo a medio pelar no se lee como nada.
+        field = fbm(self.p + 3, 5)
+        edge = (self.rim > .6) & self.mask & (self.ao > .5) & (painted > 0)
+        start = np.quantile(field[edge], np.clip(1.06 - .62 * age, 0, 1)) if edge.any() else .5
+        worn *= ramp(.24, .50, n2 * .6 + n1 * .4) * ramp(start - .03, start + .03, field)
+        # Ningún filo va pelado de punta a punta: cada 15 cm, más o menos, queda un trozo sano.
+        far = self.p @ np.array([.85, 1.1, 1.], np.float32) + (n1 - .5) * .22
+        worn *= ramp(.10, .19, np.abs((far / .15) % 1 - .5)) * ramp(.30, .42, noise(self.p + 60, 11))
         outer, middle, core = ramp(.10, .22, worn), ramp(.32, .42, worn), ramp(.46, .56, worn)
         self.lighten(outer * (1 - middle), .45)
         self.color *= (1 - .55 * middle * (1 - core))[..., None]
@@ -270,11 +318,22 @@ class Skin:
         self.over(core, (.175, .125, .085), rough=.50, metal=.65)
         return core
 
+    def _rubs(self, painted, n1, n2, age):
+        """Roce contra el muro: rayas largas en la parte más ancha, en el sentido de la marcha."""
+        seen = painted * (self.ao > .5) * self.mask
+        widest = np.percentile(self.x[seen > 0], 99.5)
+        out = ramp(.80, .95, self.x / widest) * ramp(.45, .80, np.abs(self.n[..., 0])) * seen
+        patch = out * ramp(.44, .56, fbm(self.p + 70, 5) + (age - 1) * .08)
+        lines = noise(self.p * np.array([1, 1, .05], np.float32) + 71, 130) * .7 + n2 * .3
+        self.lighten(patch * ramp(.40, .60, lines), .40)
+        self.over(patch * ramp(.56, .64, lines), (.27, .25, .23), rough=.42, metal=.6)
+        self.rub = patch
+
     def _rust(self, where, n2, hollow, core, age):
         """Óxido oscuro que sale de juntas, pernos y rincones, y chorrea; en unos sitios sí y en otros no."""
         p = self.p
         spot = ramp(.50, .60, fbm(p + 21, 3.1) + .12 * (age - 1))
-        seed = np.maximum(hollow * np.maximum(spot, .4 * age), ramp(.50, .25, self.ao) * .35 * spot) * where
+        seed = np.maximum(hollow * np.maximum(spot, .4 * age), ramp(.50, .25, self.ao) * .16 * spot) * where
         near = np.clip(self.blur(np.maximum(seed, core * spot * .5), 12) * 5, 0, 1)
         bloom = ramp(.44, .66, near * .62 + n2 * .50) * near ** .3
         run = np.clip(self.blur(seed, 36) * 9, 0, 1) * np.clip(1 - np.abs(self.n[..., 1]) * 1.4, 0, 1)

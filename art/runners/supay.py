@@ -159,4 +159,9 @@ def livery(s):
         s.fill(np.maximum(np.abs(z - z0) - .017, .335 - y), (.10, .055, .03), where=s.body & (x < .3), rough=.8)
     s.bolts(z, y, [(-.93, .22), (-.33, .22), (-.33, .30), (.28, .24)], s.side)
     s.bolts(z, y, [(.12, .56), (.26, .635), (1.0, .50), (1.02, .42)], s.side & (x > .4))
-    s.finish(mud=1.1, mud_top=.28, age=0.8)
+    # Lo que le pasó: hollín del escape y golpes a la vista de quien persigue, cada uno de un solo lado.
+    s.soot(0, .25, 1.12, .16)
+    s.strike("back", .17, .50, .06, True)
+    s.strike("back", .46, .42, .06, False)
+    s.strike("side", .70, .60, .08, True)
+    s.finish(mud=1.1, mud_top=.28, age=1.0)

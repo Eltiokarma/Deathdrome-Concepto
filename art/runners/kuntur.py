@@ -118,4 +118,9 @@ def livery(s):
     s.seam(line(x, z, [(.20, -.30), (.38, -.02), (.385, .60)]), up & wing)
     s.seam(np.abs(z - .22), up & wing & (x < .385))
     s.bolts(x, z, [(.225, -.18), (.25, .02), (.25, .42), (.36, .10), (.36, .50), (.29, .60)], up & wing, .0055)
-    s.finish(mud=.8, mud_top=.24, dust=(.17, .14, .105), age=0.4)
+    # Lo que le pasó: hollín del escape y golpes a la vista de quien persigue, cada uno de un solo lado.
+    s.soot(.38, .24, .95, .20, .6)
+    s.strike("side", .75, .40, .05, True)
+    s.strike("top", .30, .45, .05, False)
+    s.strike("side", -.2, .30, .045, False)
+    s.finish(mud=.8, mud_top=.24, dust=(.17, .14, .105), age=0.6)

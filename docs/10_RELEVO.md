@@ -6,16 +6,32 @@
 
 **Pedido de Karma:** «tienes que practicar lo que aprendes hasta estar conforme». Conforme quiere decir pasar una prueba escrita antes de empezar.
 
-### Chapa gastada (Plácido), en los ocho Runners
+### Chapa gastada (Plácido) y desgaste con dirección (Lunter), en los ocho Runners
 
 **Qué cambió:**
 - **Desgaste por capas** en `paint.finish()`, con una edad por Runner. La receta está en [`art/runners/README.md`](../art/runners/README.md), reglas 7 a 10.
+- **Dirección:** piedrazos solo adelante, polvo solo en la cola, roce de muro en lo más ancho.
+- **Hoja de reglas de cada Runner:** [03 §3.1](03_RUNNERS.md#31-hoja-de-reglas-de-cada-runner).
 - **Filo ancho:** `build.py` hornea además una franja de 32 mm. La raya de 11 mm sola medía un píxel y desde la cámara no se veía.
-- **Sin halo plateado:** el color del Runner se hornea en la imagen.
-- **Sin cuadritos en el reflejo:** el relieve se guarda sin pérdida.
-- **Golpes de un solo lado,** en el alfa del relieve. Por ahora solo los lleva el Chikchi.
+- **Sin halo plateado:** el color del Runner se hornea en la imagen. **Sin cuadritos en el reflejo:** el relieve se guarda sin pérdida.
+- **Golpes de un solo lado,** en el alfa del relieve: tres por Runner como mínimo.
 
-**Medido en el Chikchi** (cámara de persecución, antes → ahora): 88 % de la pintura sigue en su tono; 24 % del filo pelado y el tramo más largo mide 17 cm; titileo entre 13 y 9 m, 1,07 veces el de antes. Mismos triángulos y misma memoria en el juego. **En el repo pesan más:** cada relieve pasa de unos 210 KB a unos 830 KB.
+**Medido por detrás, con la cámara de persecución:**
+
+| Runner | Sigue en su color | Filo pelado | Tramo más largo | Titileo (antes = 1) |
+|---|---|---|---|---|
+| Kuntur | 96 % | 12 % | 17 cm | 0,95 |
+| Illapa | 86 % | 12 % | 17 cm | 0,95 |
+| Puma | 95 % | 13 % | 15 cm | 0,89 |
+| Wik'uña | 90 % | 25 % | 20 cm | 1,01 |
+| Amaru | 96 % | 18 % | 15 cm | 0,98 |
+| Supay | 97 % | 19 % | 13 cm | 0,90 |
+| Lloqlla | 93 % | 26 % | 20 cm | 0,88 |
+| Chikchi | 81 % | 21 % | 9 cm | 1,06 |
+
+Color y titileo se midieron una vuelta antes del último ajuste, que solo acortó los filos pelados.
+
+**Costo que no se pudo evitar:** las tres imágenes de cada Runner pesan casi el doble en el repo (de unos 535 KB a 1 MB). En el juego ocupan lo mismo, con los mismos triángulos.
 
 **Sin verificar:** nadie lo jugó y no hay fps.
 
