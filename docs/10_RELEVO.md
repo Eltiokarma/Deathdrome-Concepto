@@ -2,7 +2,7 @@
 
 ## 2026-12-27 · Claude: práctica de los cursos en el Puma
 
-**Rama:** `claude/dazzling-gates-75mvlu` (se hizo en `claude/practica-reglas-vehiculos`). `main` no se tocó.
+**Rama:** `claude/dazzling-gates-75mvlu` (se hizo en `claude/practica-reglas-vehiculos`). Va a `main` junto con los ocho Runners, con el sí de Karma del 27.
 
 **Pedido de Karma:** contrastar la teoría de los cursos con otras fuentes y practicarla. Vio el antes y el ahora, y pidió sumar el Puma. Después: «Primero la silueta».
 
@@ -33,7 +33,7 @@ Con Lloqlla, Illapa y Wik'uña también baja. Se repite con `runner_chase_shots.
 
 ## 2026-12-27 · Claude: los ocho Runners, de nuevo
 
-**Rama:** `claude/dazzling-gates-75mvlu`. Sin PR: se pregunta antes de llevarla a `main`.
+**Rama:** `claude/dazzling-gates-75mvlu`. Karma dijo «Sí, llévalos a main».
 
 **Pedido de Karma:** «mejoremos los vehículos, con los skills». La vara es la del 26: nada pixeleado ni de 1996. No tiene Godot: lo visible se le muestra en video.
 
