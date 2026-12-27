@@ -58,8 +58,8 @@ La guía de zonas distintas y la de objetos con pocos triángulos (`diseno-de-vi
 | Algo se mueve siempre | Aplicada | `DomainLife`: polvo en el rayo, panel que cuenta, volantes, foco que barre, bichos, agua, ichu, humo |
 | Pocas piezas, reordenadas | Ya estaba | Un módulo común para los cuatro patios y un atlas |
 | Dos zonas no coinciden en más de dos rasgos de siete | Aplicada en el plano | Tabla de las nueve zonas en [docs/09 §3.2](09_ARTE_Y_AUDIO.md#32-las-nueve-zonas-para-que-ninguna-se-confunda) |
-| Ocho siluetas negras de 50 px, juntas, se distinguen | Falta | Se hizo la prueba en gris, no la de siluetas en negro |
-| Ocho capturas en gris y sin letreros, se distinguen | Aplicada | [Las nueve](dominios/img/01_zonas_en_gris.jpg). La más floja es la entrada de la sala 4: un pilar tapa la torre. Lo juzgué yo, no un jugador |
+| Ocho siluetas negras de 50 px, juntas, se distinguen | Aplicada | [Las ocho, en cuatro vistas](runners/siluetas_negro.png), con el casco simple que se dibuja a esa distancia. El par más parecido es Puma y Supay, de tres cuartos |
+| Ocho capturas en gris y sin letreros, se distinguen | Aplicada | [Las nueve](dominios/img/01_zonas_en_gris.jpg). La entrada de la sala 4 salía floja por una cámara mal puesta: el pilar solo tapa la torre en una franja de unos 8 m detrás de él, y ahí estaba. Por donde entra el jugador, se ve entera. Lo juzgué yo, no un jugador |
 | Cambiar solo la luz no hace otra zona | Aplicada en el plano | Cada zona tiene su material, su hito y su movimiento |
 | El color que guía es el mismo en todas y no adorna | Ya estaba | Verde: salida al hub. Amarillo con negro: rampa. Rojo con blanco: torre |
 | Una pieza de tamaño real a la vista | A medias | Puertas de celda de 2 m; falta en los patios |
@@ -164,7 +164,9 @@ De la skill `diseno-de-videojuegos` (Monedero, 5 de 21 lecciones). Todo es hipó
 
 Base: 24 rondas de bots (semillas 1–4). Son bots, no jugadores: sirve para ver si algo se rompe, no si divierte.
 
-**Armas.** Parte del daño: onda 35 %, láser 30 %, misil 21 %, embestida 6 %, barrera 3 %, drenador 2 %, látigo 2 %, torre 1 %. Ninguna pasa de la mitad. El simulador no anota qué arma remata, así que se usa el daño.
+**Armas.** Parte del daño: onda 35 %, láser 30 %, misil 21 %, embestida 6 %, barrera 3 %, drenador 2 %, látigo 2 %, torre 1 %. Ninguna pasa de la mitad.
+
+**Qué remata** (27-dic, mismas semillas, 24 rondas, 374 muertes): onda 30 %, láser 25 %, misil 21 %, Purga 14 %, embestida 4 %, drenador 3 %, el resto 2 %. El orden es el del daño: ninguna arma se queda con las bajas que otra trabajó. No se cambió ningún número. El simulador lo da en `metrics.finishers`.
 
 **Ritmo.** Segundos entre dos cosas con las que se hace algo (caja, torre, rampa, salto), a 23,5 m/s y con 16 m a cada lado de la ruta:
 

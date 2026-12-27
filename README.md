@@ -72,6 +72,15 @@ Editar únicamente `data/balance.json` y `data/runners.json` en la raíz. Ejecut
 
 El preset `game/export_presets.cfg` incluye esos JSON y el esquema. `python3 scripts/check_project.py` exporta un PCK y lo arranca desde una carpeta aislada para comprobar que no depende del árbol fuente. Un ejecutable Linux/Windows completo requiere las plantillas de exportación de Godot; esta comprobación solo genera el paquete PCK.
 
+**Versión para probar** (hacen falta las plantillas de exportación de Godot 4.6.3):
+
+```bash
+godot --headless --path game --export-release Windows /ruta/PURGA/PURGA.exe
+godot --headless --path game --export-release Web /ruta/web/index.html
+```
+
+La de navegador va sin hilos, así que no necesita cabeceras especiales del servidor. Lleva solo los materiales a 512 px, y la Barrera pasa de Ctrl a Mayús, porque Ctrl + W cierra la pestaña. No subas los ejecutables al repo.
+
 ### Pruebas
 
 ```bash

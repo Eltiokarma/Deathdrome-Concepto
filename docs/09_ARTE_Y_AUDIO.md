@@ -38,6 +38,7 @@ Referencias de *sensación* (no de copia): arcades 3D de mediados de los 90, la 
 | Efectos | Una o dos mallas con shader y hasta tres emisores | Ruido generado una vez | Explosión, onda, rayo, barrera y estelas (`FxKit`). Lo que se ve llega justo hasta donde daña |
 
 - Filtrado de texturas: con mipmaps y anisotropía 8×; MSAA 4×.
+- **Texturas detalladas** (Opciones): apagado, los materiales del escenario van a 512 px en vez de 1 024 y la memoria baja 118 MB, de unos 320 a 200. Es para gráficos integrados y vale desde la siguiente partida. Las hojas livianas (`*_light.webp`) las escribe `surfaces.py`.
 - Posproceso: AgX, resplandor suave y contraste leve. El reflejo del piso se apaga en Opciones.
 - Iluminación: horneada en Blender (Dominio 1, ver [§3.1](#31-cómo-se-hace-el-arte-de-un-dominio)) + luces emisivas; máximo 4 luces dinámicas a la vez.
 - Niebla de distancia por Dominio para ocultar el fin del dibujado y dar atmósfera.
