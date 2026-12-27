@@ -421,10 +421,20 @@ def write(size=N):
     OUT.mkdir(parents=True, exist_ok=True)
     for name, sheet in (("surface_color", color), ("surface_detail", detail)):
         Image.fromarray(sheet, "RGBA").save(OUT / f"{name}.webp", quality=92, exact=True)
+        light(name)
     cloud = np.dstack([noise(900, 1, 9, 1.2), noise(901, 1, 24, 1.1), noise(902, 2, 80, 1.0)])
     cloud = np.clip(cloud * 0.17 + 0.5, 0, 1).reshape(512, 2, 512, 2, 3).mean((1, 3))
     Image.fromarray((cloud * 255).astype(np.uint8)).save(OUT / "clouds.webp", quality=95)
     return average
+
+
+def light(name):
+    """La hoja a la mitad de resolución, para gráficos integrados y navegador."""
+    # A mano y no con `resize`: Pillow multiplica por el alfa, que aquí es brillo propio.
+    sheet = np.asarray(Image.open(OUT / f"{name}.webp"), np.float32)
+    half = sheet.reshape(sheet.shape[0] // 2, 2, sheet.shape[1] // 2, 2, 4).mean((1, 3))
+    Image.fromarray((half + 0.5).astype(np.uint8), "RGBA").save(
+        OUT / f"{name}_light.webp", quality=92, exact=True)
 
 
 def averages():

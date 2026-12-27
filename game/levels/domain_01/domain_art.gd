@@ -12,6 +12,7 @@ const FINE := preload("res://levels/domain_01/art/domain_fine.gdshader")
 const ATLAS := preload("res://levels/domain_01/art/atlas.png")
 ## Capa de dibujo propia: el sol de la escena no la alumbra, que su luz ya viene horneada.
 const RENDER_LAYER: int = 2
+const SHEETS: Array[String] = ["surface_color", "surface_detail"]
 const HIDDEN_GROUPS: Array[String] = ["Hub", "Podium", "Corridor", "Room", "Patio"]
 
 ## Escenas y luces ya leídas: sin esto, cada vez que se arma el nivel se releen del disco y
@@ -25,6 +26,7 @@ var _wet: Array[ShaderMaterial] = []
 static func dress(greybox: PenalAltiplanoGreybox) -> DomainArt:
 	if not wanted() or greybox.layout_scale != 6.0 or greybox.hub_scale != 3.0:
 		return null
+	_forget_unused_sheets()
 	var art := DomainArt.new()
 	art.name = "Art"
 	greybox.add_child(art)
@@ -76,12 +78,33 @@ static func loaded(path: String) -> Resource:
 	return _cache[path]
 
 
+## Hoja de materiales según el ajuste «Texturas detalladas». La versión de navegador no trae
+## las grandes, y usa las livianas.
+static func sheet_path(sheet: String) -> String:
+	if has_detailed_sheets() and UserSettings.flag(UserSettingsStore.DETAILED_TEXTURES):
+		return FOLDER + sheet + ".webp"
+	return FOLDER + sheet + "_light.webp"
+
+
+static func has_detailed_sheets() -> bool:
+	return not OS.has_feature("light_textures")
+
+
+## Suelta las hojas que el ajuste ya no pide: tener las dos en memoria sería peor que nada.
+static func _forget_unused_sheets() -> void:
+	for sheet: String in SHEETS:
+		for path: String in [FOLDER + sheet + ".webp", FOLDER + sheet + "_light.webp"]:
+			if path != sheet_path(sheet):
+				_cache.erase(path)
+
+
 func _material(zone: String) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	if ResourceLoader.exists(FOLDER + zone + "_dir.webp"):
 		material.shader = FINE
-		for sheet: String in ["surface_color", "surface_detail", "clouds"]:
-			material.set_shader_parameter(sheet, loaded(FOLDER + sheet + ".webp"))
+		for sheet: String in SHEETS:
+			material.set_shader_parameter(sheet, loaded(sheet_path(sheet)))
+		material.set_shader_parameter(&"clouds", loaded(FOLDER + "clouds.webp"))
 		material.set_shader_parameter(&"light_map", loaded(FOLDER + zone + "_light.png"))
 		material.set_shader_parameter(&"light_direction", loaded(FOLDER + zone + "_dir.webp"))
 		_wet.append(material)

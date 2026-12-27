@@ -89,7 +89,8 @@ func _counting_room(zone: Node3D) -> void:
 		return
 	var material := ShaderMaterial.new()
 	material.shader = COUNTER
-	material.set_shader_parameter(&"surface_color", DomainArt.loaded(FOLDER + "surface_color.webp"))
+	material.set_shader_parameter(&"surface_color", DomainArt.loaded(
+			DomainArt.sheet_path("surface_color")))
 	for side: int in [-1, 1]:
 		var face := QuadMesh.new()
 		face.size = Vector2(9.6, 2.1)

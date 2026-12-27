@@ -41,11 +41,11 @@ func test_art_is_placed_over_the_greybox() -> void:
 	assert_not_null(art)
 	assert_eq(art.get_child_count(), 13, "Hub, cuatro corredores, cuatro salas y cuatro patios")
 	for mesh: MeshInstance3D in art.find_children("*", "MeshInstance3D", true, false):
-		if mesh.layers == DomainLife.RENDER_LAYER:
-			continue  # rayos y agua: los pone `DomainLife`
+		if mesh.layers in [DomainLife.RENDER_LAYER, FloorMirror.NEAR_LAYER]:
+			continue  # rayos y agua (`DomainLife`) y copias del reflejo (`FloorMirror`)
 		var bounds: AABB = mesh.get_aabb()
 		assert_lt(bounds.size.y, 40.0, "%s: hasta el mástil de la sala 4" % mesh.get_path())
-		assert_eq(mesh.layers & ~FloorMirror.NEAR_LAYER, DomainArt.RENDER_LAYER)
+		assert_eq(mesh.layers, DomainArt.RENDER_LAYER)
 	for patio: int in DomainPatios.LAYOUTS:
 		var yard: Node3D = art.get_node("Patio%d" % patio)
 		var corner: Vector2 = _greybox.room_point(DomainPatios.HALF, DomainPatios.SIZE, patio)
@@ -116,3 +116,15 @@ func test_floor_reflections_can_be_turned_off() -> void:
 	mirror._process(0.0)
 	assert_eq(mirror._viewport.render_target_update_mode, SubViewport.UPDATE_DISABLED)
 	UserSettings._values[UserSettingsStore.REFLECTIONS] = true
+
+
+## «Texturas detalladas» elige la hoja: la liviana, a la mitad de lado y con las mismas capas.
+func test_the_light_sheets_match_the_detailed_ones() -> void:
+	for sheet: String in DomainArt.SHEETS:
+		UserSettings._values[UserSettingsStore.DETAILED_TEXTURES] = true
+		var full: TextureLayered = load(DomainArt.sheet_path(sheet))
+		UserSettings._values[UserSettingsStore.DETAILED_TEXTURES] = false
+		var small: TextureLayered = load(DomainArt.sheet_path(sheet))
+		UserSettings._values[UserSettingsStore.DETAILED_TEXTURES] = true
+		assert_eq(small.get_layers(), full.get_layers())
+		assert_eq(small.get_width() * 2, full.get_width())
