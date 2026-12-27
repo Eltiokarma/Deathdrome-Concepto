@@ -84,10 +84,11 @@ func setup(sandbox: Node, total: int) -> void:
 			_current.eliminated += 1)
 
 
-func _on_destroyed(victim: Runner, killer: Runner, _weapon: StringName) -> void:
+func _on_destroyed(victim: Runner, killer: Runner, weapon: StringName) -> void:
 	if _current.is_empty():
 		return
 	_current.deaths += 1
+	_metrics.add_finisher(String(weapon))
 	if _with_quota.has(victim.get_instance_id()):
 		var reason: String = "purge" if _clock.state == RoundManager.State.PURGE else "kill"
 		_current.lost_with_quota.append(reason)

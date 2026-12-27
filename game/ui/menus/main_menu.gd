@@ -74,7 +74,7 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	# Cancelar en el menú principal no cierra el juego: lleva el foco a «Salir».
 	if main.visible and event.is_action_pressed("ui_cancel"):
-		quit_button.grab_focus()
+		buttons[-1].grab_focus()
 		accept_event()
 
 
@@ -143,7 +143,9 @@ func _build_main() -> void:
 	_option(column, "Práctica de conducción", go_to.bind(DRIVING_SCENE))
 	_option(column, "Práctica de armas", go_to.bind(WEAPONS_SCENE))
 	options_button = _option(column, "Opciones", open_options)
-	quit_button = _option(column, "Salir", func() -> void: get_tree().quit())
+	# En el navegador se sale cerrando la página: «Salir» dejaría la pantalla congelada.
+	if not OS.has_feature("web"):
+		quit_button = _option(column, "Salir", func() -> void: get_tree().quit())
 	buttons[0].focus_neighbor_top = buttons[0].get_path_to(buttons[-1])
 	buttons[-1].focus_neighbor_bottom = buttons[-1].get_path_to(buttons[0])
 	var hint: Label = MenuStyle.label(

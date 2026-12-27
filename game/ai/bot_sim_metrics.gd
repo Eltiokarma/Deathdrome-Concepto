@@ -37,6 +37,8 @@ var _room_alone_s: float = 0.0
 var _fire_s: float = 0.0
 var _laser_hits: int = 0
 var _crashes: Dictionary = {}
+## Muertes según lo que dio el golpe final (arma, torre, Purga…).
+var _finishers: Dictionary = {}
 var _first_contact: Dictionary = {}
 var _life_seen: Dictionary = {}
 var _search_s: Array[float] = []
@@ -142,6 +144,11 @@ func add_secondary_hit(id: String) -> void:
 	_add(_hits, id, 1.0)
 
 
+## Lo que dio el golpe final. El daño dice qué desgasta; esto, qué remata.
+func add_finisher(id: String) -> void:
+	_add(_finishers, id, 1.0)
+
+
 ## Placa de antigravedad que un bot enciende: a propósito (se desvió a pisarla) o de paso.
 func add_plate(on_purpose: bool) -> void:
 	_add(_plates, "on_purpose" if on_purpose else "passing", 1.0)
@@ -200,6 +207,7 @@ func report() -> Dictionary:
 		"weapon_available_frac": _ratio(_sum(_supply_avail), _sum(_supply_total)),
 		"weapon_available_by_area": _supply_by_area(),
 		"secondary_hits_per_shot": _hits_per_shot(),
+		"finishers": _finishers.duplicate(),
 		"stalled_frac": _frac(_stalled_s),
 		"pickups": _pickups.duplicate(),
 		"weapon_pickups_per_bot": snappedf(_weapon_pickups() / bots, 0.01),

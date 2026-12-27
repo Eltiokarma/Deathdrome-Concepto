@@ -137,3 +137,12 @@ func _key(code: Key) -> InputEventKey:
 func _send(event: InputEvent) -> void:
 	Input.parse_input_event(event)
 	await wait_process_frames(2)
+
+
+func test_the_browser_never_asks_for_ctrl() -> void:
+	var all: Array[String] = []
+	for action: StringName in ControlBindings.ACTIONS:
+		all.append_array(ControlBindings.browser_safe(
+				ControlBindings.default_codes(action, ControlBindings.Device.KEYBOARD), true))
+	assert_does_not_have(all, "key:%d" % KEY_CTRL)
+	assert_eq(all.count("key:%d" % KEY_SHIFT), 1, "Barrera pasa a Mayús, que estaba libre")

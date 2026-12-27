@@ -1,5 +1,33 @@
 # Relevo de trabajo — Codex / Claude
 
+## 2026-12-27 · Claude: a `main`, versión para probar y pendientes de la tanda anterior
+
+**Rama:** `claude/dazzling-gates-75mvlu`. La tanda del 26 ya está en `main` (PR #22). Lo de abajo marcado con (rama) todavía no.
+
+**Pedido de Karma:** llevar el arte a `main`, una versión que se juegue sin instalar Godot y en privado, un video del estado actual, y seguir con los pendientes.
+
+**Qué hay ahora:**
+- **Versión de navegador y de Windows:** presets en `game/export_presets.cfg` y pasos en el [README](../README.md#datos-y-exportación). Se entregan en privado: una *release* de este repo sería pública.
+- **Para que ande en el navegador:** el banco de sonido escribe un sonido por fotograma si no hay hilos; el piso ya no se dibuja sobre la misma imagen que lee; flechas y ⚠ con letra propia; Barrera en Mayús, porque Ctrl + W cierra la pestaña, y sin botón «Salir» (rama).
+- **Opciones → «Texturas detalladas»:** apagado, 118 MB menos para gráficos integrados.
+- **Entrada de la sala 4:** no había nada que mover. El pilar solo tapa la torre en unos 8 m detrás de él, y ahí estaba mi cámara de capturas; por donde entra el jugador se ve entera.
+- **Siluetas en negro a 50 px:** las ocho se distinguen ([lámina](runners/siluetas_negro.png)) (rama).
+- **Qué arma remata:** ya se anota, y ninguna domina ([12 §10](12_LECCIONES_SKILLS.md#10-lo-medido-con-la-guía-de-diseño)) (rama).
+- **CI:** los videos pasaban de 10 min con el arte nuevo. Ahora comparten la importación y se dibujan livianos; no se quitó ninguno.
+
+**Qué mirar en una máquina real:**
+1. **Fps** en el hub, la entrada de la sala 4 y una pelea de tres o más, con el modelo de la tarjeta.
+2. **Si va lento:** apagar «Reflejos en el piso»; si no basta, «Texturas detalladas».
+3. **Manejo:** girar a fondo en el corredor, caer derecho de una rampa y entrar a un portón sin frenar.
+4. **Golpes:** si dan por la espalda, ¿se sabe de qué lado?
+5. **Lectura:** ¿se distingue un rival de una torre y de una caja a media distancia?
+6. **Sonido:** motor propio frente a los rivales, aviso de fijación y sirena de la Purga.
+
+**Pendiente o sin verificar:**
+- El navegador se probó sin tarjeta gráfica: arranca y entra a la partida. No se sabe a cuántos fps va. **El `.exe` no se pudo abrir aquí** (no hay Windows y Wine se cae solo).
+- En el navegador el sonido no pasa por el limitador de cada bus: puede saturar con muchas explosiones juntas.
+- Las salas 1 y 3 tienen las cosas más juntas de lo que pide la guía; se decide con jugadores.
+
 ## 2026-12-26 · Claude: todo el Dominio 1 en alta calidad, y revisión de diseño
 
 **Rama:** `claude/dazzling-gates-75mvlu`. Sin PR: Karma pidió que se le pregunte antes de llevarla a `main`.
@@ -22,7 +50,7 @@
 - **Fps en una tarjeta de video real:** sin medir. Texturas: 320 MB; en una GPU integrada puede doler.
 - Las salas 1 y 3 tienen las cosas más juntas de lo que pide la guía; se decide con jugadores.
 - El simulador no anota qué arma remata, solo el daño.
-- Falta la prueba de siluetas en negro a 50 px. `--greybox` y los menús no se tocaron.
+- `--greybox` y los menús no se tocaron.
 
 ## 2026-12-26 · Claude: piloto de calidad visual (Horno y Runners)
 

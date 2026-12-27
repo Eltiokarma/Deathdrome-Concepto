@@ -127,6 +127,13 @@ func test_arms_at_fight_start_and_unarmed_time_by_cause() -> void:
 	assert_almost_eq(report.no_offense_frac, 9.0 / 12.0, 0.001, "Un hueco con defensa no ataca")
 
 
+func test_finishers_count_the_last_blow() -> void:
+	var metrics := BotSimMetrics.new()
+	for id: String in ["laser", "missile", "laser"]:
+		metrics.add_finisher(id)
+	assert_eq(metrics.report().finishers, {"laser": 2.0, "missile": 1.0})
+
+
 func test_weapon_supply_and_hits_per_secondary() -> void:
 	var metrics := BotSimMetrics.new()
 	metrics.add_supply(1.0, {1: 9, 2: 18}, {1: 18, 2: 18})

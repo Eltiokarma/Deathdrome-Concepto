@@ -97,7 +97,15 @@ static func device_of(code: String) -> Device:
 
 static func default_codes(action: StringName, device: Device) -> Array[String]:
 	var setting: Dictionary = ProjectSettings.get_setting("input/%s" % action)
-	return _codes(setting.events, device)
+	return browser_safe(_codes(setting.events, device), OS.has_feature("web"))
+
+
+## En el navegador Ctrl + W cierra la pestaña, y son Barrera y Acelerar: allí Ctrl es Mayús.
+static func browser_safe(list: Array[String], web: bool) -> Array[String]:
+	var ctrl: int = list.find("key:%d" % KEY_CTRL)
+	if web and ctrl >= 0:
+		list[ctrl] = "key:%d" % KEY_SHIFT
+	return list
 
 
 ## Códigos vigentes de una acción.
