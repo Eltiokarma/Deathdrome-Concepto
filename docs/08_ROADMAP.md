@@ -126,7 +126,7 @@ Tres modos (cercana, lejana, cabina) con `SpringArm3D`, retraso suave de giro y 
 **Etiquetas:** `art`, `good first issue`  
 **Depende de:** PUR-001
 
-`SubViewport` a 640×360 escalado con filtro *nearest*; opción para render nativo.
+Descartada el 26-dic-2026: Karma no quiere aspecto pixelado ([docs/09 §1](09_ARTE_Y_AUDIO.md#1-dirección)). El render es nativo.
 
 **Criterios de aceptación**
 - [ ] Escalado entero sin bordes borrosos a 1280×720 y 1920×1080.
@@ -523,7 +523,7 @@ Objetivo: **una demo pública** de un Dominio completo con arte, audio y bots.
 **Depende de:** PUR-071
 
 **Criterios de aceptación**
-- [ ] Assets originales con licencia registrada en `LICENSE-ASSETS.md`; presupuesto de [09](09_ARTE_Y_AUDIO.md). (Primera versión del 2026-12-25: hub, corredores y cuatro salas, `art/domain_01/`, `game/assets/LICENSE-ASSETS.md`, `test_domain_art.gd`. Cumple el presupuesto de triángulos. **Falta el visto bueno de Karma** y el arte propio de pickups, torres y portales.)
+- [ ] Assets originales con licencia registrada en `LICENSE-ASSETS.md`; presupuesto de [09](09_ARTE_Y_AUDIO.md). (Primera versión del 2026-12-25: hub, corredores y cuatro salas, `art/domain_01/`, `game/assets/LICENSE-ASSETS.md`, `test_domain_art.gd`. Cumple el presupuesto de triángulos. Pickups, torres y portales tienen modelo propio (`art/props/`, `test_props.gd`) y se sumaron cuatro patios. **Falta el visto bueno de Karma.**)
 
 ### PUR-073 · Audio base
 **Etiquetas:** `audio`  
@@ -531,14 +531,14 @@ Objetivo: **una demo pública** de un Dominio completo con arte, audio y bots.
 
 **Criterios de aceptación**
 - [x] SFX de motor, láser, barrera, misil, explosión, aviso de fijación, sirena, Purga, ascenso. (Sintetizados por código en `audio/sfx_synth.gd`, sin archivos de audio; los reproduce el autoload `GameAudio`. Nadie los ha oído aún con altavoces: solo se midió el volumen de la pista.)
-- [ ] Carpeta `user://music/` para la música del jugador (OGG/MP3), además de la propia. (Parcial: `audio/music_player.gd` reproduce la carpeta; no hay música propia.)
+- [x] Carpeta `user://music/` para la música del jugador (OGG/MP3), además de la propia. (`audio/music_player.gd` reproduce la carpeta; la propia es `audio/theme_synth.gd`.)
 
 ### PUR-074 · Benchmark y optimización
 **Etiquetas:** `infra`  
 **Depende de:** PUR-072, PUR-054
 
 **Criterios de aceptación**
-- [ ] `bench_domain01.tscn`: ≥ 60 fps medios y ≥ 45 mínimos en GPU integrada objetivo con 8 Runners. (La escena existe desde 2026-12-24: `game/tools/bench_domain01.tscn`, `test_bench_report.gd`. **Falta correrla en una GPU integrada**: sin GPU no emite veredicto. En 20 s de la ronda 3 llegó a 527 llamadas de dibujo y 77 998 triángulos el 2026-12-24, y a **103 y 23 766** el 2026-12-25, ya con el arte del Dominio 1; el máximo es 300 y 80 000, de [07 §8](07_ARQUITECTURA.md#8-rendimiento-presupuesto-en-gpu-integrada-60-fps).)
+- [ ] `bench_domain01.tscn`: ≥ 60 fps medios y ≥ 45 mínimos en GPU integrada objetivo con 8 Runners. (La escena existe desde 2026-12-24: `game/tools/bench_domain01.tscn`, `test_bench_report.gd`. **Falta correrla en una GPU integrada**: sin GPU no emite veredicto. En 20 s de la ronda 3 llegó a 527 llamadas de dibujo y 77 998 triángulos el 2026-12-24, y a **90 y 34 894** el 2026-12-25, ya con el arte y los patios del Dominio 1; el máximo es 300 y 80 000, de [07 §8](07_ARQUITECTURA.md#8-rendimiento-presupuesto-en-gpu-integrada-60-fps).)
 
 ### PUR-075 · Playtest y primer pase de balance
 **Etiquetas:** `balance`  

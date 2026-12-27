@@ -21,6 +21,12 @@ const HUD_SCALE: StringName = &"hud_scale"
 const BLINK: StringName = &"blink"
 const RUNNER_LETTERS: StringName = &"runner_letters"
 const SUBTITLES: StringName = &"subtitles"
+const VIBRATION: StringName = &"vibration"
+const CAMERA_SHAKE: StringName = &"camera_shake"
+## Reflejo del piso mojado: dibuja la escena otra vez a media resolución.
+const REFLECTIONS: StringName = &"reflections"
+## Materiales del escenario a 1 024 px; sin esto, a 512 px: 118 MB menos en la tarjeta.
+const DETAILED_TEXTURES: StringName = &"detailed_textures"
 const CONTROLS: StringName = &"controls"
 ## Idiomas con textos: el español es la base (sus frases son las claves de la tabla
 ## `locale/purga.csv`) y nace elegido; el inglés, el segundo.
@@ -29,6 +35,8 @@ const LANGUAGES := {"es": "Español", "en": "English"}
 ## Se carga aquí y no desde los ajustes del proyecto: en un clon limpio el editor los lee
 ## antes de haber importado la tabla, y daría error.
 const TRANSLATION_PATH := "res://locale/purga.en.translation"
+## Flechas y ⚠: la letra de Godot no los trae y en el navegador no hay fuentes del sistema.
+const SIGNS_PATH := "res://ui/fonts/purga_signos.ttf"
 const HUD_SCALE_MIN: int = 75
 const HUD_SCALE_MAX: int = 150
 const VOLUME_MAX: int = 100
@@ -56,6 +64,7 @@ func _init() -> void:
 func _ready() -> void:
 	AudioDirector.ensure_buses()
 	TranslationServer.add_translation(load(TRANSLATION_PATH))
+	ThemeDB.fallback_font.fallbacks = [load(SIGNS_PATH)] as Array[Font]
 	load_from_disk()
 	apply()
 
@@ -72,6 +81,10 @@ static func defaults() -> Dictionary:
 		BLINK: true,
 		RUNNER_LETTERS: false,
 		SUBTITLES: false,
+		VIBRATION: true,
+		CAMERA_SHAKE: true,
+		REFLECTIONS: true,
+		DETAILED_TEXTURES: true,
 		CONTROLS: {},
 		LANGUAGE: "es",
 	}

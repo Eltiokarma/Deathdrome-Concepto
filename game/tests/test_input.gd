@@ -1,6 +1,14 @@
 extends GutTest
 
 
+func test_steering_key_ramps_and_stick_is_fine_near_the_center() -> void:
+	var player: PlayerInput = add_child_autofree(PlayerInput.new())
+	assert_almost_eq(player.shape_steering(1.0, 0.085), 0.5, 0.01, "Media rampa")
+	assert_eq(player.shape_steering(1.0, 0.09), 1.0, "En 0,17 s llega al tope")
+	assert_lt(player.shape_steering(0.0, 0.085), 0.01, "y suelta al doble de rápido")
+	assert_almost_eq(player.shape_steering(0.25, 1.0), 0.125, 0.001, "Palanca fina al centro")
+
+
 func test_input_frame_sanitizes_untrusted_control_values() -> void:
 	var frame := InputFrame.new()
 	frame.throttle = 4.0

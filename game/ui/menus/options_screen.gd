@@ -81,6 +81,10 @@ func _build_access_rows() -> void:
 			"La inicial de cada Runner, sobre él y en el radar, para no depender del color.")
 	_row(UserSettingsStore.BLINK, "Parpadeo de avisos", OptionRow.Kind.TOGGLE,
 			"Desactivado, los avisos urgentes se quedan fijos en pantalla.")
+	_row(UserSettingsStore.CAMERA_SHAKE, "Sacudida de cámara", OptionRow.Kind.TOGGLE,
+			"Un temblor corto al chocar, caer fuerte o recibir daño.")
+	_row(UserSettingsStore.VIBRATION, "Vibración del mando", OptionRow.Kind.TOGGLE,
+			"Fuerte en choques y caídas, fina en derrapes.")
 	_section("SONIDO")
 	_row(UserSettingsStore.SUBTITLES, "Subtítulos de avisos", OptionRow.Kind.TOGGLE,
 			"Escribe en pantalla los avisos sonoros: fijación, cuota, sirena y cuenta atrás.")
@@ -98,6 +102,11 @@ func _build_main_rows() -> void:
 	_section("PANTALLA")
 	_row(UserSettingsStore.FULLSCREEN, "Pantalla completa", OptionRow.Kind.TOGGLE,
 			"Desactivada, el juego va en una ventana.")
+	_row(UserSettingsStore.REFLECTIONS, "Reflejos en el piso", OptionRow.Kind.TOGGLE,
+			"El piso mojado refleja la escena. Apágalo si el juego va lento.")
+	if DomainArt.has_detailed_sheets():
+		_row(UserSettingsStore.DETAILED_TEXTURES, "Texturas detalladas", OptionRow.Kind.TOGGLE,
+				"Apágalas con gráficos integrados. Vale desde la próxima partida.")
 	_section("PARTIDA")
 	_row(UserSettingsStore.MERCY_ASSIST, "Ayuda tras tres muertes", OptionRow.Kind.TOGGLE,
 			"Tras tres muertes seguidas sin baja, los rivales aflojan hasta tu siguiente baja.")

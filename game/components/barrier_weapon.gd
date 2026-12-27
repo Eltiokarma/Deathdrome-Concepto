@@ -8,13 +8,13 @@ var _idle: float = 0.0
 var _sample: float = 0.0
 var _drawing: bool = false
 var _anchor := Vector3.ZERO
-var _material := StandardMaterial3D.new()
+var _material: ShaderMaterial = FxKit.shaded(FxKit.WALL)
 @onready var runner: Runner = get_parent() as Runner
 
 
 func _ready() -> void:
 	process_physics_priority = -20
-	_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_material.set_shader_parameter(&"height", Balance.get_f("weapons.barrier.segment_height_m"))
 	for index: int in range(Balance.get_i("weapons.barrier.pool_size")):
 		var segment := BarrierSegment.new()
 		add_child(segment)
@@ -26,7 +26,7 @@ func reset() -> void:
 	_idle = 0.0
 	_sample = 0.0
 	_drawing = false
-	_material.albedo_color = runner.stats.color
+	_material.set_shader_parameter(&"tone", runner.stats.color)
 	for segment: BarrierSegment in segments:
 		segment.deactivate()
 

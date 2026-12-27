@@ -6,7 +6,7 @@ letra y su dibujo de formación; la salida es la portada verde que asoma sobre e
 """
 import numpy as np
 
-from shell import GATE_HALF, GATE_TOP, HALF, LEDGE, SIZE, TOP, layout, shell
+from shell import GATE_HALF, GATE_TOP, HALF, LEDGE, SIZE, TOP, layout, patio_doors, shell
 
 LETTER, PAINT, WINDOW, GUARD, EXIT, TRUSS, FLOOD, DADO = range(56, 64)
 CX, CY, BODY = 0.0, 108.0, 12.0  # centro y medio lado de la torre
@@ -49,6 +49,12 @@ def split(zone, longest=54.0):
                     piece["p"][i] = p[a] + (p[b] - p[a]) * f
                     piece["uv"][i] = uv[a] + (uv[b] - uv[a]) * f
                     local[i] = flat[a] + (flat[b] - flat[a]) * f
+            if face.get("smooth"):
+                n = np.array(face["smooth"], float)
+                piece["smooth"] = [n[i] for i in range(4)]
+                for a, b in ends:
+                    for i, f in ((a, k / count), (b, (k + 1) / count)):
+                        piece["smooth"][i] = n[a] + (n[b] - n[a]) * f
             low = local.min(0)
             piece["p"], piece["uv"] = list(piece["p"]), list(piece["uv"])
             piece["flat"] = [tuple(q - low) for q in local]
@@ -95,7 +101,7 @@ def tier(zone, x, y, half, z0, z1, tile=18, tint=1.0, skip="b", scale=4.0, **arg
         coarse(zone, start, 0.3)
 
 
-def cable(zone, a, b, w=0.15, tint=1.0):
+def cable(zone, a, b, w=0.08, tint=1.0):
     """Cable en V: se ve desde cualquier punto de abajo."""
     a, b = np.array(a, float), np.array(b, float)
     t = (b - a) / np.linalg.norm(b - a)
@@ -103,7 +109,7 @@ def cable(zone, a, b, w=0.15, tint=1.0):
     s = s / np.linalg.norm(s) * w
     low = UP * w
     for side in (-1, 1):
-        zone.quad([a + s * side, b + s * side, b - low, a - low], PAINT, tint, s * side - low)
+        zone.quad([a + s * side, b + s * side, b - low, a - low], 9, tint, s * side - low)
 
 
 def line(zone, x0, y0, x1, y1, w=0.5, tint=0.45, z=0.02):
@@ -184,7 +190,8 @@ def perimeter(zone):
                 for j in (6, 12):
                     m = c + t * j + n * 0.05
                     lit = (k * 7 + j + int(length)) % 11 == 0
-                    panel(zone, (*m, 7.6), out, 1.6, 2.2, 9 if lit else 8, 1.0)
+                    panel(zone, (*m, 7.6), out, 1.6, 2.2, 49 if lit else 48, 1.0,
+                          uv=[(0, 1), (0.5, 1), (0.5, 0), (0, 0)])
     # Alambrada: postes, hilos y concertina en aspas, sobre el muro y hacia fuera.
     start = len(zone.faces)
     for a, b, out in runs[:3] + [((-HALF, 0), (-16, 0), (0, 1)), ((16, 0), (HALF, 0), (0, 1))]:
@@ -441,7 +448,7 @@ def net(zone):
 
 
 def build():
-    court = (2, 0.68)
+    court = (3, 1.25)
     zone = shell(4, floor=(3, 1.0), wall=(0, 1.0), pillar=(18, 1.05), block=(0, 1.05),
                  low=(18, 0.9), ledge=(18, 1.3), ledge_top=(6, 1.0), deck=(18, 1.1),
                  ramp_side=(18, 1.1), ceiling=None,
@@ -455,6 +462,7 @@ def build():
     exit_gate(zone)
     tower(zone)
     net(zone)
+    patio_doors(zone, 4, energy=5000)
     split(zone)
     # La luna: alta, fría, desde la izquierda de la entrada; y el cielo, muy suave.
     zone.spot(-190, -70, 300, 1.7e6, (190, 178, -300), 60, COLD, 5.0)
@@ -462,4 +470,4 @@ def build():
     return zone
 
 
-BAKE = {"size": 2048, "ambient": (0.20, 0.23, 0.29), "target": 0.6}
+BAKE = {"size": 1280, "ambient": (0.20, 0.23, 0.29), "target": 0.56, "samples": 20}

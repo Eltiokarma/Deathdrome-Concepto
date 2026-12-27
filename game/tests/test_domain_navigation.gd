@@ -88,6 +88,32 @@ func test_every_room_has_a_reachable_pickup() -> void:
 		assert_true(reached.has(gate), "Sala %d: al menos un pickup alcanzable" % gate)
 
 
+## Entre dos salas vecinas se va por el patio si está abierto, y nunca por uno cerrado.
+func test_routes_cross_a_patio_only_while_it_is_open() -> void:
+	navigation.bake_from(greybox)
+	for patio: int in DomainPatios.LAYOUTS:
+		var rooms: Array[int] = DomainPatios.rooms_of(patio)
+		var a: Vector2 = greybox.room_point(90, 28, rooms[0])
+		var b: Vector2 = greybox.room_point(-90, 28, rooms[1])
+		var from := Vector3(a.x, 0, a.y)
+		var to := Vector3(b.x, 0, b.y)
+		var short: float = navigation.route_length(from, to)
+		assert_between(short, 100.0, 320.0, "Patio %d" % patio)
+		assert_true(_crosses(navigation.path(from, to), patio))
+		greybox.set_gate_open(rooms[1], false)
+		assert_gt(navigation.route_length(from, to), short + 100.0, "Patio %d cerrado" % patio)
+		assert_false(_crosses(navigation.path(from, to), patio))
+		var inside: Vector2 = greybox.room_point(-20, 88, patio)
+		assert_eq(navigation.route_length(from, Vector3(inside.x, 0, inside.y)), INF,
+				"Un patio cerrado no es destino")
+		greybox.set_gate_open(rooms[1], true)
+		assert_almost_eq(navigation.route_length(from, to), short, 1.0, "Y vuelve a abrirse")
+
+
+func _crosses(path: PackedVector3Array, patio: int) -> bool:
+	return Array(path).any(func(point: Vector3) -> bool: return greybox.area_at(point) == patio)
+
+
 func test_closed_gate_slab_is_not_baked_in() -> void:
 	# Una sola región con todas las compuertas abiertas: cerrar una no cambia la malla, la
 	# elección de destino (solo áreas abiertas) es responsabilidad del bot.
@@ -104,3 +130,15 @@ func test_rebake_replaces_previous_map() -> void:
 	navigation.bake_from(greybox)
 	assert_ne(navigation.get_map(), first)
 	assert_true(navigation.is_ready())
+
+
+func test_floor_sealed_inside_solid_blocks_is_not_navigable() -> void:
+	navigation.bake_from(greybox)
+	for gate: int in greybox.GATES:
+		greybox.set_gate_open(gate, true)
+	# Dentro de la plataforma de la sala 1 y de la terraza alta del patio 8.
+	var platform: Vector2 = greybox.room_point(0, 114, 1)
+	for inside: Vector3 in [Vector3(platform.x, 0.5, platform.y), Vector3(-224.5, 0.5, -197.5)]:
+		assert_gt(navigation.closest_point(inside).distance_to(inside), 2.0)
+		assert_lt(navigation.route_length(inside, Vector3(0, 0, -100)), INF,
+				"Pegado a un bloque macizo sigue habiendo ruta de salida")

@@ -66,6 +66,14 @@ Letras en los rivales,Letters on rivals
 Parpadeo de avisos,Blinking warnings
 "Desactivado, los avisos urgentes se quedan fijos en pantalla.","When off, urgent warnings stay steady on screen."
 Subtítulos de avisos,Warning subtitles
+Sacudida de cámara,Camera shake
+"Un temblor corto al chocar, caer fuerte o recibir daño.","A short shake when you crash, land hard or take damage."
+Reflejos en el piso,Floor reflections
+Texturas detalladas,Detailed textures
+Apágalas con gráficos integrados. Vale desde la próxima partida.,Turn them off on integrated graphics. Takes effect next match.
+El piso mojado refleja la escena. Apágalo si el juego va lento.,The wet floor mirrors the scene. Turn it off if the game runs slowly.
+Vibración del mando,Controller vibration
+"Fuerte en choques y caídas, fina en derrapes.","Strong on crashes and landings, light on drifts."
 "Escribe en pantalla los avisos sonoros: fijación, cuota, sirena y cuenta atrás.","Writes sound warnings on screen: lock-on, quota, siren and countdown."
 ↑ ↓: elegir   ·   ← →: cambiar   ·   Esc / B: volver   ·   Ratón: clic en las flechas o en la barra,↑ ↓: choose   ·   ← →: change   ·   Esc / B: back   ·   Mouse: click the arrows or the bar
 CONTROLES,CONTROLS
@@ -173,6 +181,7 @@ FIJANDO %d %%,LOCKING %d%%
 FIJADO,LOCKED
 RONDA %d,ROUND %d
  · ÁREA %d, · AREA %d
+ · PATIO %d–%d, · YARD %d–%d
 PURGA INMINENTE,PURGE IMMINENT
 VIDAS,LIVES
 FALTAN %d BAJAS,%d KILLS TO GO
@@ -240,3 +249,5 @@ BLINDAJE RECOGIDO,ARMOR SHELL PICKED UP
 ESCUDO RECOGIDO,SHIELD PICKED UP
 SEÑUELO RECOGIDO,DECOY PICKED UP
 SEÑUELOS RECOGIDOS,DECOYS PICKED UP
+PORTAL ABIERTO,PORTAL OPEN
+ÁREA 0,AREA 0

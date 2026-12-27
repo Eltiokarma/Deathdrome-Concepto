@@ -5,7 +5,10 @@ extends StaticBody3D
 const BODY_RADIUS_M := 0.8
 const BODY_HEIGHT_M := 1.6
 const CONTACT_MARGIN_M := 0.05
-## Más lejos el rótulo mide menos de 2 px; el estado se lee en el color del cuerpo.
+## El remate llega a 2,62 m; el cuerpo que choca, a BODY_HEIGHT_M.
+const LABEL_Y_M := 2.95
+const GLOW := 0.7
+## Más lejos el rótulo mide menos de 2 px; el estado se lee en la luz y en el remate.
 const LABEL_RANGE_M := 40.0
 var charged: bool = true
 var recharge_left: float = 0.0
@@ -17,7 +20,7 @@ var enabled: bool = true:
 var _chain_left: float = -1.0
 var _chain_source: WeakRef
 var _chain_life: int = -1
-var _material := StandardMaterial3D.new()
+var _model := MeshInstance3D.new()
 var _label := Label3D.new()
 var _contact := Area3D.new()
 
@@ -27,23 +30,16 @@ func _ready() -> void:
 	collision_layer = 1
 	collision_mask = 0
 	process_mode = Node.PROCESS_MODE_PAUSABLE
-	var cylinder := CylinderMesh.new()
-	cylinder.top_radius = BODY_RADIUS_M
-	cylinder.bottom_radius = BODY_RADIUS_M
-	cylinder.height = BODY_HEIGHT_M
-	cylinder.radial_segments = 12
-	var mesh := MeshInstance3D.new()
-	mesh.mesh = cylinder
-	mesh.material_override = _material
-	mesh.position.y = BODY_HEIGHT_M * 0.5
-	add_child(mesh)
+	_model.name = "Model"
+	_model.material_override = PropModels.shared(Color.WHITE, GLOW)
+	add_child(_model)
 	var collider := CollisionShape3D.new()
 	collider.name = "CollisionShape3D"
 	var shape := CylinderShape3D.new()
 	shape.radius = BODY_RADIUS_M
 	shape.height = BODY_HEIGHT_M
 	collider.shape = shape
-	collider.position = mesh.position
+	collider.position = Vector3.UP * BODY_HEIGHT_M * 0.5
 	add_child(collider)
 	_contact.name = "Contact"
 	_contact.collision_layer = 0
@@ -53,11 +49,11 @@ func _ready() -> void:
 	var shell: CylinderShape3D = shape.duplicate() as CylinderShape3D
 	shell.radius += CONTACT_MARGIN_M
 	contact_shape.shape = shell
-	contact_shape.position = mesh.position
+	contact_shape.position = collider.position
 	_contact.add_child(contact_shape)
 	add_child(_contact)
 	_contact.body_entered.connect(_on_body_entered)
-	_label.position.y = BODY_HEIGHT_M + 0.6
+	_label.position.y = LABEL_Y_M
 	_label.font_size = 32
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_label.visibility_range_end = LABEL_RANGE_M
@@ -138,7 +134,5 @@ func _on_body_entered(body: Node3D) -> void:
 
 
 func _update_visual() -> void:
-	_material.albedo_color = Color(1.0, 0.55, 0.1) if charged else Color(0.12, 0.14, 0.16)
-	_material.emission_enabled = charged
-	_material.emission = Color(1.0, 0.25, 0.05)
+	_model.mesh = PropModels.mesh("tower", &"charged" if charged else &"spent")
 	_label.text = "TORRE CARGADA" if charged else "TORRE DESCARGADA"

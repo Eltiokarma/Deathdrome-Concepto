@@ -207,8 +207,8 @@ func test_fight_behind_a_lit_link_portal_counts_as_near() -> void:
 	sandbox.greybox.set_gate_open(2, false)
 	links.sync_navigation()
 	sandbox.greybox.set_gate_open(2, true)
-	assert_gt(scout.route_length(bots[0].global_position, next_room), 500.0,
-			"Con el enlace apagado solo se llega por el hub")
+	assert_gt(scout.route_length(bots[0].global_position, next_room), 350.0,
+			"Con el enlace apagado se rodea por el patio")
 	assert_lt(scout.fight_point(bots[0]).distance_to(own_room), 5.0, "y gana la de su sala")
 	links.sync_navigation()
 	assert_lt(scout.route_length(bots[0].global_position, next_room), 100.0,

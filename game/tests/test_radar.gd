@@ -172,6 +172,16 @@ func test_purge_front_is_drawn_only_during_the_purge() -> void:
 	for point: Vector2 in segments[0]:
 		assert_almost_eq(point.y, radar.dial_radius_px() * 40.0 / RANGE_M, 0.05)
 		assert_lte(point.length(), radar.dial_radius_px() + 0.01, "Recortado al dial")
+	# Cuando el frente entra a los patios, el radar dibuja sus dos brazos y ahí es donde mata.
+	var salas: int = fronts.size()
+	purge.travel = greybox.area_far_edge() - 200.0
+	purge.tick(0.01)
+	fronts = radar.purge_fronts()
+	assert_eq(fronts.size(), salas + 2, "Ronda 1: solo el patio 5")
+	for line: PackedVector2Array in fronts.slice(salas):
+		var point: Vector2 = line[line.size() / 2]
+		assert_true(purge.contains(Vector3(point.x, 0, point.y) * 1.01))
+		assert_false(purge.contains(Vector3(point.x, 0, point.y) * 0.99))
 	# Al llegar los frentes al hub, queda el cierre radial.
 	purge.travel = purge.max_travel()
 	purge.radius = 5.0

@@ -161,6 +161,12 @@ func purge_fronts() -> Array[PackedVector2Array]:
 			var point: Vector3 = center + side * (2.0 * step / FRONT_STEPS - 1.0)
 			line.append(origin + Vector2(point.x, point.z))
 		result.append(line)
+	for ends: Array in domain.patio_lines():
+		var line := PackedVector2Array()
+		for step: int in range(FRONT_STEPS + 1):
+			var point: Vector3 = (ends[0] as Vector3).lerp(ends[1], float(step) / FRONT_STEPS)
+			line.append(origin + Vector2(point.x, point.z))
+		result.append(line)
 	return result
 
 

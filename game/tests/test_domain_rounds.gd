@@ -59,6 +59,18 @@ func test_area_at_covers_every_room_and_rejects_outside() -> void:
 		var corridor: Vector2 = greybox.corridor_point(gate, 0, 40)
 		assert_eq(greybox.area_at(Vector3(corridor.x, 0, corridor.y)), gate)
 	assert_eq(greybox.area_at(Vector3(100, 0, 100)), -1, "Entre conexiones, fuera del nivel")
+	for patio: int in DomainPatios.LAYOUTS:
+		var point: Vector2 = greybox.room_point(0, 100, patio)
+		assert_eq(greybox.area_at(Vector3(point.x, 0, point.y)), patio)
+		# Cruzar una puerta es un solo cambio de área, sin franja de nadie.
+		for room: int in DomainPatios.rooms_of(patio):
+			var side: float = 1.0 if DomainPatios.beside(room, 1.0) == patio else -1.0
+			var door: Array = DomainPatios.DOORS[room]
+			var middle: float = (door[0] + door[1]) / 2.0
+			for step: Array in [[107.0, room], [108.5, patio], [112.0, patio]]:
+				var at: Vector2 = greybox.room_point(side * step[0], middle, room)
+				assert_eq(greybox.area_at(Vector3(at.x, 0, at.y)), step[1])
+	assert_eq(DomainPatios.rooms_of(8), [4, 1] as Array[int], "El anillo se cierra")
 
 
 func test_gates_follow_open_areas_by_round() -> void:
@@ -78,6 +90,41 @@ func test_gates_follow_open_areas_by_round() -> void:
 			var blocked: bool = not greybox.get_world_3d().direct_space_state.intersect_ray(
 					query).is_empty()
 			assert_eq(blocked, not open, "Paso físico por la compuerta %d" % gate)
+
+
+func test_patios_open_with_their_two_rooms() -> void:
+	var expected := {1: [5], 2: [5, 6], 3: [5, 6, 7, 8]}
+	for round_index: int in expected:
+		sandbox.start_round(round_index)
+		await wait_physics_frames(2)
+		for patio: int in DomainPatios.LAYOUTS:
+			var open: bool = patio in expected[round_index]
+			assert_eq(greybox.is_gate_open(patio), open, "R%d patio %d" % [round_index, patio])
+			for room: int in DomainPatios.rooms_of(patio):
+				var side: float = 1.0 if DomainPatios.beside(room, 1.0) == patio else -1.0
+				var door: Array = DomainPatios.DOORS[room]
+				var a: Vector2 = greybox.room_point(side * 100.0, door[0] + 3.0, room)
+				var b: Vector2 = greybox.room_point(side * 112.0, door[0] + 3.0, room)
+				var query := PhysicsRayQueryParameters3D.create(
+						Vector3(a.x, 1.0, a.y), Vector3(b.x, 1.0, b.y), 1)
+				assert_eq(greybox.get_world_3d().direct_space_state.intersect_ray(
+						query).is_empty(), open, "R%d puerta %d_%d" % [round_index, patio, room])
+
+
+## El frente de un patio pasa por cada puerta a la vez que el de su sala.
+func test_patio_front_meets_the_room_fronts_at_the_doors() -> void:
+	sandbox.start_round(3)
+	purge.set_physics_process(false)
+	for distance: float in range(0, 260, 20):
+		purge.travel = distance
+		for patio: int in DomainPatios.LAYOUTS:
+			for room: int in DomainPatios.rooms_of(patio):
+				var side: float = 1.0 if DomainPatios.beside(room, 1.0) == patio else -1.0
+				for d: float in DomainPatios.DOORS[room]:
+					var inside: Vector2 = greybox.room_point(side * 107.5, d, room)
+					var beyond: Vector2 = greybox.room_point(side * 109.5, d, room)
+					assert_eq(purge.contains(Vector3(inside.x, 0, inside.y)),
+							purge.contains(Vector3(beyond.x, 0, beyond.y)))
 
 
 func test_room_fronts_advance_then_hub_closes_and_covers_everything() -> void:

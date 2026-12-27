@@ -21,7 +21,12 @@ static func to_json() -> String:
 		var layout: Dictionary = kit.room_layout(gate).duplicate()
 		layout["portals"] = kit.LINK_PORTALS[gate]
 		rooms[str(gate)] = layout
+	var patios: Dictionary = {}
+	for patio: int in DomainPatios.LAYOUTS:
+		patios[str(patio)] = kit.room_layout(patio)
 	var data: Dictionary = {
+		"patio": {"size": DomainPatios.SIZE, "door_height": DomainPatios.DOOR_HEIGHT},
+		"patios": patios, "doors": DomainPatios.DOORS,
 		"hub": {"radius": 60.0, "wall": kit.HUB_WALL, "ceiling": kit.HUB_CEILING,
 			"oculus": kit.OCULUS_RADIUS, "podium_radius": kit.PODIUM_RADIUS,
 			"podium_height": kit.PODIUM_HEIGHT, "ramp_width": kit.PODIUM_RAMP_WIDTH,

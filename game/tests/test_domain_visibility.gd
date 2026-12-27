@@ -25,9 +25,11 @@ func test_each_room_draws_its_own_things_and_not_the_others() -> void:
 		visibility.update_from(_room_point(20.0, 40.0, 1.6, gate))
 		var own: int = 0
 		for node: Node3D in _props():
-			var here: bool = greybox.area_at(node.global_position) == gate
+			var area: int = greybox.area_at(node.global_position)
+			var here: bool = area == gate
 			own += int(here)
-			assert_eq(visibility.shown()[node], here, "%s desde la sala %d" % [node.name, gate])
+			if here or area == 0 or (area - gate) % 2 == 0 and not DomainPatios.is_patio(area):
+				assert_eq(visibility.shown()[node], here, "%s desde la sala %d" % [node.name, gate])
 		assert_gt(own, 20)
 		for tower: Node3D in get_tree().get_nodes_in_group("fusion_towers"):
 			if greybox.area_at(tower.global_position) == gate:
@@ -41,7 +43,7 @@ func test_hub_and_corridor_views() -> void:
 	visibility.update_from(Vector3(0, 1.6, -greybox.corridor_end + 20.0))
 	for node: Node3D in _props():
 		assert_eq(visibility.shown()[node], greybox.area_at(node.global_position) in [0, 1],
-				"Desde la conexión se ven las dos puntas")
+				"%s: desde la conexión se ven las dos puntas" % node.name)
 	for zone: Node3D in greybox.get_node("Art").get_children():
 		assert_true(visibility.shown()[zone], "El arte de las salas asoma por las compuertas")
 
@@ -135,7 +137,7 @@ func _random_eye(random: RandomNumberGenerator, index: int) -> Vector3:
 	var height: float = random.randf_range(12.0, 40.0) if index % 3 == 0 else (
 			random.randf_range(0.8, 11.5))
 	var gate: int = random.randi_range(1, 4)
-	match index % 4:
+	match index % 5:
 		0:
 			var turn: float = random.randf() * TAU
 			var radius: float = random.randf() * (greybox.hub_radius - 1.0)
@@ -147,5 +149,8 @@ func _random_eye(random: RandomNumberGenerator, index: int) -> Vector3:
 		2:
 			return _room_point(random.randf_range(-12.0, 12.0), random.randf_range(0.5, 14.0),
 					height, gate)
+		3:
+			return _room_point(random.randf_range(-63.0, 63.0), random.randf_range(1.0, 127.0),
+					height, gate + 4)
 	return _room_point(random.randf_range(-107.0, 107.0), random.randf_range(1.0, 215.0),
 			height, gate)

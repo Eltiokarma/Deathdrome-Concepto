@@ -15,7 +15,7 @@ OUT = Path(__file__).resolve().parents[2] / "game/levels/domain_01/art/atlas.png
 
 def tiles():
     result = {}
-    for name in ["tiles_common"] + [f"tiles_room{n}" for n in range(1, 5)]:
+    for name in ["tiles_common", "tiles_patios"] + [f"tiles_room{n}" for n in range(1, 5)]:
         try:
             module = importlib.import_module(name)
         except ModuleNotFoundError as error:

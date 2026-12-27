@@ -92,7 +92,7 @@ func test_voice_is_freed_when_the_sound_ends() -> void:
 
 
 func test_finished_signal_frees_the_voice() -> void:
-	var blast: AudioStreamPlayer3D = director.play_at(&"impact", Vector3.ZERO)
+	var blast: AudioStreamPlayer3D = director.play_at(&"barrier_hit", Vector3.ZERO)
 	blast.finished.emit()
 	assert_eq(director.world_voice_count(), 0)
 	await wait_process_frames(2)
@@ -100,9 +100,9 @@ func test_finished_signal_frees_the_voice() -> void:
 
 
 func test_voice_limit_is_respected() -> void:
-	var first: AudioStreamPlayer3D = director.play_at(&"impact", Vector3.ZERO)
+	var first: AudioStreamPlayer3D = director.play_at(&"barrier_hit", Vector3.ZERO)
 	for index: int in range(AudioDirector.MAX_WORLD_VOICES * 2):
-		director.play_at(&"impact", Vector3(index, 0, 0))
+		director.play_at(&"barrier_hit", Vector3(index, 0, 0))
 	assert_eq(director.world_voice_count(), AudioDirector.MAX_WORLD_VOICES)
 	for index: int in range(AudioDirector.MAX_UI_VOICES * 2):
 		director.play_ui(&"pickup")
@@ -116,22 +116,46 @@ func test_voice_limit_is_respected() -> void:
 	assert_lte(players, AudioDirector.MAX_WORLD_VOICES + AudioDirector.MAX_UI_VOICES + 4)
 
 
-func test_engine_pitch_follows_speed() -> void:
+func test_engine_climbs_through_the_gears() -> void:
 	director.tick(STEP)
 	var engine: AudioStreamPlayer3D = director.engine_voice(player)
 	assert_not_null(engine, "Cada Runner tiene su motor")
 	assert_true(engine.playing, "El motor suena al ralentí")
 	assert_eq(engine.get_parent(), director, "El reproductor no cuelga del Runner")
+	assert_not_same(engine.stream, director.engine_voice(rival).stream,
+			"Cada uno cruza sus capas por su cuenta")
 	var idle: float = engine.pitch_scale
-	player.velocity = Vector3(0, 0, -player.stats.max_speed_mps * 0.5)
-	director.tick(STEP)
-	var half: float = engine.pitch_scale
-	player.velocity = Vector3(0, 0, -player.stats.max_speed_mps)
-	director.tick(STEP)
-	assert_gt(half, idle, "A media velocidad sube el tono")
-	assert_gt(engine.pitch_scale, half, "Y a tope, más")
-	assert_gt(AudioDirector.engine_pitch(0.5, 0.8), AudioDirector.engine_pitch(0.5, 1.4),
-			"Los Runners pesados suenan más graves")
+	var drops: int = 0
+	var before: float = idle
+	for frame: int in range(180):
+		player.velocity = Vector3(0, 0, -player.stats.max_speed_mps * frame / 180.0)
+		director.tick(STEP)
+		drops += int(engine.pitch_scale < before * 0.97)
+		before = engine.pitch_scale
+	assert_gt(engine.pitch_scale, idle * 2.0, "A tope suena mucho más agudo")
+	assert_gt(drops, 3, "Y por el camino cae en cada cambio")
+
+
+func test_engine_steps_aside_for_a_hit() -> void:
+	for _frame: int in range(60):
+		director.tick(STEP)
+	var engine: AudioStreamPlayer3D = director.engine_voice(player)
+	var normal_db: float = engine.volume_db
+	EventBus.runner_damaged.emit(player, _hit(Enums.DamageType.MISSILE), 1.0)
+	for _frame: int in range(6):
+		director.tick(STEP)
+	assert_lt(engine.volume_db, normal_db - 6.0, "A 0,1 s del golpe el motor está apartado")
+	for _frame: int in range(12):
+		director.tick(STEP)
+	assert_almost_eq(engine.volume_db, normal_db, 1.0, "A 0,3 s ya volvió")
+
+
+func test_far_blast_uses_its_far_version() -> void:
+	var near: AudioStreamPlayer3D = director.play_at(SfxSynth.EXPLOSION, director._ear())
+	assert_same(near.stream, SfxSynth.stream(SfxSynth.EXPLOSION))
+	var far: AudioStreamPlayer3D = director.play_at(SfxSynth.EXPLOSION,
+			director._ear() + Vector3(AudioDirector.FAR_FROM_M + 5.0, 0, 0))
+	assert_same(far.stream, SfxSynth.far_stream(SfxSynth.EXPLOSION))
 
 
 func test_remote_engines_are_quieter_and_limited() -> void:

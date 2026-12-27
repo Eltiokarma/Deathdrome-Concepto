@@ -47,6 +47,7 @@ Basadas en las capturas del original y en el tamaño del Runner (1.0 m de ancho 
 - Cada sala conecta con el Área 0 por **una compuerta principal**, rotulada sobre la puerta con **"SALIDA ↓ 0"** en el color del Dominio.
 - Salas vecinas pueden conectarse entre sí por **pasajes secundarios** (más angostos, 6 m) solo si ambas están abiertas.
 - Salas vecinas se unen además por **portales de enlace** al fondo (teletransporte en anillo 1↔2↔3↔4↔1), encendidos solo si ambas salas están abiertas y apagados durante la Purga. Detalle en [Penal Altiplano](dominios/01_penal_altiplano.md).
+- En el Dominio 1, un **patio** por esquina une además los frentes de dos salas vecinas y se recorre manejando. Abierto solo si sus dos salas lo están. Un Dominio crece sumando lugares con algo propio que hacer, no estirando los que hay: [por qué](dominios/01_penal_altiplano.md#patios-2026-12-25-pedido-de-karma).
 - Las compuertas de salas cerradas son sólidas y muestran una luz roja.
 - **Rótulo de área:** cada sala muestra su número en grande (≥ 3 m de alto) en la entrada, visible desde el Área 0.
 

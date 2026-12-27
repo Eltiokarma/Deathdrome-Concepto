@@ -53,12 +53,17 @@ jobs:
           echo "$RUNNER_TEMP/godot" >> "$GITHUB_PATH"
       - run: python3 scripts/install_gut.py
       - run: python3 scripts/check_project.py
+      # Importar el arte tarda unos 3 min: los videos aprovechan esta importación.
+      - uses: actions/cache/save@v4
+        with:
+          path: game/.godot
+          key: godot-import-${{ github.sha }}-${{ github.run_id }}
 
   previews:
     name: Videos · ${{ matrix.group }}
     needs: godot
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       max-parallel: 2
@@ -83,7 +88,23 @@ jobs:
           echo "$RUNNER_TEMP/godot" >> "$GITHUB_PATH"
       - run: python3 scripts/install_gut.py
       - run: python3 scripts/prepare_data.py
+      - uses: actions/cache/restore@v4
+        with:
+          path: game/.godot
+          key: godot-import-${{ github.sha }}-${{ github.run_id }}
       - run: godot --headless --editor --path game --quit
+      # Sin tarjeta gráfica, el arte a calidad completa tarda 2 s por fotograma. Estos videos
+      # son para revisar el juego, no el arte: menos resolución 3D, sin suavizado ni reflejos.
+      - name: Dibujo liviano para grabar por software
+        run: |
+          cat > game/override.cfg <<'EOF'
+          [rendering]
+          anti_aliasing/quality/msaa_3d=0
+          scaling_3d/scale=0.35
+          textures/default_filters/anisotropic_filtering_level=0
+          EOF
+          mkdir -p "$HOME/.local/share/godot/app_userdata/PURGA"
+          echo '{"version":1,"reflections":false,"detailed_textures":false}' > "$HOME/.local/share/godot/app_userdata/PURGA/settings.json"
       - name: Capturar arena con OpenGL por software
         if: matrix.group == 'legacy'
         env:

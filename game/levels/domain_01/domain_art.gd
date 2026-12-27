@@ -7,29 +7,43 @@ extends Node3D
 
 const FOLDER := "res://levels/domain_01/art/"
 const SURFACE := preload("res://levels/domain_01/art/domain_surface.gdshader")
+## Material de alta calidad: lo usa toda zona que traiga su mapa de dirección de luz.
+const FINE := preload("res://levels/domain_01/art/domain_fine.gdshader")
 const ATLAS := preload("res://levels/domain_01/art/atlas.png")
 ## Capa de dibujo propia: el sol de la escena no la alumbra, que su luz ya viene horneada.
 const RENDER_LAYER: int = 2
-const HIDDEN_GROUPS: Array[String] = ["Hub", "Podium", "Corridor", "Room"]
+const SHEETS: Array[String] = ["surface_color", "surface_detail"]
+const HIDDEN_GROUPS: Array[String] = ["Hub", "Podium", "Corridor", "Room", "Patio"]
 
 ## Escenas y luces ya leídas: sin esto, cada vez que se arma el nivel se releen del disco y
 ## tarda 0,35 s más.
 static var _cache: Dictionary = {}
+
+var _wet: Array[ShaderMaterial] = []
 
 
 ## Viste el nivel. Devuelve null si se pidió el greybox o la escala no es la oficial.
 static func dress(greybox: PenalAltiplanoGreybox) -> DomainArt:
 	if not wanted() or greybox.layout_scale != 6.0 or greybox.hub_scale != 3.0:
 		return null
+	_forget_unused_sheets()
 	var art := DomainArt.new()
 	art.name = "Art"
 	greybox.add_child(art)
-	art._place("hub", Transform3D.IDENTITY)
+	art._place("hub", 0, Transform3D.IDENTITY)
 	for gate: int in greybox.GATES:
 		var axis: Vector3 = greybox.GATES[gate]
 		var turn := Basis(axis.cross(Vector3.UP), Vector3.UP, -axis)
-		art._place("corridor", Transform3D(turn, axis * greybox.hub_radius))
-		art._place("room%d" % gate, Transform3D(turn, axis * greybox.corridor_end))
+		art._place("corridor", gate, Transform3D(turn, axis * greybox.hub_radius))
+		art._place("room%d" % gate, gate, Transform3D(turn, axis * greybox.corridor_end))
+	for patio: int in DomainPatios.LAYOUTS:
+		var axis: Vector3 = greybox.area_axis(patio)
+		var turn := Basis(axis.cross(Vector3.UP), Vector3.UP, -axis)
+		var at: Vector2 = greybox.room_point(0, 0, patio)
+		art._place("patio%d" % patio, patio, Transform3D(turn, Vector3(at.x, 0, at.y)))
+	if not art._wet.is_empty():
+		FloorMirror.attach(art, art._wet)
+	DomainLife.attach(art, greybox)
 	_hide_boxes(greybox)
 	return art
 
@@ -39,13 +53,14 @@ static func wanted() -> bool:
 			or "--greybox" in OS.get_cmdline_user_args())
 
 
-func _place(zone: String, at: Transform3D) -> void:
+func _place(zone: String, area: int, at: Transform3D) -> void:
 	var path: String = FOLDER + zone + ".glb"
 	if not ResourceLoader.exists(path):
 		return
-	var root: Node3D = (_loaded(path) as PackedScene).instantiate()
+	var root: Node3D = (loaded(path) as PackedScene).instantiate()
 	root.name = zone.capitalize().replace(" ", "")
 	root.transform = at
+	root.set_meta(&"area", area)
 	add_child(root, true)
 	var material: ShaderMaterial = _material(zone)
 	for mesh: Node in root.find_children("*", "MeshInstance3D"):
@@ -56,17 +71,47 @@ func _place(zone: String, at: Transform3D) -> void:
 			mesh.add_to_group(&"greybox_ceiling")
 
 
-static func _loaded(path: String) -> Resource:
+## Recurso del disco, leído una sola vez.
+static func loaded(path: String) -> Resource:
 	if not _cache.has(path):
 		_cache[path] = load(path)
 	return _cache[path]
 
 
+## Hoja de materiales según el ajuste «Texturas detalladas». La versión de navegador no trae
+## las grandes, y usa las livianas.
+static func sheet_path(sheet: String) -> String:
+	if has_detailed_sheets() and UserSettings.flag(UserSettingsStore.DETAILED_TEXTURES):
+		return FOLDER + sheet + ".webp"
+	return FOLDER + sheet + "_light.webp"
+
+
+static func has_detailed_sheets() -> bool:
+	return not OS.has_feature("light_textures")
+
+
+## Suelta las hojas que el ajuste ya no pide: tener las dos en memoria sería peor que nada.
+static func _forget_unused_sheets() -> void:
+	for sheet: String in SHEETS:
+		for path: String in [FOLDER + sheet + ".webp", FOLDER + sheet + "_light.webp"]:
+			if path != sheet_path(sheet):
+				_cache.erase(path)
+
+
 func _material(zone: String) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
+	if ResourceLoader.exists(FOLDER + zone + "_dir.webp"):
+		material.shader = FINE
+		for sheet: String in SHEETS:
+			material.set_shader_parameter(sheet, loaded(sheet_path(sheet)))
+		material.set_shader_parameter(&"clouds", loaded(FOLDER + "clouds.webp"))
+		material.set_shader_parameter(&"light_map", loaded(FOLDER + zone + "_light.png"))
+		material.set_shader_parameter(&"light_direction", loaded(FOLDER + zone + "_dir.webp"))
+		_wet.append(material)
+		return material
 	material.shader = SURFACE
 	material.set_shader_parameter(&"atlas", ATLAS)
-	material.set_shader_parameter(&"light_map", _loaded(FOLDER + zone + "_light.png"))
+	material.set_shader_parameter(&"light_map", loaded(FOLDER + zone + "_light.png"))
 	return material
 
 
@@ -88,4 +133,6 @@ static func _hide_boxes(greybox: PenalAltiplanoGreybox) -> void:
 static func _file_of(node_name: String) -> String:
 	if node_name.begins_with("Room"):
 		return FOLDER + "room%s.glb" % node_name.trim_prefix("Room")
+	if node_name.begins_with("Patio"):
+		return FOLDER + "patio%s.glb" % node_name.trim_prefix("Patio")
 	return FOLDER + ("corridor.glb" if node_name.begins_with("Corridor") else "hub.glb")

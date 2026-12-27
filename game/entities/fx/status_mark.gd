@@ -33,6 +33,8 @@ func setup(mark_kind: Kind, tint: Color) -> void:
 			var ball := SphereMesh.new()
 			ball.radius = SPARK_RADIUS_M
 			ball.height = SPARK_RADIUS_M * 2.0
+			ball.radial_segments = 8
+			ball.rings = 4
 			ball.material = material
 			var spark := MeshInstance3D.new()
 			spark.mesh = ball
@@ -44,6 +46,8 @@ func setup(mark_kind: Kind, tint: Color) -> void:
 		var torus := TorusMesh.new()
 		torus.inner_radius = RING_RADIUS_M - RING_THICKNESS_M
 		torus.outer_radius = RING_RADIUS_M
+		torus.rings = 32
+		torus.ring_segments = 6
 		torus.material = material
 		var ring := MeshInstance3D.new()
 		ring.mesh = torus

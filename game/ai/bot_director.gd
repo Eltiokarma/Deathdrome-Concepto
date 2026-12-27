@@ -125,7 +125,7 @@ func rivals_of(runner: Runner) -> Array[Runner]:
 
 func open_rooms() -> Array[int]:
 	var result: Array[int] = []
-	for gate: int in range(1, 5):
+	for gate: int in PenalAltiplanoGreybox.areas():
 		if greybox.is_gate_open(gate):
 			result.append(gate)
 	return result

@@ -32,9 +32,9 @@ func test_verdict_needs_a_real_gpu() -> void:
 
 
 func test_budget_uses_the_peaks() -> void:
-	report.add_frame(0.01, 70000, 200)
+	report.add_frame(0.01, BenchReport.MAX_TRIANGLES, 200)
 	assert_true(report.summary("x").within_budget)
-	report.add_frame(0.01, 81000, 200)
+	report.add_frame(0.01, BenchReport.MAX_TRIANGLES + 1, 200)
 	assert_false(report.summary("x").within_budget)
 	assert_eq(BenchReport.new().minimum_fps(), 0.0)
 

@@ -30,6 +30,7 @@ const LEGEND_ROW_3_Y := 1314.0
 const FONT := "DejaVu Sans, Verdana, sans-serif"
 const BG := "#101c28"
 const FLOOR := "#29455a"
+const PATIO := "#33503f"
 const WALL := "#8ab1ce"
 const HUB := "#2f7f73"
 const LEDGE := "#3f6f92"
@@ -58,9 +59,9 @@ const ATTACK_NAMES := {
 	&"drainer": "drenador", &"ion_whip": "látigo",
 }
 ## Primer renglón del rótulo de cada enlace: metros desde el centro del hub, a lo ancho y
-## a lo alto de la página. No va en la diagonal: el rótulo es más ancho que alto y la curva
-## 3↔4 pasa más cerca del hub que las demás (test_domain_plan.gd mide la holgura).
-const LINK_LABEL_M := Vector2(198.0, 180.0)
+## a lo alto de la página: por fuera de la curva, que por dentro está el patio
+## (test_domain_plan.gd mide la holgura).
+const LINK_LABEL_M := Vector2(318.0, 338.0)
 const ROOM_NUMBER_PX := 150.0
 const ROOM_NUMBER_OPACITY := 0.3
 
@@ -133,16 +134,16 @@ func _draw() -> void:
 		"Norte arriba. Los portales unen las salas en anillo, sin pasar por el hub."
 	)
 	_draw_floor()
-	for gate: int in PenalAltiplanoGreybox.GATES:
+	for gate: int in PenalAltiplanoGreybox.areas():
 		_draw_room_interior(gate)
-	for gate: int in PenalAltiplanoGreybox.GATES:
+	for gate: int in PenalAltiplanoGreybox.areas():
 		_draw_room_number(gate)
 	# Las torres van bajo los pickups: su aro puede cruzar una marca sin taparla.
-	for gate: int in PenalAltiplanoGreybox.GATES:
+	for gate: int in PenalAltiplanoGreybox.areas():
 		_draw_towers(gate)
 	# Los pickups van bajo las secciones y sus placas: donde un orbe queda a 8 m de una placa
 	# (sala 2), la placa se sigue viendo entera.
-	for gate: int in PenalAltiplanoGreybox.GATES:
+	for gate: int in PenalAltiplanoGreybox.areas():
 		_draw_pickups(gate)
 	for gate: int in PenalAltiplanoGreybox.GATES:
 		_draw_antigrav(gate)
@@ -164,6 +165,14 @@ func _draw_floor() -> void:
 		var b: Vector2 = _page(_greybox.corridor_point(gate, half_gate, corridor_m))
 		_rect(_spanning(a, b), FLOOR, stroke)
 		_rect(_room_rect(gate, _room_box()), FLOOR, stroke + ' class="room"')
+	for patio: int in DomainPatios.LAYOUTS:
+		_rect(_room_rect(patio, _room_box(patio)), PATIO, stroke + ' class="patio"')
+		# Las puertas, del suelo del patio: cortan el muro compartido.
+		for room: int in DomainPatios.rooms_of(patio):
+			var side: float = 1.0 if DomainPatios.beside(room, 1.0) == patio else -1.0
+			var door: Array = DomainPatios.DOORS[room]
+			_rect(_room_rect(room, [side * 107.0, side * 110.0, door[0], door[1]]), PATIO,
+					' class="door"')
 	var hub: Vector2 = _page(Vector2.ZERO)
 	_svg.append(
 		'<circle class="hub" cx="%.1f" cy="%.1f" r="%.1f" fill="%s"%s/>'
@@ -196,10 +205,11 @@ func _draw_room_interior(gate: int) -> void:
 ## Número de la sala como marca de agua, encima de las estructuras para que no lo tapen.
 func _draw_room_number(gate: int) -> void:
 	# La línea base queda bajo el centro: el ojo de una cifra está a ~0.36 de su cuerpo.
-	var center: Vector2 = _room_rect(gate, _room_box()).get_center()
-	var base: Vector2 = center + Vector2(0, ROOM_NUMBER_PX * 0.36)
+	var center: Vector2 = _room_rect(gate, _room_box(gate)).get_center()
+	var size: float = ROOM_NUMBER_PX * (0.6 if DomainPatios.is_patio(gate) else 1.0)
+	var base: Vector2 = center + Vector2(0, size * 0.36)
 	_text(
-		base, ROOM_NUMBER_PX, TEXT, str(gate), "middle", true,
+		base, size, TEXT, str(gate), "middle", true,
 		' opacity="%.2f"' % ROOM_NUMBER_OPACITY
 	)
 
@@ -303,7 +313,9 @@ func _draw_legend() -> void:
 		var noun: String = "sala " if rooms.size() == 1 else "salas "
 		parts.append("ronda %d: %s%s" % [opening, noun, " y ".join(PackedStringArray(rooms))])
 	var caption: String = "Se abren por ronda · " + " · ".join(parts)
-	_text(Vector2(MARGIN, CAPTION_Y), 20, TEXT_SOFT, caption)
+	_text(Vector2(MARGIN, CAPTION_Y - 10), 20, TEXT_SOFT, caption)
+	_text(Vector2(MARGIN, CAPTION_Y + 14), 17, TEXT_SOFT,
+			"En verde, los patios 5 a 8: cada uno se abre cuando están abiertas sus dos salas.")
 	# Columna 1: portales. El símbolo ocupa 64 px y el texto empieza siempre en la misma x.
 	# Va en el color de los muros: ningún enlace lo usa, así que no se lee como uno de ellos.
 	var left := Vector2(MARGIN, LEGEND_Y)
@@ -341,7 +353,7 @@ func _draw_legend() -> void:
 func _draw_pickup_legend() -> void:
 	var counts: Dictionary = {&"attack": 0, &"defense": 0, &"health": 0}
 	var attacks: Array[String] = []
-	for gate: int in PenalAltiplanoGreybox.GATES:
+	for gate: int in PenalAltiplanoGreybox.areas():
 		for id: String in PenalAltiplanoGreybox.room_layout(gate).reserves:
 			var kind: StringName = pickup_kind(id, gate)
 			if kind == &"":
@@ -380,7 +392,7 @@ func _draw_pickup_legend() -> void:
 ## Tercera fila de la leyenda: torres de fusión (columna 1) y estructuras (columna 2).
 func _draw_hazard_legend() -> void:
 	var towers: int = 0
-	for gate: int in PenalAltiplanoGreybox.GATES:
+	for gate: int in PenalAltiplanoGreybox.areas():
 		for id: String in PenalAltiplanoGreybox.room_layout(gate).reserves:
 			towers += int(is_tower(id))
 	var left := Vector2(MARGIN, LEGEND_ROW_3_Y)
@@ -424,7 +436,9 @@ func _page(world: Vector2) -> Vector2:
 
 
 ## Caja local [u0, u1, d0, d1] de una sala entera.
-func _room_box() -> Array:
+func _room_box(area: int = 1) -> Array:
+	if DomainPatios.is_patio(area):
+		return [-DomainPatios.HALF, DomainPatios.HALF, 0.0, DomainPatios.SIZE]
 	return [-_greybox.room_half, _greybox.room_half, 0.0, _greybox.room_half * 2.0]
 
 

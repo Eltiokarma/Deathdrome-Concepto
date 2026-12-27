@@ -30,7 +30,7 @@ Un shooter vehicular de arena **corto, tenso y legible**. Cada ronda dura como m
 | Duración de ronda | ≤ 5:00 + Purga (~25 s) |
 | Duración de campaña | 8 Dominios × 3 rondas ≈ 2–3 h |
 | Motor | Godot 4.x, GDScript, renderer Compatibility |
-| Resolución interna | 640×360 escalada (modo retro) o nativa (opción) |
+| Resolución interna | Nativa |
 | Mínimo objetivo | GPU integrada Intel Iris / UHD, 60 fps |
 
 ## 3. Loop de juego

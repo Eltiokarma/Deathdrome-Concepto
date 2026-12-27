@@ -25,7 +25,7 @@ func _ready() -> void:
 	_marker.hide()
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.albedo_color = Color(0.3, 0.9, 1.0)
+	material.albedo_color = Color(0.7, 2.1, 2.4)  # pasa de 1 para que el resplandor lo tome
 	_beam.material_override = material
 
 

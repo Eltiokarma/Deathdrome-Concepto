@@ -1,5 +1,88 @@
 # Relevo de trabajo — Codex / Claude
 
+## 2026-12-26 · Claude: todo el Dominio 1 en alta calidad, y revisión de diseño
+
+**Rama:** `claude/dazzling-gates-75mvlu`. Sin PR: Karma pidió que se le pregunte antes de llevarla a `main`.
+
+**Pedido de Karma:** llevar la calidad del Horno a hub, salas, patios, objetos y explosiones; que cada zona se reconozca sin letrero; revisar ritmo, rutas, armas y enemigos con la guía de diseño, midiendo antes y después; y corregir [12](12_LECCIONES_SKILLS.md).
+
+**Qué hay ahora:**
+- **Las nueve zonas y el corredor** con materiales, luz horneada y algo que se mueve, propios de cada una: [09 §3.2](09_ARTE_Y_AUDIO.md#32-las-nueve-zonas-para-que-ninguna-se-confunda). Antes y ahora: [hub y salas](dominios/img/01_calidad_hub_salas.jpg), [patios](dominios/img/01_calidad_patios.jpg). Colisiones, medidas y navegación no cambiaron.
+- **Cajas, torres, portales y efectos** rehechos: [lámina](dominios/img/01_calidad_objetos.jpg).
+- **Se ve la carga de la onda** (`ChargeRing`); antes solo sonaba. **Un arco dice de dónde vino el golpe** (`HitCompass`).
+- **Las motos usan un casco simple** desde 16 m y en el reflejo. Sin eso, ocho juntas pasaban el tope de triángulos.
+- **Ningún número del balance cambió.** Se midieron tres cambios y los tres se descartaron: [12 §10](12_LECCIONES_SKILLS.md#10-lo-medido-con-la-guía-de-diseño).
+
+**Rendimiento** (`bench_domain01`, ocho motos peleando; topes 300 llamadas y 150 000 triángulos): pico de 176 llamadas y 124 882 triángulos. Por zona: [09 §3](09_ARTE_Y_AUDIO.md#3-presupuestos-técnicos).
+
+**Verificado:** `scripts/check_project.py` → 624 pruebas, 20 520 aserciones, paquete aislado arranca; `check_gdscript.py` y `validate_data.py` limpios. Miré capturas de todas las zonas.
+
+**Pendiente o sin verificar:**
+- **Nadie lo jugó.** Que las zonas se distingan lo juzgué yo, en [capturas grises sin letreros](dominios/img/01_zonas_en_gris.jpg); la más floja es la entrada de la sala 4.
+- **Fps en una tarjeta de video real:** sin medir. Texturas: 320 MB; en una GPU integrada puede doler.
+- Las salas 1 y 3 tienen las cosas más juntas de lo que pide la guía; se decide con jugadores.
+- El simulador no anota qué arma remata, solo el daño.
+- Falta la prueba de siluetas en negro a 50 px. `--greybox` y los menús no se tocaron.
+
+## 2026-12-26 · Claude: piloto de calidad visual (Horno y Runners)
+
+**Rama:** `claude/dazzling-gates-75mvlu`. Sin PR.
+
+**Pedido de Karma:** «esperaba un aumento de calidad y no que se mantenga el arte pixeleado o arte como de 1996». Queda anulada la dirección de 1996 ([09 §1](09_ARTE_Y_AUDIO.md#1-dirección)).
+
+**Qué hay ahora:**
+- **Patio 7 rehecho:** 15 materiales con relieve y brillo, luz horneada en tres direcciones, piso mojado que refleja, chimenea redonda, bocas en arco con fuego, ductos, faroles, rieles, chispas y humo. Colisiones y medidas, iguales.
+- **Los ocho Runners** con pintura metálica, cantos biselados y ruedas con tacos. El Amaru cambió de forma: serpiente blindada. Contorno más fino de cerca. Sombra de contacto.
+- **Todo el nivel** recibe cielo nuevo, revelado AgX, resplandor, MSAA 4× y anisotropía.
+- **Opciones → «Reflejos en el piso»** apaga el segundo dibujado.
+
+**Pendiente o sin verificar:**
+- **Fps en una tarjeta real:** sin medir. El reflejo duplica los triángulos: 100 209 contra 50 535 ([09 §3](09_ARTE_Y_AUDIO.md#3-presupuestos-técnicos)).
+- Nadie lo jugó. Siete Runners conservan su forma y solo ganaron acabado.
+- La vista `--greybox` y los menús no se tocaron.
+
+## 2026-12-25 · Claude (segunda tanda): lecciones del repo de skills y cuatro patios nuevos
+
+**Rama:** `claude/dazzling-gates-75mvlu`, sobre `main` (`e968610`). Sin PR: Karma pidió que se le pregunte antes de llevarla a `main`.
+
+**Pedido de Karma:** aplicar a PURGA lo aprendido en su repo de skills, dejar una tabla de lecciones y ampliar los mapas («es muy importante»), ya con permiso para mover medidas y colisiones.
+
+**Qué hay ahora:**
+- **Tabla de lecciones:** [12_LECCIONES_SKILLS.md](12_LECCIONES_SKILLS.md). De los seis cursos de Domestika, solo tres dejaron rastro en el repo de skills; de worldbuilding, pixel art y diseño de videojuegos no hay nada con ese nombre.
+- **Cuatro patios** en las esquinas del Dominio 1, con un hito y algo propio que hacer en cada uno: [ficha](dominios/01_penal_altiplano.md#patios-2026-12-25-pedido-de-karma). Un tercio más de piso; las salas forman un anillo.
+- **Modelos propios** para cajas de armas, torre de fusión, portal de ascenso y portales de enlace: [`art/props/`](../art/props).
+- **El cartel del portal dice lo que falta** («FALTAN 2 BAJAS», «PORTAL ABIERTO») y ya no se encima con «ÁREA 0».
+- **Manejo:** se cae más rápido de lo que se sube, la tecla de dirección entra en 0,17 s y la palanca lleva curva. Vibración y sacudida cortas en golpes, con interruptor en Opciones.
+- **Sonido:** música propia por capas, motor con cinco marchas, golpes por material y un ambiente por lugar. Todo sintetizado: [09 §5](09_ARTE_Y_AUDIO.md#5-audio).
+
+**Medidas, antes y después.** 24 rondas solo de bots en cada lado (mismas 4 semillas, rondas de 300 s):
+
+| Por ronda | Ronda 1 | Ronda 2 | Ronda 3 |
+|---|---:|---:|---:|
+| Bajas | 10,6 → 10,9 | 13,0 → 13,1 | 15,2 → 16,5 |
+| Bots que cumplen la cuota, de 7 | 4,4 → 4,3 | 2,1 → 2,6 | 1,9 → 1,8 |
+| Segundo en que la cumplen, de media | 157 → 156 | 198 → 205 | 235 → 212 |
+| Tiempo con un rival a la vista | 27 → 30 % | 32 → 30 % | 29 → 29 % |
+| Tiempo solo en su zona | 3 → 11 % | 6 → 12 % | 6 → 14 % |
+| Tiempo en patios | 6 % | 10 % | 10 % |
+
+- **El equilibrio no se movió:** las diferencias entran en el ruido de la muestra, menos el tiempo a solas, que sube, como toca en un mapa más grande. No se tocó ningún número de armas, cuota ni Purga.
+- **Escapan los 69 bots que cumplieron la cuota** (antes, 65 de 67).
+- **Huida desde el fondo de la sala 4:** 14,5 s hasta el hub y 14 m de ventaja en el peor momento, arrancando a 10 s de la sirena. Es la salida más justa del mapa; las demás van sobradas.
+- **Rendimiento** (`bench_domain01`, 45 s, ronda 3): pico de 90 llamadas (antes 103; máximo 300) y 34 894 triángulos (antes 23 974; máximo 80 000). Armar el nivel tarda lo mismo, unos 80 ms.
+
+**Fallo viejo arreglado de paso:** la malla de los bots guardaba el suelo encerrado dentro de bloques macizos. Un bot pegado a un muro grueso podía quedarse sin ruta varios segundos.
+
+**Verificado:** `scripts/check_project.py` → 73 archivos, 606 pruebas, 20 381 aserciones, paquete aislado arranca; `check_gdscript.py` y `validate_data.py` limpios. La suite ya rozaba su tope de 5 minutos: ahora reparte las mismas pruebas en tres procesos y tarda la mitad. Miré capturas de todas las zonas; las láminas están en la ficha del Dominio.
+
+**Decisiones chicas que Karma puede revertir:** están en [12 §8](12_LECCIONES_SKILLS.md#8-decisiones-chicas-de-esta-tanda).
+
+**Pendiente o sin verificar:**
+- **Nadie ha manejado los patios ni ha oído el sonido nuevo.** Los recorrieron bots y un piloto automático; el audio está medido, no escuchado. También falta sentir la caída y la dirección nuevas.
+- **Fps en una GPU integrada.** Aquí se dibuja por software. Los patios suman cuatro imágenes de luz de 1024 × 1024.
+- Los bots usan los patios sobre todo de paso.
+- En la tabla quedan lecciones a medias: algo que se mueva en el hub y en las salas 1, 3 y 4, un descuido por lugar, desgaste en muros y rampas, suspensión.
+
 ## 2026-12-25 · Claude: arte del Dominio 1 hecho en Blender
 
 **Rama:** `claude/dazzling-gates-75mvlu`, sobre `main` (`14c35dd`). Va a `main` por el PR #21, a pedido de Karma («llévalo a main»). Tutorial en video, en página privada: https://claude.ai/artifact/Xd8cxVgybUzP43EML4pf9J
@@ -33,9 +116,7 @@
 **Pendiente o sin verificar:**
 - **Fps en una GPU integrada.** Aquí se dibuja por software. Las seis imágenes de luz van sin comprimir y ocupan entre 65 y 85 MB de memoria de video.
 - Nadie ha jugado con el arte puesto.
-- Desde los patios del fondo de la sala 4 no se comprobó si se reconoce la salida.
-- Pickups, torres y portales siguen siendo formas simples.
-- El cartel del portal dice siempre «PORTAL / CUMPLE TU CUOTA», incluso con la cuota cumplida, y de lejos se encima con «ÁREA 0» (`round_portal.tscn`).
+- ~~Desde los patios del fondo de la sala 4 no se comprobó si se reconoce la salida.~~ Se midió la huida en la entrada de arriba; que una persona la reconozca sigue sin probarse.
 - `--overview-preview --purge-preview` muestra un rato la cámara bajo el suelo del hub. Con `--greybox` pasa igual: es de antes y solo afecta a esa vista de demostración.
 
 ## 2026-12-24 · Claude (segunda tanda): la espera sigue a un bot, partida guardada, accesibilidad, inglés y benchmark

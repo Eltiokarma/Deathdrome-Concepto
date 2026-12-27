@@ -2,8 +2,8 @@ extends GutTest
 ## Siluetas de los Runners: presupuesto, anclajes, cajas distintas y enganche en el Runner.
 
 const VEHICLE := preload("res://entities/runner/runner.tscn")
-const MIN_TRIANGLES := 600
-const MAX_TRIANGLES := 1200
+const MIN_TRIANGLES := 1500
+const MAX_TRIANGLES := 12000
 ## Huella de colisión del Runner (runner.tscn) y lo que puede sobresalir una pieza pequeña.
 const HULL_SIZE := Vector3(1.0, 0.7, 2.2)
 const OVERHANG := Vector3(0.4, 0.3, 0.3)
@@ -72,18 +72,14 @@ func test_color_comes_from_stats_and_monochrome_drops_it() -> void:
 	var stats: RunnerStats = Balance.runner(&"wikuna")
 	var model: Node3D = autofree(RunnerModel.build(&"wikuna"))
 	var mesh: Mesh = (model.get_node(RunnerModel.MESH_NODE) as MeshInstance3D).mesh
-	var body := mesh.surface_get_material(0) as StandardMaterial3D
+	var body := mesh.surface_get_material(0) as ShaderMaterial
 	assert_eq(mesh.get_surface_count(), 1, "Un Runner es un solo dibujo, más el contorno")
-	var palette: Image = body.albedo_texture.get_image()
-	assert_eq(palette.get_pixel(RunnerMeshKit.Part.BODY, 0).to_html(), stats.color.to_html())
-	assert_eq(palette.get_pixel(RunnerMeshKit.Part.DARK, 0).to_html(),
-			RunnerModel.DARK_COLOR.to_html())
-	var glow: Image = body.emission_texture.get_image()
-	assert_eq(glow.get_pixel(RunnerMeshKit.Part.GLOW, 0).to_html(), stats.color.to_html())
-	assert_eq(glow.get_pixel(RunnerMeshKit.Part.BODY, 0), Color.BLACK, "El casco no brilla")
+	assert_eq(body.get_shader_parameter(&"body_color"), stats.color)
+	assert_eq(body.get_shader_parameter(&"dark_color"), RunnerModel.DARK_COLOR)
 	var outline := body.next_pass as ShaderMaterial
 	assert_not_null(outline, "El contorno es una segunda pasada del material")
-	assert_eq(outline.get_shader_parameter(&"outline_color"), stats.color)
+	assert_almost_eq((outline.get_shader_parameter(&"outline_color") as Color).h, stats.color.h,
+			0.01, "El contorno guarda el tono del Runner")
 	var grey: Node3D = autofree(RunnerModel.build_with_color(&"wikuna", Color.GRAY, true))
 	var grey_mesh: Mesh = (grey.get_node(RunnerModel.MESH_NODE) as MeshInstance3D).mesh
 	for surface: int in grey_mesh.get_surface_count():
@@ -116,3 +112,25 @@ func test_runner_wears_the_model_of_its_id_and_hides_it_on_death() -> void:
 	await wait_physics_frames(2)
 	assert_false(runner.model.visible, "Model se oculta al morir, con la silueta dentro")
 	assert_false(runner.model.get_node(Runner.VISUAL_NODE).is_visible_in_tree())
+
+
+## De lejos y en el reflejo se dibuja un casco simple: la misma caja, muchos menos triángulos.
+func test_the_far_hull_keeps_the_shape_and_costs_little() -> void:
+	for id: StringName in RunnerModel.ids():
+		var model: Node3D = autofree(RunnerModel.build(id))
+		var near := model.get_node(RunnerModel.MESH_NODE) as MeshInstance3D
+		var far := model.get_node(RunnerModel.FAR_NODE) as MeshInstance3D
+		@warning_ignore("integer_division")
+		assert_lte(far.mesh.get_faces().size() / 3, 1800, "Casco simple de %s" % id)
+		var gap: Vector3 = (near.mesh.get_aabb().size - far.mesh.get_aabb().size).abs()
+		assert_lt(maxf(gap.x, maxf(gap.y, gap.z)), 0.08, "%s cambia de tamaño al alejarse" % id)
+		assert_eq(near.visibility_range_end, far.visibility_range_begin, "Sin hueco ni doble")
+
+
+func test_the_mirror_draws_only_the_simple_hull() -> void:
+	var model: Node3D = autofree(RunnerModel.build(&"amaru"))
+	var twin := model.get_node(RunnerModel.MIRROR_NODE) as MeshInstance3D
+	assert_false(twin.visible, "Sin reflejo no se dibuja")
+	assert_eq(twin.layers & FloorMirror.HIDDEN, 0)
+	for hull: String in [RunnerModel.MESH_NODE, RunnerModel.FAR_NODE]:
+		assert_eq((model.get_node(hull) as MeshInstance3D).layers & ~FloorMirror.HIDDEN, 0)

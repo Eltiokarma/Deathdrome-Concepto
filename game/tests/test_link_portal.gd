@@ -298,7 +298,7 @@ func test_every_portal_stands_on_free_floor_with_a_clear_runway() -> void:
 					"%s: la torre %s no está en la pista de salida" % [id, reserve.name])
 
 
-func test_navigation_route_through_link_is_shorter_than_through_hub() -> void:
+func test_navigation_route_through_link_is_shorter_than_by_road() -> void:
 	sandbox.add_bots(0)
 	var navigation: DomainNavigation = sandbox.director.navigation
 	assert_true(navigation.is_ready())
@@ -306,8 +306,8 @@ func test_navigation_route_through_link_is_shorter_than_through_hub() -> void:
 	var to: Vector2 = greybox.room_point(-40, 186, 2)
 	var start := Vector3(from.x, 0, from.y)
 	var goal := Vector3(to.x, 0, to.y)
-	var through_hub: float = _length(navigation.path(start, goal))
-	assert_gt(through_hub, 500.0, "Sin enlaces, del fondo de la sala 1 al de la 2 por el hub")
+	var by_road: float = _length(navigation.path(start, goal))
+	assert_gt(by_road, 350.0, "Sin enlaces, del fondo de la sala 1 al de la 2 por el patio")
 	links.sync_navigation()
 	var route: PackedVector3Array = navigation.path(start, goal)
 	var entry: LinkPortal = links.portal(1, 2)
@@ -317,11 +317,12 @@ func test_navigation_route_through_link_is_shorter_than_through_hub() -> void:
 			"y acaba dentro de su boca: el resto se pide al otro lado")
 	var walked: float = _length(route) + _length(navigation.path(exit.exit_point(), goal))
 	assert_lt(walked, 150.0, "Metros conducidos por el enlace")
-	assert_lt(walked, through_hub * 0.3)
+	assert_lt(walked, by_road * 0.3)
 	# Una ronda con la sala 2 cerrada apaga el enlace: la ruta vuelve a ser la del hub.
 	greybox.set_gate_open(2, false)
 	links.sync_navigation()
-	assert_almost_eq(_length(navigation.path(start, goal)), through_hub, 1.0)
+	assert_gt(_length(navigation.path(start, goal)), by_road + 100.0,
+			"Con la sala 2 cerrada tampoco se pasa por el patio")
 	greybox.set_gate_open(2, true)
 	# En la Purga tampoco hay enlace para los bots.
 	clock.state = RoundManager.State.PURGE
@@ -339,8 +340,8 @@ func test_route_length_counts_the_link_as_its_crossing_cost() -> void:
 	var to: Vector2 = greybox.room_point(-40, 186, 2)
 	var start := Vector3(from.x, 0, from.y)
 	var goal := Vector3(to.x, 0, to.y)
-	var through_hub: float = navigation.route_length(start, goal)
-	assert_almost_eq(through_hub, _length(navigation.path(start, goal)), 0.01,
+	var by_road: float = navigation.route_length(start, goal)
+	assert_almost_eq(by_road, _length(navigation.path(start, goal)), 0.01,
 			"Sin enlaces, la ruta mide lo que suman sus tramos")
 	links.sync_navigation()
 	var entry: LinkPortal = links.portal(1, 2)
@@ -352,9 +353,9 @@ func test_route_length_counts_the_link_as_its_crossing_cost() -> void:
 	assert_almost_eq(navigation.route_length(start, goal), expected, 1.0,
 			"El salto cuenta su coste, no la recta entre las dos bocas")
 	assert_almost_eq(navigation.route_length(goal, start), expected, 1.0, "Igual de vuelta")
-	assert_lt(expected, through_hub * 0.3, "Por el portal, el fondo de la sala vecina queda cerca")
+	assert_lt(expected, by_road * 0.3, "Por el portal, el fondo de la sala vecina queda cerca")
 	gut.p("Fondo de sala 1 a fondo de sala 2: %.0f m por el hub, %.0f m por el portal"
-			% [through_hub, expected])
+			% [by_road, expected])
 
 
 ## La malla no entra en el cilindro de un portal: una ruta que no lo toma lo rodea.

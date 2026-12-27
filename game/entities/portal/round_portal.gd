@@ -2,12 +2,20 @@ class_name RoundPortal
 extends Node3D
 ## Portal selectivo: colisión por Runner, ascenso y tiempo de entrada inmutable.
 
+const CLOSED_COLOR := Color(0.2, 0.2, 0.2)
+const RING_GLOW := 1.0
+const OPEN_TEXT := "PORTAL ABIERTO"
+const AREA_TEXT := "ÁREA 0"
+const LABEL_COLOR := Color(1.0, 0.85, 0.43)
+
 @export var manager_path: NodePath
 @export var progress_path: NodePath
 @export var viewer_path: NodePath
 var _admitted: Array[Runner] = []
 var _journeys: Dictionary = {}
-var _material := StandardMaterial3D.new()
+var _material: ShaderMaterial = PropModels.own(CLOSED_COLOR, RING_GLOW)
+var _beam_material: ShaderMaterial = PropModels.own(CLOSED_COLOR, 0.0, PropModels.BEAM)
+var _beam: MeshInstance3D
 @onready var manager: RoundManager = get_node(manager_path)
 @onready var progress: RoundProgress = get_node(progress_path)
 @onready var viewer: Runner = get_node(viewer_path)
@@ -15,8 +23,15 @@ var _material := StandardMaterial3D.new()
 
 
 func _ready() -> void:
+	$Ring.mesh = PropModels.mesh("portals", &"round_ring")
 	$Ring.material_override = _material
-	_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	$Gate/Model.mesh = PropModels.mesh("portals", &"round_gate")
+	$Gate/Model.material_override = PropModels.shared(Color.WHITE, 1.0)
+	_beam = PropModels.instance("portals", &"round_beam", _beam_material)
+	_beam.name = "Beam"
+	_beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_beam)
+	_show_state()
 	$Entry.body_entered.connect(_on_entered)
 	EventBus.round_state_changed.connect(_on_state)
 
@@ -76,8 +91,36 @@ func _sync_gate() -> void:
 		if eligible(runner) and runner not in _admitted:
 			runner.add_collision_exception_with(gate)
 			_admitted.append(runner)
-	$Gate/Model.visible = not eligible(viewer) and not _journeys.has(viewer.get_instance_id())
-	_material.albedo_color = viewer.stats.color if eligible(viewer) else Color(0.2, 0.2, 0.2)
+	_show_state()
+
+
+## Lo que ve `viewer`: reja y lo que le falta, o la luz de su color y el paso libre.
+func _show_state() -> void:
+	var opened: bool = eligible(viewer)
+	var travelling: bool = _journeys.has(viewer.get_instance_id())
+	$Gate/Model.visible = not opened and not travelling
+	_beam.visible = opened
+	var color: Color = viewer.stats.color if opened or travelling else CLOSED_COLOR
+	_material.set_shader_parameter(&"accent", color)
+	_material.set_shader_parameter(&"glow", RING_GLOW if opened or travelling else 0.0)
+	_beam_material.set_shader_parameter(&"accent", color)
+	$Label.visible = not travelling
+	$Label.text = label_text()
+	$Label.modulate = color.lightened(0.8) if opened else LABEL_COLOR
+
+
+## Cartel sobre el podio: lo que le falta a `viewer`; fuera de la ronda, el nombre del lugar.
+func label_text() -> String:
+	if eligible(viewer):
+		return tr(OPEN_TEXT)
+	if manager.state in [RoundManager.State.LOADING, RoundManager.State.RESULTS]:
+		return tr(AREA_TEXT)
+	var missing: int = manager.quota - progress.kills_for(viewer)
+	if missing <= 0:
+		return tr(AREA_TEXT)
+	if missing == 1:
+		return tr(HudRoundPanel.MISSING_ONE_TEXT)
+	return tr(HudRoundPanel.MISSING_TEXT) % missing
 
 
 func _on_entered(body: Node3D) -> void:

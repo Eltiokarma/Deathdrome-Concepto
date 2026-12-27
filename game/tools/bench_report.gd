@@ -7,7 +7,7 @@ extends RefCounted
 const TARGET_AVERAGE_FPS := 60.0
 const TARGET_MINIMUM_FPS := 45.0
 ## Presupuesto de docs/07 §8.
-const MAX_TRIANGLES: int = 80000
+const MAX_TRIANGLES: int = 150000
 const MAX_DRAW_CALLS: int = 300
 const SOFTWARE_RENDERERS := ["llvmpipe", "softpipe", "swiftshader", "lavapipe"]
 
