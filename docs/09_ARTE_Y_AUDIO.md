@@ -28,7 +28,7 @@ Referencias de *sensación* (no de copia): arcades 3D de mediados de los 90, la 
 
 | Asset | Triángulos | Textura | Notas |
 |---|---|---|---|
-| Runner | 1 500–12 000 de cerca; ≤ 1 800 desde 16 m y en el reflejo | Material por código | Pintura con barniz, metal y caucho en un solo dibujo. Contorno de color por shader o *inverted hull* |
+| Runner | ≤ 16 500 de cerca; ≤ 2 600 desde 11 m y en contorno, sombra y reflejo | Tres de 1 024 px por Runner | Pintura, metal, vidrio y caucho en un solo dibujo ([art/runners](../art/runners/README.md)). Contorno de color desde 4 m |
 | Piloto | ≤ 200 | 64×64 | — |
 | Pickup | ≤ 1 000 | Color por vértice y desgaste por código | Gira y flota; una silueta por arma y defensa, una superficie ([art/props](../art/props/README.md)) |
 | Torre de fusión | ≤ 2 000 | Color por vértice y desgaste por código | Cargada: núcleo encendido y remate arriba. Descargada: apagada y con el remate caído |
@@ -57,7 +57,7 @@ Referencias de *sensación* (no de copia): arcades 3D de mediados de los 90, la 
 | Horno | 60 / 95 737 | 53 / 71 439 |
 | Andenes | 37 / 83 159 | 29 / 61 263 |
 
-Es una vista por zona, sin combate. Con ocho motos peleando, el pico es de **176 llamadas y 124 882 triángulos** (`bench_domain01`, unos 90 s de juego por ronda, rondas 2 y 3). La primera medición daba 171 492 y pasaba el tope. Lo que lo bajó: casco simple de las motos desde 16 m y en el reflejo; reflejo solo de las zonas a menos de 45 m; y esferas con pocos segmentos en chispas, piloto y proyectiles.
+Es una vista por zona, sin combate. Con ocho motos peleando, el pico es de **176 llamadas y 124 882 triángulos** (`bench_domain01`, unos 90 s de juego por ronda, rondas 2 y 3). Con los Runners nuevos (27-dic, tres peleas distintas) el peor pico es de **161 llamadas y 137 090 triángulos**. La primera medición daba 171 492 y pasaba el tope. Lo que lo bajó: casco simple de las motos de lejos (hoy, desde 11 m) y en el reflejo; reflejo solo de las zonas a menos de 45 m; y esferas con pocos segmentos en chispas, piloto y proyectiles.
 
 ### 3.1 Cómo se hace el arte de un Dominio
 

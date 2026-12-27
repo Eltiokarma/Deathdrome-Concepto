@@ -58,7 +58,7 @@ La guía de zonas distintas y la de objetos con pocos triángulos (`diseno-de-vi
 | Algo se mueve siempre | Aplicada | `DomainLife`: polvo en el rayo, panel que cuenta, volantes, foco que barre, bichos, agua, ichu, humo |
 | Pocas piezas, reordenadas | Ya estaba | Un módulo común para los cuatro patios y un atlas |
 | Dos zonas no coinciden en más de dos rasgos de siete | Aplicada en el plano | Tabla de las nueve zonas en [docs/09 §3.2](09_ARTE_Y_AUDIO.md#32-las-nueve-zonas-para-que-ninguna-se-confunda) |
-| Ocho siluetas negras de 50 px, juntas, se distinguen | Aplicada | [Las ocho, en cuatro vistas](runners/siluetas_negro.png), con el casco simple que se dibuja a esa distancia. El par más parecido es Puma y Supay, de tres cuartos |
+| Ocho siluetas negras de 50 px, juntas, se distinguen | Aplicada | [Las ocho, en cuatro vistas](runners/siluetas_negro.png), con el casco simple que se dibuja a esa distancia. Los pares más parecidos son Puma con Supay y Puma con Chikchi, por detrás |
 | Ocho capturas en gris y sin letreros, se distinguen | Aplicada | [Las nueve](dominios/img/01_zonas_en_gris.jpg). La entrada de la sala 4 salía floja por una cámara mal puesta: el pilar solo tapa la torre en una franja de unos 8 m detrás de él, y ahí estaba. Por donde entra el jugador, se ve entera. Lo juzgué yo, no un jugador |
 | Cambiar solo la luz no hace otra zona | Aplicada en el plano | Cada zona tiene su material, su hito y su movimiento |
 | El color que guía es el mismo en todas y no adorna | Ya estaba | Verde: salida al hub. Amarillo con negro: rampa. Rojo con blanco: torre |
@@ -104,7 +104,7 @@ La guía de zonas distintas y la de objetos con pocos triángulos (`diseno-de-vi
 | Sacudida de menos de medio segundo, apagable | Aplicada | 0,35 s como máximo; mismo archivo |
 | Cámara con pereza | Ya estaba | `camera.turn_response` |
 | La inclinación manda el giro | No aplica | Los Runners giran como naves; cambiarlo es otro juego y otro equilibrio |
-| Suspensión con recorrido | Falta | La pose se suaviza, pero el chasis no se hunde al caer |
+| Suspensión con recorrido | Aplicada | El casco se hunde al caer y cada rueda busca su suelo: `runner_pose.gd` |
 | Paso fijo | Ya estaba | 60 por segundo |
 
 ## 7. Música y sonido
@@ -139,7 +139,7 @@ La guía de zonas distintas y la de objetos con pocos triángulos (`diseno-de-vi
 - El reflejo del piso llega a 95 m, solo repite las zonas a menos de 45 m, no repite partículas y se apaga en Opciones.
 - Cajas, torres y portales gastan más triángulos ([09 §3](09_ARTE_Y_AUDIO.md#3-presupuestos-técnicos)).
 - Los Andenes viven al atardecer y el resto de noche: es lo que más los separa.
-- De lejos (16 m) y en el reflejo, las motos usan un casco simple con la misma silueta.
+- De lejos (11 m) y en el reflejo, las motos usan un casco simple con la misma silueta.
 - El arco de golpe sale para cualquier daño y dura 1,4 s.
 
 ## 9. Diseño: ritmo, rutas, armas y rivales

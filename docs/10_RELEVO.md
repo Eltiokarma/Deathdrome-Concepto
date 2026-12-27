@@ -1,18 +1,35 @@
 # Relevo de trabajo — Codex / Claude
 
+## 2026-12-27 · Claude: los ocho Runners, de nuevo
+
+**Rama:** `claude/dazzling-gates-75mvlu`. Sin PR: se pregunta antes de llevarla a `main`.
+
+**Pedido de Karma:** «mejoremos los vehículos, con los skills». La vara es la del 26: nada pixeleado ni de 1996. No tiene Godot: lo visible se le muestra en video.
+
+**Qué hay ahora:**
+- **Ocho modelos nuevos** ([antes y ahora](runners/antes_ahora.jpg)) con pintura, juntas, pernos, barro y desgaste propios. Se hacen por código en [`art/runners/`](../art/runners/README.md); `runner_mesh_kit.gd` ya no existe.
+- **Ruedas que giran y doblan, y suspensión** (`RunnerPose`). Solo se ve: manejo, colisión y balance no cambiaron.
+- **Luz blanca adelante, roja atrás;** la roja sube al frenar.
+- **Costo:** peor pico de 161 llamadas y 137 090 triángulos con ocho peleando (topes 300 y 150 000). La primera versión daba 185 362: el contorno y la sombra repetían el modelo fino. Ahora salen del simple.
+
+**Pendiente o sin verificar:**
+- **Nadie lo jugó y los fps no están medidos** en una tarjeta real. Las imágenes suman 24 de 1 024 px.
+- La versión de navegador y de Windows que tiene Karma es la anterior.
+- Las orugas del Chikchi no se mueven. Por detrás y en negro, Puma y Chikchi se parecen más que antes.
+
 ## 2026-12-27 · Claude: a `main`, versión para probar y pendientes de la tanda anterior
 
-**Rama:** `claude/dazzling-gates-75mvlu`. La tanda del 26 ya está en `main` (PR #22). Lo de abajo marcado con (rama) todavía no.
+**Rama:** `claude/dazzling-gates-75mvlu`. Todo está en `main` (PR #22 y #23).
 
 **Pedido de Karma:** llevar el arte a `main`, una versión que se juegue sin instalar Godot y en privado, un video del estado actual, y seguir con los pendientes.
 
 **Qué hay ahora:**
 - **Versión de navegador y de Windows:** presets en `game/export_presets.cfg` y pasos en el [README](../README.md#datos-y-exportación). Se entregan en privado: una *release* de este repo sería pública.
-- **Para que ande en el navegador:** el banco de sonido escribe un sonido por fotograma si no hay hilos; el piso ya no se dibuja sobre la misma imagen que lee; flechas y ⚠ con letra propia; Barrera en Mayús, porque Ctrl + W cierra la pestaña, y sin botón «Salir» (rama).
+- **Para que ande en el navegador:** el banco de sonido escribe un sonido por fotograma si no hay hilos; el piso ya no se dibuja sobre la misma imagen que lee; flechas y ⚠ con letra propia; Barrera en Mayús, porque Ctrl + W cierra la pestaña, y sin botón «Salir».
 - **Opciones → «Texturas detalladas»:** apagado, 118 MB menos para gráficos integrados.
 - **Entrada de la sala 4:** no había nada que mover. El pilar solo tapa la torre en unos 8 m detrás de él, y ahí estaba mi cámara de capturas; por donde entra el jugador se ve entera.
-- **Siluetas en negro a 50 px:** las ocho se distinguen ([lámina](runners/siluetas_negro.png)) (rama).
-- **Qué arma remata:** ya se anota, y ninguna domina ([12 §10](12_LECCIONES_SKILLS.md#10-lo-medido-con-la-guía-de-diseño)) (rama).
+- **Siluetas en negro a 50 px:** las ocho se distinguen ([lámina](runners/siluetas_negro.png)).
+- **Qué arma remata:** ya se anota, y ninguna domina ([12 §10](12_LECCIONES_SKILLS.md#10-lo-medido-con-la-guía-de-diseño)).
 - **CI:** los videos pasaban de 10 min con el arte nuevo. Ahora comparten la importación y se dibujan livianos; no se quitó ninguno.
 
 **Qué mirar en una máquina real:**

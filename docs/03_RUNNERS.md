@@ -56,11 +56,12 @@ TTK medido con un atacante de armas 3 (×1.00).
 
 1. **Silueta primero.** A 40 m y a 640×360 tienen que distinguirse sin color. Prueba: render en escala de grises a 64×36 px; si dos se confunden, se rediseña.
 2. **Color único y saturado** por Runner. Ese color se usa en: contorno del modelo, estela de barrera, marcador de fijación, HUD del jugador y nombre en el kill feed.
-3. **Presupuesto:** 600–1 200 triángulos, una textura de 256×256, sin mapas normales (estética retro).
+3. **Presupuesto:** hasta 16 500 triángulos de cerca y 2 600 desde 11 m; tres imágenes de 1 024 px (color, superficie y relieve).
 4. **Puntos de anclaje** en el modelo: `Muzzle` (láser), `RearEmitter` (barrera), `SecondaryMount`, `PilotEject`, `CameraTarget`.
 
-**Estado (2026-12-22):** las ocho siluetas existen como modelos construidos por código (`game/entities/runner/runner_model.gd`, 604–1 180 triángulos, contorno del color del Runner y los cinco anclajes como `Marker3D`). La prueba de silueta se repite con `res://tools/runner_contact_sheet.tscn` (necesita render: `xvfb-run`). Faltan la textura de 256×256, las ruedas que giren y conectar los anclajes a armas y cámara; a 40 m, Puma y Kuntur son los más parecidos de perfil. **2026-12-27:** en negro y a 50 px las ocho se distinguen ([lámina](runners/siluetas_negro.png)).
 5. **Pilotos**: nombres de convicto generados por partida (lista en `data/convicts.json`, a crear en M5), mostrados en el kill feed como `NOMBRE (RUNNER)`.
+
+**Estado (2026-12-27):** los ocho están modelados y pintados de nuevo en [`art/runners/`](../art/runners/README.md) ([antes y ahora](runners/antes_ahora.jpg)). Las ruedas giran con la velocidad real y las de adelante doblan; el casco se hunde al caer, cabecea al frenar y se ladea en la curva (`RunnerPose`). Es solo visual: no cambia ni el manejo ni la colisión. En negro y a 50 px se distinguen ([lámina](runners/siluetas_negro.png)); los pares más parecidos, vistos por detrás, son Puma con Supay, a los que separan los cuernos, y Puma con Chikchi. La hoja se repite con `res://tools/runner_contact_sheet.tscn` (necesita render: `xvfb-run`). Falta conectar los anclajes a armas y cámara.
 
 ## 4. Desbloqueo
 
