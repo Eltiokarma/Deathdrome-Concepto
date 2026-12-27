@@ -57,5 +57,7 @@ void fragment() {
 	EMISSION = mirror * fresnel * shine * shine * surface.r * reflection * 1.6;
 	// Faros adelante; atrás, rojo tenue que se enciende al frenar.
 	float tail = step(0.0, along);
-	EMISSION += ALBEDO * surface.a * lamp_energy * mix(1.0, 0.45 + 1.5 * brake, tail * step(paint.a, 0.5));
+	// Al frenar también se llena lo que iba apagado adentro del marco (`glow` bajo en la imagen).
+	float lamp = mix(surface.a, max(surface.a, 0.8 * step(0.02, surface.a)), brake * tail);
+	EMISSION += ALBEDO * lamp * lamp_energy * mix(1.0, 0.45 + 1.5 * brake, tail * step(paint.a, 0.5));
 }

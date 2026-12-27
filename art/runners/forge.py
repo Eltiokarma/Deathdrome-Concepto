@@ -37,6 +37,9 @@ def curve(points, steps=6):
 
 
 class Vehicle:
+    # Canto mínimo, en un solo paso. A 2,5 m de la cola, 9 mm son 3 px: menos no se ve.
+    slim_bevel = 0.0
+
     def __init__(self, name):
         bpy.ops.wm.read_factory_settings(use_empty=True)
         self.name, self.items, self.wheels = name, [], []
@@ -62,6 +65,8 @@ class Vehicle:
 
     def _bevel(self, item, width, segments=2):
         if width:
+            if self.slim_bevel:
+                width, segments = max(width, self.slim_bevel), 1
             mod = item.modifiers.new("b", "BEVEL")
             mod.width, mod.segments, mod.limit_method = width, segments, "ANGLE"
             mod.angle_limit, mod.use_clamp_overlap = CREASE, True
