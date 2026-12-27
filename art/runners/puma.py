@@ -1,4 +1,8 @@
-"""Puma: felino agazapado. Ancas altas, orejas en punta y ojos de gato como luz de atrás."""
+"""Puma: gato agazapado visto de atrás. Cuerpo bajo, orejas en las esquinas y ojos de luz.
+
+Las orejas van sobre las ancas, no en el techo: así el lomo queda hundido entre ellas y en negro
+no se confunde con la torreta del Chikchi ni con los cuernos del Supay (docs/03 §3).
+"""
 from forge import *
 from paint import *
 
@@ -20,7 +24,7 @@ def ring(v, outer, inner, z0, z1, paint, **more):
 def build():
     v = Vehicle(NAME)
     v.slim_bevel = .009
-    front, rear = (-0.68, 0.225), (0.68, 0.265)
+    front, rear = (-0.68, 0.20), (0.68, 0.265)
 
     def row(z, floor, belly, sill, wide, mid, shoulder, crown, deck, top, arm=None):
         """floor/belly: panza; wide: semiancho; shoulder: alto del guardabarros; top: lomo."""
@@ -29,47 +33,51 @@ def build():
                     (wide * .50, deck), (0, top)])
 
     body = [
-        row(-1.17, .13, .22, .14, .31, .17, .205, .93, .21, .215),
-        row(-1.08, .10, .28, .12, .41, .19, .27, .94, .245, .25),
-        row(-0.92, .09, .30, .11, .485, .25, .47, .84, .30, .305, (.30, .42)),
-        row(-0.70, .09, .30, .11, .51, .30, .60, .78, .34, .345, (.285, .56)),
-        row(-0.48, .09, .30, .11, .485, .27, .53, .80, .375, .39, (.29, .48)),
-        row(-0.20, .09, .32, .11, .39, .23, .36, .93, .42, .43),
-        row(0.12, .09, .32, .11, .375, .24, .385, .95, .44, .44),
-        row(0.42, .09, .32, .12, .490, .30, .625, .84, .43, .43, (.305, .535)),
-        row(0.68, .11, .30, .14, .545, .36, .775, .80, .425, .42, (.30, .665)),
-        row(0.92, .16, .30, .19, .530, .36, .665, .84, .435, .43, (.315, .585)),
-        row(1.12, .23, .30, .25, .455, .36, .50, .90, .485, .485),
+        row(-1.17, .10, .20, .11, .27, .14, .170, .93, .175, .180),
+        row(-1.08, .08, .25, .10, .37, .155, .230, .94, .200, .205),
+        row(-0.92, .08, .26, .10, .43, .21, .40, .84, .235, .24, (.255, .355)),
+        row(-0.70, .08, .26, .10, .455, .26, .535, .78, .265, .27, (.245, .500)),
+        row(-0.48, .08, .26, .10, .43, .23, .455, .80, .29, .305, (.25, .405)),
+        row(-0.20, .09, .29, .11, .35, .20, .315, .93, .32, .33),
+        row(0.12, .09, .32, .11, .36, .21, .33, .95, .335, .335),
+        row(0.42, .09, .32, .12, .485, .30, .575, .84, .335, .335, (.305, .50)),
+        row(0.68, .11, .30, .14, .545, .36, .745, .80, .345, .34, (.29, .665)),
+        row(0.92, .16, .30, .19, .530, .36, .62, .84, .36, .355, (.31, .55)),
+        row(1.12, .23, .30, .25, .455, .34, .46, .90, .435, .435),
     ]
     v.shell(body, BODY, crease={2: .5, 4: .25}, ends=.75, cuts=(
-        arch(front[0], front[1], .248, .305), arch(rear[0], rear[1], .289, .30),
+        arch(front[0], front[1], .222, .262), arch(rear[0], rear[1], .289, .345),
         notch((.455, .235, .235), (.17, .15, .30), (0, -14, 0), (1, .8)),      # toma lateral
         notch((0, .175, -1.17), (.40, .055, .16), both=False),                    # boca
         notch((0, .345, 1.14), (.79, .145, .12), both=False),                       # panel trasero
     ))
     # Cabina: gota de vidrio con techo de chapa, baja y corrida hacia atrás.
-    glass = [(-0.40, .10, .17, .395), (-0.24, .215, .27, .475), (-0.02, .265, .31, .575),
-             (0.22, .27, .31, .605), (0.46, .235, .29, .575), (0.72, .15, .22, .50)]
-    v.shell([(z, [(0, .36), (low + .02, .36), (low, .41), (high * .80, top - .035),
+    glass = [(-0.40, .09, .15, .285), (-0.24, .195, .245, .345), (-0.02, .245, .29, .42),
+             (0.22, .255, .295, .445), (0.46, .225, .28, .425), (0.72, .14, .21, .375)]
+    v.shell([(z, [(0, .24), (low + .02, .24), (low, .28), (high * .80, top - .030),
                   (high * .42, top), (0, top + .006)]) for z, high, low, top in glass],
             GLASS, crease={3: .35}, ends=.2, thin=.45)
-    roof = [(-0.05, .15, .582), (0.10, .19, .612), (0.28, .195, .622), (0.50, .16, .59),
-            (0.80, .09, .51)]
+    roof = [(-0.05, .14, .426), (0.10, .18, .452), (0.28, .185, .460), (0.50, .15, .436),
+            (0.80, .08, .350)]
     v.shell([(z, [(0, y - .03), (w, y - .035), (w * 1.02, y - .012), (w * .7, y + .004),
                   (0, y + .012)]) for z, w, y in roof], BODY, crease={2: .6}, ends=.6, thin=.5)
-    # Orejas: triangulares, con la punta afuera; de costado también acaban en punta.
-    for z0, z1, paint, k in ((.34, .44, BODY, 1.0), (.325, .36, DARK, .66)):
-        base = [(.085, .55), (.262, .53), (.315, .805)]
-        mid = [sum(p[i] for p in base) / 3 for i in (0, 1)]
-        tri = [(mid[0] + (x - mid[0]) * k, mid[1] + (y - mid[1]) * k) for x, y in base]
-        tip = (z0 + z1) / 2
-        v.solid([(x, y, tip + (z - tip) * (.35 if x == tri[2][0] else 1.25)) for z in (z0, z1)
-                 for x, y in tri],
-                [(0, 1, 2), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)], paint, bevel=.010)
+    # Orejas sobre las ancas: triángulo ancho visto de atrás, aleta echada adelante de costado.
+    def ear(line_, lift, deep, paint, back=.985, **more):
+        """Contorno visto de atrás; se afina hacia la punta y se inclina hacia adelante."""
+        n, points = len(line_), []
+        for thick in (0, 1):
+            for px, py in line_:
+                t = min(max((py - .42) / .40, 0), 1)      # 0 en el anca, 1 en la punta
+                points.append((px, py, back - .10 * t - thick * (.022 + deep * (1 - t) ** 1.4) - lift))
+        v.solid(points, [tuple(range(n)), tuple(range(n, 2 * n))] +
+                [(i, (i + 1) % n, (i + 1) % n + n, i + n) for i in range(n)], paint, **more)
+
+    ear([(.215, .345), (.500, .345), (.518, .55), (.512, .69), (.485, .82), (.415, .735), (.31, .585)],
+        0, .30, BODY, bevel=.012)
     # Ojos rasgados con ceja, y colmillos del labio.
-    v.stick(.300, -0.985, (.175, .030, .062), HEAD, lift=.004, yaw=-26, roll=6, bevel=.008)
-    v.stick(.305, -0.945, (.215, .030, .040), SECOND, lift=.012, yaw=-26, roll=6, bevel=.006)
-    v.slab([(0, -1.205), (.20, -1.185), (.36, -1.10), (.41, -.98), (.30, -.98), (0, -1.0)], .095,
+    v.stick(.292, -0.985, (.150, .024, .058), HEAD, lift=.003, yaw=-26, roll=6, bevel=.008)
+    v.stick(.294, -0.945, (.175, .024, .034), SECOND, lift=.008, yaw=-26, roll=6, bevel=.006)
+    v.slab([(0, -1.205), (.20, -1.185), (.32, -1.10), (.36, -.98), (.30, -.98), (0, -1.0)], .095,
            .018, SECOND, bevel=.005, both=True)
     v.box((.155, .125, -1.165), (.022, .07, .03), METAL, turn=(12, 0, 0), taper=(.5, .5), bevel=.004)
     # Bajos, faldón y difusor.
@@ -96,22 +104,21 @@ def build():
     v.lathe(can, METAL, center=(.052, .225, 1.05), axis="z", sides=20, both=True)
     v.lathe([(.003, 0), (.032, 0), (.032, .012), (.003, .012)], DARK, center=(.052, .225, 1.07),
             axis="z", sides=14)
-    # Cola: alerón partido como cola levantada, y espejos.
-    v.slab([(.07, 1.0), (.40, .97), (.44, 1.03), (.43, 1.14), (.07, 1.17)], .535, .016, BODY,
-           turn=(0, 0, 0))
-    v.plate([(.96, .47), (1.05, .47), (1.10, .515), (1.0, .518)], .02, SECOND, center=(.34, 0, 0))
-    v.tube(curve([(.245, .455, -.20), (.305, .485, -.21), (.345, .49, -.20)], 3), .011, SECOND, 8)
-    v.box((.365, .50, -.19), (.075, .045, .06), BODY, turn=(0, -14, 0), taper=(.9, .7), bevel=.010)
+    # Labio de cola a ras del lomo, y espejos.
+    v.slab([(-.40, 1.0), (0, 1.03), (.40, 1.0), (.44, 1.05), (.43, 1.155), (0, 1.18), (-.43, 1.155),
+            (-.44, 1.05)], .452, .018, BODY, both=False)
+    v.tube(curve([(.215, .315, -.20), (.285, .355, -.21), (.325, .365, -.20)], 3), .011, SECOND, 8)
+    v.box((.345, .375, -.19), (.075, .045, .06), BODY, turn=(0, -14, 0), taper=(.9, .7), bevel=.010)
     # Rejillas del motor, apoyadas en el techo.
     for k in range(4):
         v.stick(.058 - .004 * k, .50 + k * .066, (.075 - .008 * k, .012, .030), SECOND, lift=.005,
                 bevel=.003, density=.6)
     fw = v.wheel_kind(front[1], .175, spokes=5)
     rw = v.wheel_kind(rear[1], .215, spokes=5)
-    v.wheel(fw, .405, front[0], steer=True)
+    v.wheel(fw, .355, front[0], steer=True)
     v.wheel(rw, .415, rear[0])
-    v.anchors = {"Muzzle": (0, .2, -1.2), "RearEmitter": (0, .3, 1.16), "SecondaryMount": (0, .62, .4),
-                 "PilotEject": (0, .6, .15)}
+    v.anchors = {"Muzzle": (0, .2, -1.2), "RearEmitter": (0, .3, 1.16), "SecondaryMount": (0, .54, .4),
+                 "PilotEject": (0, .54, .15)}
     return v
 
 
@@ -124,10 +131,17 @@ def livery(s):
     s.fill(np.abs(y - edge) - .009, (.022, .02, .022), where=s.body & (y < .4))
     # Zarpazos en las ancas: cuatro tajos que se afinan.
     for k in range(4):
-        z0, y0 = .30 + k * .085, .60 - k * .012
+        z0, y0 = .30 + k * .085, .66 - k * .012
         d = line(z, y, [(z0, y0), (z0 + .10, y0 - .16), (z0 + .13, y0 - .30)])
         thick = .019 * np.clip((y - (y0 - .31)) / .30, 0, 1) ** .6 * np.clip((y0 + .10 - y) / .10, 0, 1)
         s.fill(d - thick, (.022, .02, .022), where=(x > .33) & (z > .2))
+    # Y tres en la espalda de cada oreja, para que no sea un triángulo liso.
+    ear = (s.part == BODY) & (s.n[..., 2] > .4) & (z > .8) & (z < 1.0) & (y > .575) & (x > .2)
+    for k in range(3):
+        x0, y0, long = .474 - k * .052, .735 - k * .062, .20 - k * .03
+        d = line(x, y, [(x0, y0), (x0 - .022, y0 - long * .5), (x0 - .060, y0 - long)])
+        s.fill(d - .0125 * np.clip((y - y0 + long) / long, 0, 1) ** .6 * np.clip((y0 + .05 - y) / .05, 0, 1),
+               (.022, .02, .022), where=ear)
     # Raya del lomo, partida en dos, hasta la nariz.
     s.fill(np.abs(x - .058) - .024, (.022, .02, .022), where=(~s.side) & (y > .15) & (s.n[..., 1] > .2))
     # Chapas: capó, puerta, guardafangos y tapa del motor.
@@ -136,11 +150,11 @@ def livery(s):
     s.seam(line(z, y, [(-.30, .42), (-.27, .15), (.13, .15), (.20, .30), (.17, .44)]), s.side)
     s.seam(np.abs(z + .43), (y < .60) & (x > .25))
     s.seam(line(z, y, [(.42, .62), (.40, .40), (.37, .10)]), s.side)
-    s.seam(line(x, z, [(0, 1.0), (.26, .98), (.30, .56), (.24, .46)]), up & (z > .4) & (y < .6))
+    s.seam(line(x, z, [(0, .97), (.19, .95), (.225, .62), (.19, .46)]), up & (z > .4) & (y < .45))
     s.bolts(x, z, [(.215, -.93), (.215, -.75), (.215, -.55), (.12, -.94)], up & (z < -.3))
     s.bolts(z, y, [(-.24, .19), (.09, .19), (-.255, .36), (.14, .36), (-.46, .20), (-.46, .30)], s.side, .0055)
     # Tapa de atrás: junta con filo claro abajo, y pernos.
-    back = (s.n[..., 2] > .5) & (s.part == BODY)
+    back = (s.n[..., 2] > .5) & (s.part == BODY) & (z > 1.0)
     s.seam(np.abs(y - .452), back & (x < .44), width=.0105, depth=.004)
     s.over(ramp(.004, .002, np.abs(y - .440)) * back * (x < .44), (1, .95, .85), 1., k=.5)
     s.seam(np.abs(x - .425), back)
