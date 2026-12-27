@@ -68,11 +68,14 @@ func test_the_floor_reflects_only_nearby_zones() -> void:
 			mirror = child
 	assert_not_null(mirror)
 	mirror.mark_near(Vector3(0, 2, 0))
-	var near: Array[StringName] = []
+	var near: Array[MeshInstance3D] = []
 	for mesh: MeshInstance3D in mirror._zones:
-		assert_eq(mesh.layers & DomainArt.RENDER_LAYER, DomainArt.RENDER_LAYER)
-		if mesh.layers & FloorMirror.NEAR_LAYER:
-			near.append(mesh.get_parent().name)
-	assert_has(near, &"Hub")
-	for far: StringName in [&"Room1", &"Room4", &"Patio7"]:
-		assert_does_not_have(near, far)
+		assert_eq(mesh.layers, FloorMirror.NEAR_LAYER)
+		var dry: ShaderMaterial = mesh.material_override
+		assert_null(dry.get_shader_parameter(&"mirror"), "No se lee a sí mismo")
+		if mesh.visible:
+			near.append(mesh)
+	assert_gt(near.size(), 0)
+	assert_lt(near.size(), mirror._zones.size())
+	for mesh: MeshInstance3D in near:
+		assert_lt(Vector2(mesh.position.x, mesh.position.z).length(), 70.0, "Solo hub y corredores")
