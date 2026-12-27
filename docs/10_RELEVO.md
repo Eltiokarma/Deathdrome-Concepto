@@ -1,5 +1,25 @@
 # Relevo de trabajo — Codex / Claude
 
+## 2026-12-27 · Claude: práctica de los cursos en el Puma
+
+**Rama:** `claude/dazzling-gates-75mvlu` (se hizo en `claude/practica-reglas-vehiculos`). `main` no se tocó.
+
+**Pedido de Karma:** contrastar la teoría de los cursos con otras fuentes y practicarla. Vio el antes y el ahora, y pidió sumar el Puma.
+
+**Qué cambió:**
+- **Puma:** luz de atrás con contorno que alumbra en marcha y se llena al frenar, luz de costado, orejas en punta, cantos de un solo paso y placa con la huella. Las aletas ya no cruzan los escapes ni las rejillas el vidrio.
+- **Sombreador del casco:** lo que lleva luz baja dentro del marco (`glow` de 0,02 a 0,8) se enciende con el freno. En los otros siete solo alcanza al filo de cada luz (unos cientos de píxeles de la imagen).
+- **`Vehicle.slim_bevel`** en `forge.py`: canto mínimo en un paso. Solo lo usa el Puma; otro Runner lo activa con una línea.
+- **`res://tools/runner_chase_shots.tscn`:** fotos de un Runner con la cámara de persecución, y en negro a 3,6, 12 y 30 m.
+- **Costo:** 13 344 triángulos en vez de 15 274; de lejos, 2 390.
+
+**Medido y descartado:** sombra multiplicada en el color, volumen pintado en tres capas, dientes en la llanta y parachoques en U.
+
+**Pendiente o sin verificar:**
+- **La silueta no mejoró:** por detrás y en negro, Puma y Chikchi comparten 0,84 del área (antes 0,83). Manda el bulto del cuerpo, no las orejas.
+- La lámina de siluetas y la de antes y ahora muestran el Puma anterior.
+- Nadie lo jugó y los fps no están medidos.
+
 ## 2026-12-27 · Claude: los ocho Runners, de nuevo
 
 **Rama:** `claude/dazzling-gates-75mvlu`. Sin PR: se pregunta antes de llevarla a `main`.
