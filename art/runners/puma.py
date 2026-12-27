@@ -168,4 +168,4 @@ def livery(s):
     # Posición: manda el contorno. Al frenar el sombreador llena también lo de adentro.
     inner = (s.part == TAIL) & (z < 1.122) & (np.abs(y - .34) < .042) & (x > .14) & (x < .368)
     s.glow[inner], s.color[inner] = .05, (.30, .008, .004)
-    s.finish()
+    s.finish(age=0.55)

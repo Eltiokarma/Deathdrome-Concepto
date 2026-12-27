@@ -118,4 +118,4 @@ def livery(s):
     s.seam(line(x, z, [(.20, -.30), (.38, -.02), (.385, .60)]), up & wing)
     s.seam(np.abs(z - .22), up & wing & (x < .385))
     s.bolts(x, z, [(.225, -.18), (.25, .02), (.25, .42), (.36, .10), (.36, .50), (.29, .60)], up & wing, .0055)
-    s.finish(mud=.8, mud_top=.24, dust=(.17, .14, .105))
+    s.finish(mud=.8, mud_top=.24, dust=(.17, .14, .105), age=0.4)

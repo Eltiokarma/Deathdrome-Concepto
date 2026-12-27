@@ -1,8 +1,10 @@
 shader_type spatial;
 // Casco de los Runners: pintura, relieve y desgaste horneados por art/runners/build.py.
-// El color del Runner entra por el alfa de `color_map`; las normales van en los ejes del modelo.
+// `color_map` ya trae el color del Runner; su alfa dice qué cambia si se usa otro que `baked_color`.
+// Las normales van en los ejes del modelo.
 #include "res://entities/runner/runner_pose.gdshaderinc"
 uniform vec4 body_color : source_color = vec4(0.6, 0.3, 0.9, 1.0);
+uniform vec4 baked_color : source_color = vec4(0.6, 0.3, 0.9, 1.0);
 uniform sampler2D color_map : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D surface_map : filter_linear_mipmap_anisotropic;
 uniform sampler2D normal_map : filter_linear_mipmap_anisotropic;
@@ -37,14 +39,24 @@ vec3 surroundings(vec3 way, float rough) {
 void fragment() {
 	vec4 paint = texture(color_map, UV);
 	vec4 surface = texture(surface_map, UV);
-	vec3 bump = texture(normal_map, UV).xyz * 2.0 - 1.0;
+	vec4 shape = texture(normal_map, UV) * 2.0 - 1.0;
+	vec3 bump = shape.xyz;
 	bump.x *= side;
 	vec3 world_normal = normalize(mat3(MODEL_MATRIX) * (pose_turn(wheel) * bump));
 	NORMAL = normalize(mat3(VIEW_MATRIX) * world_normal);
-	ALBEDO = paint.rgb * mix(vec3(1.0), body_color.rgb, paint.a);
+	ALBEDO = paint.rgb * mix(vec3(1.0), body_color.rgb / max(baked_color.rgb, vec3(0.02)), paint.a);
 	ROUGHNESS = surface.g;
 	METALLIC = surface.b * 0.6;
 	SPECULAR = 0.5;
+	// Los dos lados comparten imagen: el alfa del relieve dice qué golpe y qué mugre lleva cada uno.
+	float scar = clamp(shape.w * side, 0.0, 1.0);
+	float grime = smoothstep(0.03, 0.4, scar) * 0.55;
+	float bare = smoothstep(0.55, 0.75, scar);
+	float torn = smoothstep(0.42, 0.5, scar) * (1.0 - bare);      // imprimante, antes de llegar al fierro
+	ALBEDO *= mix(vec3(1.0), vec3(0.42, 0.34, 0.27), grime);
+	ALBEDO = mix(mix(ALBEDO, vec3(0.42, 0.40, 0.37), torn), vec3(0.24, 0.17, 0.12), bare);
+	ROUGHNESS = mix(surface.g + grime * 0.3, 0.5, bare);
+	METALLIC = mix(METALLIC, 0.3, bare);
 	AO = surface.r;
 	AO_LIGHT_AFFECT = 0.35;
 	// Reflejo de barniz: poco de frente, casi espejo de canto.

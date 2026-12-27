@@ -98,6 +98,8 @@ func test_every_runner_has_its_own_paint() -> void:
 			var image := (paint as ShaderMaterial).get_shader_parameter(map) as Texture2D
 			assert_not_null(image, "%s sin %s" % [id, map])
 			assert_string_contains(image.resource_path, String(id))
+		assert_eq((paint as ShaderMaterial).get_shader_parameter(&"baked_color"),
+				Balance.runner(id).color, "%s: cambió su color y falta hornearlo" % id)
 
 
 func test_an_unknown_runner_borrows_a_shape() -> void:

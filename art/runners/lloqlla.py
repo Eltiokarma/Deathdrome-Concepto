@@ -149,4 +149,4 @@ def livery(s):
     s.louvers(z, y, (-.72, .42, -.40, .52), 8, s.side & paint & (z < -.35))
     s.seam(np.abs(x - .155), up & (z < -.30) & (y < .75))
     s.bolts(x, z, [(.27, -.78), (.28, -.55), (.29, -.35)], up & (y < .75), .008)
-    s.finish(mud=1.5, mud_top=.46, dust=(.17, .118, .070))
+    s.finish(mud=1.5, mud_top=.46, dust=(.17, .118, .070), age=1.25)

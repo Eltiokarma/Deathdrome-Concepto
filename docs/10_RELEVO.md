@@ -1,5 +1,24 @@
 # Relevo de trabajo — Codex / Claude
 
+## 2026-12-27 · Claude: práctica de los cursos, uno por uno
+
+**Rama:** `claude/practica-cursos`, desde `main`. No va a `main` sin el sí de Karma.
+
+**Pedido de Karma:** «tienes que practicar lo que aprendes hasta estar conforme». Conforme quiere decir pasar una prueba escrita antes de empezar.
+
+### Chapa gastada (Plácido), en los ocho Runners
+
+**Qué cambió:**
+- **Desgaste por capas** en `paint.finish()`, con una edad por Runner. La receta está en [`art/runners/README.md`](../art/runners/README.md), reglas 7 a 10.
+- **Filo ancho:** `build.py` hornea además una franja de 32 mm. La raya de 11 mm sola medía un píxel y desde la cámara no se veía.
+- **Sin halo plateado:** el color del Runner se hornea en la imagen.
+- **Sin cuadritos en el reflejo:** el relieve se guarda sin pérdida.
+- **Golpes de un solo lado,** en el alfa del relieve. Por ahora solo los lleva el Chikchi.
+
+**Medido en el Chikchi** (cámara de persecución, antes → ahora): 88 % de la pintura sigue en su tono; 24 % del filo pelado y el tramo más largo mide 17 cm; titileo entre 13 y 9 m, 1,07 veces el de antes. Mismos triángulos y misma memoria en el juego. **En el repo pesan más:** cada relieve pasa de unos 210 KB a unos 830 KB.
+
+**Sin verificar:** nadie lo jugó y no hay fps.
+
 ## 2026-12-27 · Claude: práctica de los cursos en el Puma
 
 **Rama:** `claude/dazzling-gates-75mvlu` (se hizo en `claude/practica-reglas-vehiculos`). Va a `main` junto con los ocho Runners, con el sí de Karma del 27.

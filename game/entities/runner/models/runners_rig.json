@@ -1,5 +1,6 @@
 {
 	"amaru": {
+		"paint": "#E040FB",
 		"wheels": [
 			{
 				"at": [
@@ -80,6 +81,7 @@
 		}
 	},
 	"chikchi": {
+		"paint": "#5EC8FF",
 		"wheels": [],
 		"anchors": {
 			"Muzzle": [
@@ -105,6 +107,7 @@
 		}
 	},
 	"illapa": {
+		"paint": "#FFE135",
 		"wheels": [
 			{
 				"at": [
@@ -149,6 +152,7 @@
 		}
 	},
 	"kuntur": {
+		"paint": "#E8EEF2",
 		"wheels": [
 			{
 				"at": [
@@ -202,6 +206,7 @@
 		}
 	},
 	"lloqlla": {
+		"paint": "#A0673A",
 		"wheels": [
 			{
 				"at": [
@@ -264,6 +269,7 @@
 		}
 	},
 	"puma": {
+		"paint": "#FF8A1F",
 		"wheels": [
 			{
 				"at": [
@@ -326,6 +332,7 @@
 		}
 	},
 	"supay": {
+		"paint": "#FF3B3B",
 		"wheels": [
 			{
 				"at": [
@@ -388,6 +395,7 @@
 		}
 	},
 	"wikuna": {
+		"paint": "#3DDC68",
 		"wheels": [
 			{
 				"at": [

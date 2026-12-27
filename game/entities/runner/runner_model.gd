@@ -70,7 +70,7 @@ static func build_with_color(id: StringName, color: Color, monochrome: bool = fa
 		plain.albedo_color = color
 		hull.material_override = plain
 	else:
-		_dress(root, hull, far, shape, color, rig["wheels"])
+		_dress(root, hull, far, shape, color, rig)
 	for anchor: StringName in ANCHORS:
 		var marker := Marker3D.new()
 		marker.name = anchor
@@ -91,11 +91,12 @@ static func _hull(root: Node3D, node_name: String, mesh: Mesh) -> MeshInstance3D
 
 ## Pintura, contorno, casco de lejos, reflejo, sombra de contacto y suspensión.
 static func _dress(
-	root: Node3D, hull: MeshInstance3D, far_mesh: Mesh, id: StringName, color: Color, wheels: Array
+	root: Node3D, hull: MeshInstance3D, far_mesh: Mesh, id: StringName, color: Color, rig: Dictionary
 ) -> void:
 	var paint := ShaderMaterial.new()
 	paint.shader = HULL_SHADER
 	paint.set_shader_parameter(&"body_color", color)
+	paint.set_shader_parameter(&"baked_color", Color(rig["paint"]))
 	for map: String in ["color", "surface", "normal"]:
 		paint.set_shader_parameter(map + "_map", load(MODELS + "%s_%s.webp" % [id, map]))
 	var outline := ShaderMaterial.new()
@@ -106,7 +107,7 @@ static func _dress(
 	var pose := RunnerPose.new()
 	pose.name = POSE_NODE
 	var slots := PackedVector3Array()
-	for wheel: Dictionary in wheels:
+	for wheel: Dictionary in rig["wheels"]:
 		slots.append(Vector3(wheel["at"][0], wheel["at"][1], wheel["at"][2]))
 		pose.radii.append(wheel["radius"])
 		pose.steers.append(1 if wheel["steer"] else 0)

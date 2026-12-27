@@ -118,4 +118,4 @@ def livery(s):
     s.bolts(z, y, [(-.85, .24), (-.31, .24), (-.25, .24), (.38, .24), (.38, .35), (-.25, .34)], s.side & belt, .0058)
     for k in range(4):
         s.seam(np.abs(y - .56 - k * .085), throat, .003, .0018)
-    s.finish(mud=1.3, mud_top=.33)
+    s.finish(mud=1.3, mud_top=.33, age=0.65)
