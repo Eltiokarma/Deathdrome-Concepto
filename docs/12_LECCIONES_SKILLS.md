@@ -58,7 +58,7 @@ La guía de zonas distintas y la de objetos con pocos triángulos (`diseno-de-vi
 | Algo se mueve siempre | Aplicada | `DomainLife`: polvo en el rayo, panel que cuenta, volantes, foco que barre, bichos, agua, ichu, humo |
 | Pocas piezas, reordenadas | Ya estaba | Un módulo común para los cuatro patios y un atlas |
 | Dos zonas no coinciden en más de dos rasgos de siete | Aplicada en el plano | Tabla de las nueve zonas en [docs/09 §3.2](09_ARTE_Y_AUDIO.md#32-las-nueve-zonas-para-que-ninguna-se-confunda) |
-| Ocho siluetas negras de 50 px, juntas, se distinguen | Aplicada | [Las ocho, en cuatro vistas](runners/siluetas_negro.png), con el casco simple que se dibuja a esa distancia. Los pares más parecidos son Puma con Supay y Puma con Chikchi, por detrás |
+| Ocho siluetas negras de 50 px, juntas, se distinguen | Aplicada | [Las ocho, en cuatro vistas](runners/siluetas_negro.png), con el casco simple que se dibuja a esa distancia. Los pares más parecidos son Puma con Supay y Chikchi con Supay, por detrás. Lo que separó al Puma del Chikchi fue cambiar el bulto del cuerpo, no agregar adornos |
 | Ocho capturas en gris y sin letreros, se distinguen | Aplicada | [Las nueve](dominios/img/01_zonas_en_gris.jpg). La entrada de la sala 4 salía floja por una cámara mal puesta: el pilar solo tapa la torre en una franja de unos 8 m detrás de él, y ahí estaba. Por donde entra el jugador, se ve entera. Lo juzgué yo, no un jugador |
 | Cambiar solo la luz no hace otra zona | Aplicada en el plano | Cada zona tiene su material, su hito y su movimiento |
 | El color que guía es el mismo en todas y no adorna | Ya estaba | Verde: salida al hub. Amarillo con negro: rampa. Rojo con blanco: torre |

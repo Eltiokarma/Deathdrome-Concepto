@@ -19,7 +19,7 @@ godot --headless --editor --path game --quit       # los importa
 
 ## Reglas
 
-1. **Una forma que nadie más tiene.** Orejas en punta y ojos de gato (Puma), alas de plumas y pico (Kuntur), cañón y orugas (Chikchi), hoja y carga de piedras (Lloqlla), aleta en rayo sobre dos ruedas (Illapa), cuello y patas largas (Wik'uña), cuernos (Supay), cuerpo en anillos y seis ruedas (Amaru).
+1. **Una forma que nadie más tiene.** Orejas en las esquinas, lomo hundido y ojos de gato (Puma), alas de plumas y pico (Kuntur), cañón y orugas (Chikchi), hoja y carga de piedras (Lloqlla), aleta en rayo sobre dos ruedas (Illapa), cuello y patas largas (Wik'uña), cuernos (Supay), cuerpo en anillos y seis ruedas (Amaru).
 2. **Atrás y adelante se distinguen por la luz:** blanca adelante, roja atrás. La roja sube al frenar y llena lo que iba apagado adentro del marco (`glow` bajo en `livery()`).
 3. **Solo se modela la mitad derecha.** El juego espeja la otra, así la imagen de 1 024 px rinde el doble.
 4. **Una malla, una superficie.** `UV2.x` dice de qué rueda es cada punto (0 es el casco) y el sombreador la mueve. Hasta ocho ruedas; las del centro cuentan una vez.

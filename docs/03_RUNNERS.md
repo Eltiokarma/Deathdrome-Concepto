@@ -26,7 +26,7 @@ La referencia de armas 3 para fijación vive en `weapons.missile.lock_reference_
 
 | Runner | Significado | Vel. | Blind. | Manejo | Armas | Rol | Silueta | Color |
 |---|---|---|---|---|---|---|---|---|
-| **Puma** | puma | 4 | 2 | 4 | 2 | Cazador ágil: entra, golpea, sale | Baja y alargada, morro en cuña | Naranja `#FF8A1F` |
+| **Puma** | puma | 4 | 2 | 4 | 2 | Cazador ágil: entra, golpea, sale | Baja y alargada, morro angosto, orejas sobre las ancas | Naranja `#FF8A1F` |
 | **Kuntur** | cóndor | 5 | 2 | 3 | 2 | El más rápido; vive de la embestida y la huida | Alas laterales, perfil plano | Blanco `#E8EEF2` |
 | **Chikchi** | granizo | 2 | 4 | 2 | 4 | Artillero: aguanta y castiga | Bloque angular con torreta alta | Celeste `#5EC8FF` |
 | **Lloqlla** | huaico | 2 | 5 | 2 | 3 | Tanque: el más resistente | Ancha y pesada, placas frontales | Marrón `#A0673A` |
@@ -61,7 +61,7 @@ TTK medido con un atacante de armas 3 (×1.00).
 
 5. **Pilotos**: nombres de convicto generados por partida (lista en `data/convicts.json`, a crear en M5), mostrados en el kill feed como `NOMBRE (RUNNER)`.
 
-**Estado (2026-12-27):** los ocho están modelados y pintados de nuevo en [`art/runners/`](../art/runners/README.md) ([antes y ahora](runners/antes_ahora.jpg)). Las ruedas giran con la velocidad real y las de adelante doblan; el casco se hunde al caer, cabecea al frenar y se ladea en la curva (`RunnerPose`). Es solo visual: no cambia ni el manejo ni la colisión. En negro y a 50 px se distinguen ([lámina](runners/siluetas_negro.png)); los pares más parecidos, vistos por detrás, son Puma con Supay, a los que separan los cuernos, y Puma con Chikchi. La hoja se repite con `res://tools/runner_contact_sheet.tscn` (necesita render: `xvfb-run`). Falta conectar los anclajes a armas y cámara.
+**Estado (2026-12-27):** los ocho están modelados y pintados de nuevo en [`art/runners/`](../art/runners/README.md) ([antes y ahora](runners/antes_ahora.jpg)). Las ruedas giran con la velocidad real y las de adelante doblan; el casco se hunde al caer, cabecea al frenar y se ladea en la curva (`RunnerPose`). Es solo visual: no cambia ni el manejo ni la colisión. En negro y a 50 px se distinguen ([lámina](runners/siluetas_negro.png)); por detrás, los pares más parecidos son Puma con Supay y Chikchi con Supay; al Puma lo separan las orejas en las esquinas, con el lomo hundido. La hoja se repite con `res://tools/runner_contact_sheet.tscn` (necesita render: `xvfb-run`). Falta conectar los anclajes a armas y cámara.
 
 ## 4. Desbloqueo
 

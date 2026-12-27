@@ -4,20 +4,31 @@
 
 **Rama:** `claude/dazzling-gates-75mvlu` (se hizo en `claude/practica-reglas-vehiculos`). `main` no se tocó.
 
-**Pedido de Karma:** contrastar la teoría de los cursos con otras fuentes y practicarla. Vio el antes y el ahora, y pidió sumar el Puma.
+**Pedido de Karma:** contrastar la teoría de los cursos con otras fuentes y practicarla. Vio el antes y el ahora, y pidió sumar el Puma. Después: «Primero la silueta».
 
 **Qué cambió:**
 - **Puma:** luz de atrás con contorno que alumbra en marcha y se llena al frenar, luz de costado, orejas en punta, cantos de un solo paso y placa con la huella. Las aletas ya no cruzan los escapes ni las rejillas el vidrio.
 - **Sombreador del casco:** lo que lleva luz baja dentro del marco (`glow` de 0,02 a 0,8) se enciende con el freno. En los otros siete solo alcanza al filo de cada luz (unos cientos de píxeles de la imagen).
 - **`Vehicle.slim_bevel`** en `forge.py`: canto mínimo en un paso. Solo lo usa el Puma; otro Runner lo activa con una línea.
 - **`res://tools/runner_chase_shots.tscn`:** fotos de un Runner con la cámara de persecución, y en negro a 3,6, 12 y 30 m.
-- **Costo:** 13 344 triángulos en vez de 15 274; de lejos, 2 390.
+- **Silueta del Puma:** cuerpo bajo, nariz angosta y orejas en las esquinas, sobre las ancas; el lomo queda hundido entre ellas. Se cambió el Puma y no el Chikchi porque estaba en los dos pares más confundidos. No cambian manejo, balance ni colisión.
+- **Costo:** 12 868 triángulos en vez de 15 274; de lejos, 2 390.
 
-**Medido y descartado:** sombra multiplicada en el color, volumen pintado en tres capas, dientes en la llanta y parachoques en U.
+**Silueta medida por detrás y en negro** (área compartida con el Puma; 1 = iguales), primera versión de la práctica → ahora:
+
+| Con | 3,6 m | 12 m | 30 m |
+|---|---|---|---|
+| Chikchi | 0,84 → 0,75 | 0,82 → 0,66 | 0,78 → 0,61 |
+| Supay | 0,78 → 0,75 | 0,77 → 0,70 | 0,79 → 0,73 |
+| Kuntur | 0,65 → 0,65 | 0,53 → 0,57 | 0,46 → 0,50 |
+| Amaru | 0,64 → 0,58 | 0,62 → 0,48 | 0,59 → 0,45 |
+
+Con Lloqlla, Illapa y Wik'uña también baja. Se repite con `runner_chase_shots.tscn -- --mask`.
+
+**Medido y descartado:** cambiar la torreta del Chikchi (bajaba menos), cola levantada al centro del Puma (parecía torreta), sombra multiplicada en el color, volumen pintado en tres capas, dientes en la llanta y parachoques en U.
 
 **Pendiente o sin verificar:**
-- **La silueta no mejoró:** por detrás y en negro, Puma y Chikchi comparten 0,84 del área (antes 0,83). Manda el bulto del cuerpo, no las orejas.
-- La lámina de siluetas y la de antes y ahora muestran el Puma anterior.
+- En la lámina de antes y ahora, el Puma nuevo está en el corredor 1; los otros siete, en el lugar de la primera toma.
 - Nadie lo jugó y los fps no están medidos.
 
 ## 2026-12-27 · Claude: los ocho Runners, de nuevo
@@ -35,7 +46,7 @@
 **Pendiente o sin verificar:**
 - **Nadie lo jugó y los fps no están medidos** en una tarjeta real. Las imágenes suman 24 de 1 024 px.
 - La versión de navegador y de Windows que tiene Karma es la anterior.
-- Las orugas del Chikchi no se mueven. Por detrás y en negro, Puma y Chikchi se parecen más que antes.
+- Las orugas del Chikchi no se mueven.
 
 ## 2026-12-27 · Claude: a `main`, versión para probar y pendientes de la tanda anterior
 
