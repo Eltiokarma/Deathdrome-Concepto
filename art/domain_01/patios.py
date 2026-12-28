@@ -428,7 +428,7 @@ def patio7():
 # --- 8 · Andenes ----------------------------------------------------------------------------
 def patio8():
     # Surcos más oscuros que los muros: con la misma claridad, el borde del andén se perdía.
-    path = [[-44, -14, 40, 128, FURROWS, .62], [-14, 64, 40, 76, FURROWS, .62]]
+    path = [[-44, -14, 40, 128, FURROWS, .45], [-14, 64, 40, 76, FURROWS, .45]]
     zone = shell(8, floor=(3, 1.0), patches=path, wall=(STONE, 0.95), block=(STONE, 1.05),
                  low=(STONE, 1.2), ledge=(STONE, 1.15), ledge_top=(18, 0.85), deck=(STONE, 1.2),
                  pillar=(STONE, 1.1), ramp_side=(STONE, 1.1), moon=DUSK, power=0.5,
