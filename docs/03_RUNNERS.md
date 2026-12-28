@@ -70,13 +70,15 @@ Quién lo armó, con qué, cómo une las piezas y qué forma repite. Sirve para 
 | Runner | Quién lo armó | Con qué | Cómo une | Forma que repite | Edad y qué le pasó |
 |---|---|---|---|---|---|
 | Puma | Chapistero de carros de carrera | Chapa curva hecha a martillo | Juntas a ras y pernos embutidos | Triángulo afilado: orejas, ojos, zarpazos | 0,65 · roza muros con las ancas |
-| Kuntur | Mecánico de aviones | Restos de avión y dos turbinas | Remaches; cada pluma tapa a la que sigue | Pluma larga | 0,6 · piedrazos en el pico, hollín en las turbinas |
+| Kuntur | Mecánico de aviones | Restos de avión y dos turbinas | Remaches; cada pluma tapa a la que sigue | Pluma larga | 0,6 · pico picado, turbinas ahumadas |
 | Chikchi | Soldador de la maestranza | Plancha plana y orugas | Perno grande a la vista | Rombo de las hondas | 1,2 · golpes en torreta y tapa |
 | Lloqlla | Camionero | Camión viejo, tablas y cuchilla de tractor | Estacas y tablas encajadas | Faja tejida | 1,05 · la cuchilla recibe todo |
 | Illapa | Electricista | Carenado sobre dos ruedas y bobinas | Encaje en diente | Zigzag | 0,65 · nariz picada |
 | Wik'uña | Herrero de tubos | Tubo soldado a la vista | Cordón de soldadura | Arco: guardabarros, jaula, cuello | 0,85 · guardabarros golpeados |
 | Supay | Carrocero de feria | Guardafangos gordos y cuernos | Abrazadera y tubo | Punta curva: cuernos, colmillos, llamas | 1,0 · labios de los guardafangos pelados |
 | Amaru | Fontanero del penal | Anillos de chapa plegada | Cada anillo entra en el siguiente | Escama | 0,9 · anillos rozados |
+
+**Una masa manda.** Visto de atrás y agrupado en masas (cuerpo, alas, ruedas, carga), la más grande ocupa por lo menos 1,5 veces lo que la segunda. En el Kuntur mandan las alas: por eso las plumas suben en V y la cola y las turbinas son chicas. En Wik'uña mandan las ruedas.
 
 **El desgaste tiene dirección.** Lo que mira adelante recibe piedrazos; la cola junta polvo; lo más ancho roza el muro en el sentido de la marcha; el óxido nace en juntas y pernos. Ningún desgaste va sin causa.
 

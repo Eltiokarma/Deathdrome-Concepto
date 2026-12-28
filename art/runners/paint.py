@@ -276,7 +276,7 @@ class Skin:
         self.hit = np.where((hit > .1) & (np.abs(self.hit) < .5), hit * way, self.hit)
         tail = ramp(.20, .80, -ahead) * ramp(.85, .15, self.y) * ramp(.1, .6, self.z)
         cling = tail * ramp(.45, .57, n1 * .5 + n2 * .5) * (self.glow < .02) * (self.part != TAIL) * self.body
-        self.over(cling, np.array(dust) * 1.25, rough=.92, metal=0, k=.60)
+        self.over(cling, np.array(dust) * 1.25, rough=.92, metal=0, k=.60 * np.clip(age, .4, 1))
         self.nose, self.cling = hit, cling                  # para medirlos
 
     def _panels(self, painted, n0, n1):

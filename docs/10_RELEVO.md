@@ -35,6 +35,14 @@ En Kuntur, que es blanco, «su color» se mide por claridad: el tono de un blanc
 
 **Sin verificar:** nadie lo jugó y no hay fps.
 
+### Una masa que manda (Novelletto), por detrás
+
+- **Cambió el Kuntur:** las plumas suben en V, y cola, timones y turbinas son más chicos. Las alas pasan de empatar con el cuerpo (0,92) a mandar (1,54 veces). En negro se parece menos a los otros siete. Mide 1,36 m de ancho, 8 cm más; la colisión no cambia.
+- **Cambió el Lloqlla:** sus estacas ahora son de madera. En fierro claro le quitaban atención a las tablas.
+- **Los otros seis no cambian.** En Wik'uña mandan las ruedas solo si los tubos del chasis se cuentan aparte del cuerpo.
+- **El reparto 57 / 33 / 10 no se cumple y no se fuerza:** sirvió para encontrar el tono que sobraba en Lloqlla, no como meta.
+- **Sin rehacer:** la lámina [antes y ahora](runners/antes_ahora.jpg) muestra el Kuntur anterior.
+
 ## 2026-12-27 · Claude: práctica de los cursos en el Puma
 
 **Rama:** `claude/dazzling-gates-75mvlu` (se hizo en `claude/practica-reglas-vehiculos`). Va a `main` junto con los ocho Runners, con el sí de Karma del 27.

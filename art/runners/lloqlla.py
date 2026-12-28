@@ -132,6 +132,10 @@ def livery(s):
     s.fill(np.where(board & (row == 1), flower, 9), cream)
     s.fill(np.where(board & (row == 1), np.hypot(c * cell, local) - .007, 9), gold)
     s.seam(np.abs(y - .625 - np.round((y - .625) / .080) * .080), board, .004, .003)
+    # Estacas de madera: en fierro claro competían con las tablas, que son las que mandan.
+    stake = (s.part == METAL) & (y > .56) & ((z > 1.05) | (x > .50)) & (z > .12)
+    s.over(stake * 1., (.17, .105, .062), rough=.85, metal=0)
+    s.color *= (1 - .35 * stake * ramp(.4, .6, noise(s.p * np.array([1, .08, 1], np.float32), 60)))[..., None]
     # Hoja: franja de peligro abajo y acero pelado donde empuja.
     blade = paint & (z < -.88)
     stripe = ((x + y) / .13) % 1
