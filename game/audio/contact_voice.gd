@@ -1,6 +1,6 @@
 class_name ContactVoice
 extends RefCounted
-## Rodadura y derrape de un Runner. Solo escucha: lee velocidad, suelo y zona. La rodadura va muy
+## Rodadura y derrape de un Runner. Solo escucha: lee la velocidad y lo que pisa. La rodadura va muy
 ## por debajo del motor; lo que se tiene que notar es el derrape.
 
 ## A fondo, unos 11 dB debajo del motor del jugador y de los ajenos.
@@ -23,8 +23,6 @@ const ROLL_FADE_S := 0.05
 const SKID_START_PITCH := 1.18
 const SKID_SETTLE_S := 0.12
 const GROUND_CROSS_S := 0.2
-## Zonas de tierra o pasto; en las demás se rueda sobre piedra u hormigón.
-const EARTH_AREAS: Array[int] = [5, 8]
 
 var roll: AudioStreamPlayer3D
 var skid: AudioStreamPlayer3D
@@ -32,7 +30,8 @@ var roll_gain: float = 0.0
 var skid_gain: float = 0.0
 ## 0 piedra, 1 tierra.
 var earth: float = 0.0
-var area: int = -1
+## Qué pisa ahora; `earth` lo sigue con un cruce corto.
+var on_earth: bool = false
 var _since_skid_s: float = 0.0
 
 
@@ -43,7 +42,7 @@ static func sideways_mps(runner: Runner) -> float:
 ## `grounded`: el Runner puede sonar y sus llantas tocan el suelo.
 func step(runner: Runner, grounded: bool, local: bool, delta: float) -> void:
 	var pace: float = clampf(AudioDirector.speed_ratio(runner), 0.0, 1.0)
-	earth = move_toward(earth, 1.0 if area in EARTH_AREAS else 0.0, delta / GROUND_CROSS_S)
+	earth = move_toward(earth, 1.0 if on_earth else 0.0, delta / GROUND_CROSS_S)
 	var roll_target: float = 0.0
 	var skid_target: float = 0.0
 	if grounded:

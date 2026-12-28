@@ -106,8 +106,6 @@ var bank: SoundBank
 var _world_voices: Array[AudioStreamPlayer3D] = []
 var _ui_voices: Array[AudioStreamPlayer] = []
 var _runner_voices: Dictionary = {}
-## Última zona de cada Runner, por id de instancia: dice sobre qué suelo rueda.
-var _areas: Dictionary = {}
 ## Atacantes que fijan al jugador, por id de instancia: pueden liberarse sin avisar.
 var _lockers: Dictionary = {}
 var _lock_beep_left: float = 0.0
@@ -173,7 +171,6 @@ func _ready() -> void:
 	EventBus.runner_teleported.connect(_on_runner_teleported)
 	EventBus.fusion_tower_detonated.connect(_on_fusion_tower_detonated)
 	EventBus.antigrav_started.connect(_on_antigrav_started)
-	EventBus.area_changed.connect(_on_area_changed)
 	EventBus.antigrav_ended.connect(_on_antigrav_ended)
 	EventBus.defense_used.connect(_on_defense_used)
 	EventBus.shield_broken.connect(_on_shield_broken)
@@ -456,7 +453,6 @@ func _update_runner_voices(delta: float, local: Runner) -> void:
 			gone.contact.roll.queue_free()
 			gone.contact.skid.queue_free()
 			_runner_voices.erase(id)
-			_areas.erase(id)
 
 
 ## Runners ajenos cuyo motor se oye: los MAX_REMOTE_ENGINES más cercanos al oyente.
@@ -484,7 +480,6 @@ func _make_runner_voice(runner: Runner) -> RunnerVoice:
 			ContactVoice.MAX_DISTANCE_M)
 	voice.contact.skid = _make_loop(ContactSynth.make_skid(), ContactVoice.UNIT_SIZE_M,
 			ContactVoice.MAX_DISTANCE_M)
-	voice.contact.area = _areas.get(runner.get_instance_id(), -1)
 	voice.charging = runner.secondary.is_charging()
 	return voice
 
@@ -545,6 +540,8 @@ func _update_loops(voice: RunnerVoice, delta: float, audible: bool) -> void:
 	_apply_loop(voice.engine, voice.engine_gain * effort, runner.global_position)
 	_apply_loop(voice.laser, voice.laser_gain, runner.global_position)
 	var contact: ContactVoice = voice.contact
+	var layout: Node = get_tree().get_first_node_in_group(PenalAltiplanoGreybox.GROUP)
+	contact.on_earth = layout != null and layout.on_earth(runner.global_position)
 	contact.step(runner, active and (voice.local or audible) and runner.is_on_floor(),
 			voice.local, delta)
 	_apply_loop(contact.roll, contact.roll_gain * _engine_hit_gain, runner.global_position)
@@ -759,15 +756,6 @@ static func hit_strength(victim: Runner, info: DamageInfo) -> float:
 			closing -= info.source.motor.impact_velocity
 		strength = maxf(strength, closing.length() / HIT_FULL_MPS)
 	return clampf(strength, 0.0, 1.0)
-
-
-func _on_area_changed(runner: Runner, area: int) -> void:
-	if not is_instance_valid(runner):
-		return
-	_areas[runner.get_instance_id()] = area
-	var contact: ContactVoice = contact_voice(runner)
-	if contact != null:
-		contact.area = area
 
 
 func _on_pickup_collected(runner: Runner, _pickup_id: StringName) -> void:

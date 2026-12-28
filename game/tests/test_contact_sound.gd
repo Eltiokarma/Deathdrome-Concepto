@@ -70,12 +70,20 @@ func test_skid_covers_the_rolling_before_the_grip_is_gone() -> void:
 	assert_lt(contact.skid_gain, 0.002)
 
 
-func test_ground_follows_the_area() -> void:
+func test_the_sound_follows_what_the_wheel_treads() -> void:
+	var layout: PenalAltiplanoGreybox = autofree(PenalAltiplanoGreybox.new())
+	layout.room_half = PenalAltiplanoGreybox.ROOM_HALF * layout.layout_scale
+	for case: Array in [[8, -30.0, 60.0, true], [8, -60.0, 60.0, false], [5, 0.0, 60.0, true],
+			[5, 0.0, 10.0, false], [2, 0.0, 60.0, false]]:
+		var flat: Vector2 = layout.room_point(case[1], case[2], case[0])
+		assert_eq(layout.on_earth(Vector3(flat.x, 0, flat.y)), case[3], "Zona %d" % case[0])
+	var bed: Vector2 = layout.room_point(-30.0, 60.0, 8)
+	assert_false(layout.on_earth(Vector3(bed.x, 2.0, bed.y)), "Encima de un andén es piedra")
 	director.tick(STEP)
-	EventBus.area_changed.emit(player, 8)
-	assert_eq(_roll_for(0.5, true).earth, 1.0, "Andenes es tierra")
-	EventBus.area_changed.emit(player, 2)
-	assert_eq(_roll_for(0.5, true).earth, 0.0, "Taller es piedra")
+	var contact: ContactVoice = director.contact_voice(player)
+	contact.on_earth = true
+	contact.step(player, true, true, 0.1)
+	assert_between(contact.earth, 0.1, 0.9, "Cruza de a poco")
 
 
 ## Avanza la voz a mano: aquí no hay suelo que tocar.

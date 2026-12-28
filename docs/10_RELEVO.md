@@ -51,10 +51,10 @@ En Kuntur, que es blanco, «su color» se mide por claridad: el tono de un blanc
 
 ### Rodadura y derrape (foley, Gordillo)
 
-- **Antes** las llantas no sonaban. Ahora ruedan (piedra o tierra, según la zona) y derrapan (`ContactSynth`, `ContactVoice`); el director las mezcla.
+- **Antes** las llantas no sonaban. Ahora ruedan (piedra o tierra) y derrapan (`ContactSynth`, `ContactVoice`); el director las mezcla.
 - **Medido, no oído:** rodadura 11 dB debajo del motor, derrape 9 dB encima de la rodadura, avisos 14 dB o más por encima de las dos. Falta que alguien lo escuche jugando.
 - **Un hallazgo:** doblando a tope, Lloqlla y Chikchi llegan a 4,9 m/s de costado. La vibración del derrape empieza en 5, así que con ellos no vibra nunca al doblar. No se tocó.
-- **Falta:** el suelo sale de la zona, no de lo que pisa la llanta: el camino de piedra de Andenes suena a tierra.
+- **El suelo es el que pisa la llanta:** las manchas de tierra están en `DomainPatios.EARTH`, copiadas de `patios.py`. Si se mueven allá, hay que moverlas acá.
 
 ### Luz de cada zona sobre los Runners (Scaff)
 
