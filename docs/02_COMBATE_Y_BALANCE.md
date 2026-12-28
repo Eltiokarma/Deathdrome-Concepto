@@ -126,6 +126,22 @@ Tres slots. Cada pickup llena un slot libre (se pueden repetir). Con los 3 lleno
 | **Drenador** | 1 (antes 4; adelantado el 2026-12-23) | 50 PI en 5 s, 10 PI/s (antes 30, a 6 PI/s) | Vacía tu barrera y bloquea su regeneración 5 s | Proyectil de 40 m/s, alcance 50 m |
 | **Látigo iónico** | 1 (antes 6; adelantado el 2026-12-23) | 30 PI (antes 20) | Aturde 1.5 s: sin dirección ni disparo, conserva el impulso | Rayo instantáneo de 15 m. Tras un aturdimiento, el blanco es inmune al aturdimiento 3 s |
 
+### Hoja por arma: contra qué sirve y contra qué no
+
+Cada arma tiene un punto débil. Si una nueva no lo tiene, sobra o está pasada. Los números salen de `balance.json`; el blanco de referencia tiene 200 PI.
+
+| Arma | Úsala cuando | No sirve contra | Cómo avisa | Para destruir hacen falta |
+|---|---|---|---|---|
+| **Láser** | Lo tienes a la vista a menos de 150 m y puedes seguirlo 2 s o más | El de frente (×0,7), el escudo, quien se tapa cada 0,4 s | El haz se ve desde el primer tiro | 13 s seguidos de costado |
+| **Barrera** | Te persiguen de cerca | Quien salta: mide 1,2 m y el salto llega a 2,5 m | La estela queda a la vista 3,5 s | 6 choques o más: 35 PI cada uno como máximo |
+| **Misil** | Lo tienes de frente a menos de 175 m, sin nada en medio | Señuelo, escudo y muros | Pitido desde que empieza a fijar (0,6 s) y luego el viaje a 60 m/s | 2 |
+| **Onda** | Te rodean, o el rival lleva escudo | Quien salta (1,6 m de alto), quien está a más de 10 m, un misil que te toque mientras carga | Carga 0,5 s | 2 en el centro; 6 en el borde |
+| **Embestida** | Está a menos de 25 m, delante, y le queda la mitad o menos | Quien la esquiva: quedas a media velocidad 1,5 s. Al acertar pierdes 5 PI | Pitido y cuña que crece 0,3 s; después, el impulso | 3 |
+| **Drenador** | Su barrera te molesta o huye herido | Coraza; más allá de 50 m no llega; no detiene a nadie | Proyectil a 40 m/s, sin guía | 4, sin que se repare |
+| **Látigo** | Está a menos de 15 m y tienes otra arma lista | Quien está lejos, y el que acaba de ser aturdido (inmune 3 s) | No avisa: es la única. Por eso hace solo 30 PI | 7 |
+
+**Cuánto avisa la embestida**, medido contra un rival quieto (`test_ram`): a 4 m, 0,37 s antes del golpe; a 12 m, 0,53 s; a 24 m, 0,77 s. Si se lanza sin fijar no hay aviso, pero sale recta.
+
 ### Implementación de misil y onda (2026-11-22)
 
 - K/clic derecho consume una carga del slot seleccionado; Q/E cambia de slot. La espera compartida es `inventory.secondary_cooldown_s = 0.6`. Mantener pulsado dispara otra carga al terminar la espera. Zona franca, muerte, ascenso y fases sin combate impiden disparar y consumir cargas.

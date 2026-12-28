@@ -43,6 +43,12 @@ En Kuntur, que es blanco, «su color» se mide por claridad: el tono de un blanc
 - **El reparto 57 / 33 / 10 no se cumple y no se fuerza:** sirvió para encontrar el tono que sobraba en Lloqlla, no como meta.
 - **Sin rehacer:** la lámina [antes y ahora](runners/antes_ahora.jpg) muestra el Kuntur anterior.
 
+### Golpe que avisa y hoja por arma (Monedero)
+
+- **Hoja por arma:** [02 §5](02_COMBATE_Y_BALANCE.md#hoja-por-arma-contra-qué-sirve-y-contra-qué-no), con los números de `balance.json`. Todas tienen un punto débil. El látigo es la única que no avisa.
+- **Embestida:** la víctima oye la fijación 0,37 s antes del golpe a 4 m y 0,77 s a 24 m. Verla era otra cosa: el impulso sale 0,03 s antes del golpe a 4 m. Ahora la cuña rosada crece sobre el atacante desde que empieza a fijar (`RunnerStatus._tick_threat`).
+- **No cambió ningún número de balance.** Prueba nueva en `test_ram.gd`.
+
 ## 2026-12-27 · Claude: práctica de los cursos en el Puma
 
 **Rama:** `claude/dazzling-gates-75mvlu` (se hizo en `claude/practica-reglas-vehiculos`). Va a `main` junto con los ocho Runners, con el sí de Karma del 27.
