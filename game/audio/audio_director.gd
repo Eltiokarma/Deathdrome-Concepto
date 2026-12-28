@@ -9,13 +9,17 @@ extends Node
 ## Sonó un aviso o un sonido de interfaz sin posición: lo escuchan los subtítulos.
 signal ui_sound(id: StringName, bus: StringName)
 
+## De lo primero que se calla a lo último. La sirena de la Purga no la corta nadie.
+enum Rank { BUTTON, HIT, WARNING, SIREN }
+
 const BUS_MUSIC: StringName = &"Música"
 const BUS_SFX: StringName = &"SFX"
 const BUS_WARNINGS: StringName = &"Avisos"
 const BUS_UI: StringName = &"UI"
 const BUSES: Array[StringName] = [BUS_MUSIC, BUS_SFX, BUS_WARNINGS, BUS_UI]
 
-## Límite de sonidos sueltos a la vez: al llenarse, el más antiguo cede su sitio.
+## Límite de sonidos sueltos a la vez. Al llenarse, en el mundo cede el más antiguo; en los que
+## no tienen posición, el que menos importa (Rank) y, entre iguales, el más antiguo.
 const MAX_WORLD_VOICES := 12
 const MAX_UI_VOICES := 6
 ## Margen sobre la duración del sonido antes de liberar un reproductor que no avisó.
@@ -310,11 +314,13 @@ func _start_ui(id: StringName, sound: AudioStreamWAV, bus: StringName, volume_db
 		pitch: float = 1.0) -> AudioStreamPlayer:
 	if sound == null or not is_inside_tree():
 		return null
-	while _ui_voices.size() >= MAX_UI_VOICES:
-		_release(_ui_voices, _ui_voices[0])
+	var rank: Rank = rank_of(id, bus)
+	if not _make_room_for(rank):
+		return null
 	var voice := AudioStreamPlayer.new()
 	voice.stream = sound
 	voice.bus = bus
+	voice.set_meta(&"rank", rank)
 	voice.volume_db = volume_db
 	voice.pitch_scale = pitch
 	voice.set_meta(&"left_s", sound.get_length() / pitch + VOICE_MARGIN_S)
@@ -324,6 +330,29 @@ func _start_ui(id: StringName, sound: AudioStreamWAV, bus: StringName, volume_db
 	voice.play()
 	ui_sound.emit(id, bus)
 	return voice
+
+
+## Qué tan importante es un sonido sin posición: la cuenta atrás va por la interfaz, pero avisa.
+static func rank_of(id: StringName, bus: StringName) -> Rank:
+	if id == SfxSynth.PURGE_SIREN:
+		return Rank.SIREN
+	if bus == BUS_WARNINGS or id == SfxSynth.COUNTDOWN_BEEP or id == SfxSynth.COUNTDOWN_GO:
+		return Rank.WARNING
+	return Rank.HIT if bus == BUS_SFX else Rank.BUTTON
+
+
+## Deja un sitio libre callando al que menos importa. Falso si todos importan más que `rank`:
+## entonces el que llega no suena.
+func _make_room_for(rank: Rank) -> bool:
+	while _ui_voices.size() >= MAX_UI_VOICES:
+		var least: AudioStreamPlayer = _ui_voices[0]
+		for voice: AudioStreamPlayer in _ui_voices:
+			if voice.get_meta(&"rank") < least.get_meta(&"rank"):
+				least = voice
+		if least.get_meta(&"rank") > rank:
+			return false
+		_release(_ui_voices, least)
+	return true
 
 
 ## La música baja mientras suena algún aviso y vuelve después.
