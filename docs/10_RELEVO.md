@@ -2,7 +2,7 @@
 
 ## 2026-12-27 · Claude: práctica de los cursos, uno por uno
 
-**Rama:** `claude/practica-cursos`, desde `main`. No va a `main` sin el sí de Karma.
+**Rama:** `claude/practica-cursos`. Va a `main` con el sí de Karma del 28: «Pasar a main». Nadie lo jugó y el sonido no se probó en una partida de ocho.
 
 **Pedido de Karma:** «tienes que practicar lo que aprendes hasta estar conforme». Conforme quiere decir pasar una prueba escrita antes de empezar.
 
