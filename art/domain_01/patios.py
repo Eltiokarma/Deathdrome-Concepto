@@ -270,8 +270,8 @@ def patio5():
 
 # --- 6 · Tanque -----------------------------------------------------------------------------
 def patio6():
-    steel = (PLATE, 1.1)
-    zone = shell(6, floor=(3, 0.95), patches=[[-16, 16, 48, 80, WATER, 1.0]], slab=steel,
+    steel = (PLATE, 1.3)
+    zone = shell(6, floor=(3, 0.80), patches=[[-16, 16, 48, 80, WATER, 1.0]], slab=steel,
                  pillar=(PLATE, 1.0), ledge=steel, wall=(0, 0.8), low=(1, 1.2), power=0.8,
                  band=(10, 0.9), trim=1, merlons=False)
     legs = [(-10, 54), (10, 54), (10, 74), (-10, 74)]
@@ -332,6 +332,9 @@ def patio6():
                       (-24, 0, (0, 1)), (52, 0, (0, 1))):
         bracket_lamp(zone, x, y, 7.2, out, 900)
     zone.point(-26, 40, 17, 3200, (0.75, 0.9, 1.0), 1.0)
+    # Las entradas quedaban negras: piso y muro no se separaban.
+    for x, y, energy in ((-56, 97, 1800), (-39, 114, 2600), (40, 114, 2600)):
+        zone.point(x, y, 8, energy, POOL, 1.0)
     split(zone, 40.0)
     return zone
 
@@ -424,7 +427,8 @@ def patio7():
 
 # --- 8 · Andenes ----------------------------------------------------------------------------
 def patio8():
-    path = [[-44, -14, 40, 128, FURROWS, 1.0], [-14, 64, 40, 76, FURROWS, 1.0]]
+    # Surcos más oscuros que los muros: con la misma claridad, el borde del andén se perdía.
+    path = [[-44, -14, 40, 128, FURROWS, .45], [-14, 64, 40, 76, FURROWS, .45]]
     zone = shell(8, floor=(3, 1.0), patches=path, wall=(STONE, 0.95), block=(STONE, 1.05),
                  low=(STONE, 1.2), ledge=(STONE, 1.15), ledge_top=(18, 0.85), deck=(STONE, 1.2),
                  pillar=(STONE, 1.1), ramp_side=(STONE, 1.1), moon=DUSK, power=0.5,

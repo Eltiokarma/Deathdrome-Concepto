@@ -19,15 +19,15 @@ def build():
             row(.34, .13, .195, .34, .500), row(.62, .19, .175, .40, .600), row(.88, .27, .120, .42, .560),
             row(1.05, .33, .060, .42, .480)]
     v.shell(body, BODY, crease={3: .75}, ends=.5, thin=.60, cuts=(
-        _slot(front, .285, .088), _slot(rear, .315, .102),
+        _slot(front, .285, .100), _slot(rear, .315, .102),
         notch((.185, .335, -.30), (.10, .07, .22), (0, 12, 0), (1, .7))))
     # Burbuja: arranca sobre la rueda y muere en la aleta.
     v.shell([(z, [(0, y - .10), (w, y - .10), (w * 1.02, y - .06), (w * .72, y - .014), (0, y)])
-             for z, w, y in ((-.62, .035, .575), (-.46, .085, .625), (-.24, .110, .645), (0, .108, .610),
+             for z, w, y in ((-.58, .040, .588), (-.46, .085, .625), (-.24, .110, .645), (0, .108, .610),
                              (.22, .070, .545), (.32, .030, .515))], GLASS, ends=.3, thin=.5)
     # Aleta: un rayo cortado en chapa, con núcleo encendido.
     bolt = [(.18, .47), (.52, .74), (.47, .755), (.80, .985), (1.01, .985), (.80, .775), (.865, .765),
-            (.70, .60), (.96, .50), (.80, .42)]
+            (.70, .60), (.96, .50), (.90, .46), (.80, .545), (.62, .585), (.30, .56)]
     v.plate(bolt, .040, BODY, both=False, bevel=.009)
     core = [(.42, .575), (.615, .735), (.565, .752), (.84, .955), (.925, .955), (.70, .752), (.76, .742),
             (.60, .60)]
@@ -50,7 +50,7 @@ def build():
            turn=(0, 0, 0), bevel=.007)
     v.plate([(.78, .30), (1.04, .40), (1.06, .24), (.98, .20)], .018, BODY, center=(.325, 0, 0),
             bevel=.006)
-    v.slab([(.05, -1.06), (.185, -.80), (.175, -.74), (.08, -.80)], .300, .014, SECOND, bevel=.004)
+    v.slab([(.085, -1.06), (.185, -.80), (.175, -.74), (.125, -.80)], .300, .014, SECOND, bevel=.004)
     # Horquillas, faro de rendija, estribos y luz de atrás en rayo.
     v.plate([(-.74, .23), (-.66, .23), (-.52, .47), (-.60, .49)], .022, METAL, center=(.108, 0, 0),
             bevel=.005)
@@ -62,7 +62,7 @@ def build():
             center=(.055, .335, .97), axis="z", sides=16)
     fw = v.wheel_kind(front[1], .140, style="glow", spokes=3, rim=.72)
     rw = v.wheel_kind(rear[1], .170, style="glow", spokes=3, rim=.70)
-    v.wheel(fw, 0, front[0], steer=True)
+    v.wheel(fw, 0, front[0], steer=.10)         # la carena es angosta: con más giro, la rueda la atraviesa
     v.wheel(rw, 0, rear[0])
     v.anchors = {"Muzzle": (0, .28, -1.22), "RearEmitter": (0, .38, 1.10),
                  "SecondaryMount": (0, .65, -.1), "PilotEject": (0, .64, -.2)}
@@ -103,4 +103,9 @@ def livery(s):
     s.seam(line(z, y, [(.40, .645), (.90, .645)]), s.side & (y > .55))
     s.bolts(z, y, [(-.48, .43), (-.16, .39), (.26, .39), (.34, .45), (.76, .46)], s.side & low, .0058)
     s.bolts(z, y, [(.36, .56), (.76, .54), (.82, .90), (.94, .95)], s.side & (y > .5), .006)
-    s.finish(mud=.75, mud_top=.24, dust=(.15, .125, .09))
+    # Lo que le pasó: hollín del escape y golpes a la vista de quien persigue, cada uno de un solo lado.
+    s.soot(.06, .30, 1.05, .16)
+    s.strike("side", .55, .42, .05, True)
+    s.strike("side", .75, .80, .05, False)
+    s.strike("back", .06, .50, .035, False)
+    s.finish(mud=.75, mud_top=.24, dust=(.15, .125, .09), age=0.65)

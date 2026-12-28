@@ -10,7 +10,7 @@ func _pose() -> RunnerPose:
 	var pose: RunnerPose = autofree(RunnerPose.new())
 	pose.centers = PackedVector3Array([Vector3(0.4, RADIUS, -0.6), Vector3(0.4, RADIUS, 0.6)])
 	pose.radii = PackedFloat32Array([RADIUS, RADIUS])
-	pose.steers = PackedByteArray([1, 0])
+	pose.steers = PackedFloat32Array([0.3, 0.0])
 	return pose
 
 
@@ -30,7 +30,7 @@ func test_only_the_steering_wheels_turn() -> void:
 	frame.steering = 1.0
 	for tick: int in 60:
 		pose.step(Vector3.ZERO, 0.0, frame, true, TICK)
-	assert_almost_eq(absf(pose.wheel_pose(0).y), RunnerPose.STEER_RAD, 0.01)
+	assert_almost_eq(absf(pose.wheel_pose(0).y), pose.steers[0], 0.01)
 	assert_eq(pose.wheel_pose(1).y, 0.0)
 
 

@@ -188,3 +188,30 @@ func _wait_dash_end() -> void:
 			return
 		await wait_physics_frames(1)
 	fail_test("El impulso no terminó")
+
+
+## El golpe fuerte avisa antes de salir: la víctima oye la fijación y ve crecer la cuña.
+func test_locked_ram_warns_the_victim_before_hitting() -> void:
+	for distance: float in [4.0, 12.0, 24.0]:
+		await _make_duel(Vector3(0, 0, -distance))
+		var heard: Array[int] = [-1]
+		var listen := func(_from: Runner, to: Runner, _weapon: StringName) -> void:
+			if to == rival and heard[0] < 0:
+				heard[0] = Engine.get_physics_frames()
+		EventBus.lock_started.connect(listen)
+		shooter.inventory.add(&"ram")
+		await _wait_lock()
+		assert_not_null(shooter.status._wake, "La cuña ya se ve mientras fija")
+		shooter.input_frame.secondary = true
+		await wait_physics_frames(1)
+		shooter.input_frame = InputFrame.new()
+		var dash: int = Engine.get_physics_frames()
+		await _wait_dash_end()
+		EventBus.lock_started.disconnect(listen)
+		var hit: int = Engine.get_physics_frames()
+		assert_lt(rival.health.current, rival.health.maximum, "Acierta a %d m" % distance)
+		gut.p("A %d m: avisa %.2f s antes; el impulso sale %.2f s antes" % [
+				distance, (hit - heard[0]) * STEP, (hit - dash) * STEP])
+		assert_gte((hit - heard[0]) * STEP, 0.3 - STEP, "Aviso a %d m" % distance)
+		arena.queue_free()
+		await wait_physics_frames(1)

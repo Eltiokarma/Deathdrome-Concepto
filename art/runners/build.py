@@ -5,8 +5,8 @@
     python3 art/runners/build.py --check        # solo cuenta triángulos
 
 Sale `game/entities/runner/models/<id>.glb` (mallas `Hull` y `HullFar`) y tres imágenes:
-`_color` (RGB pintura, A = cuánto se tiñe con el color del Runner), `_surface` (R sombra, G rugosidad,
-B metal, A luz) y `_normal` (normal en los ejes del modelo). El vértice lleva la normal soldada para el contorno
+`_color` (RGB pintura final, A = cuánto la cambia otro color de Runner), `_surface` (R sombra, G rugosidad,
+B metal, A luz) y `_normal` (normal en los ejes del modelo, A = golpe de un solo lado). El vértice lleva la normal soldada para el contorno
 en COLOR y, en UV2, el número de rueda (0 = casco) y si es la mitad espejada.
 """
 import importlib
@@ -40,12 +40,14 @@ def select(*items):
     bpy.context.view_layer.objects.active = items[0]
 
 
-def tag(item):
+def tag(item, number):
     mesh = item.data
     for name in ("paint", "wheel"):
         layer = mesh.attributes.new(name, "INT", "FACE")
         layer.data.foreach_set("value", [
             DARK if name == "paint" and p.material_index == 1 else item[name] for p in mesh.polygons])
+    piece = mesh.attributes.new("piece", "INT", "FACE")
+    piece.data.foreach_set("value", [number] * len(mesh.polygons))
     mesh.materials.clear()
 
 
@@ -121,7 +123,7 @@ def unwrap(target, densities):
     mesh.uv_layers.active.data.foreach_set("uv", uv.ravel())
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.uv.select_all(action="SELECT")
-    bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method="FRACTION", margin=.0028)
+    bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method="FRACTION", margin=.0045)
     bpy.ops.object.mode_set(mode="OBJECT")
 
 
@@ -182,7 +184,7 @@ class Oven:
 
 
 def raster(mesh, size):
-    """Posición, pintura y rueda de cada punto de la imagen, sin pasar por el horno (que redondea)."""
+    """Posición, pintura, rueda y pieza de cada punto de la imagen, sin pasar por el horno (que redondea)."""
     count = len(mesh.loops)
     index, co = np.zeros(count, int), np.zeros(len(mesh.vertices) * 3)
     mesh.loops.foreach_get("vertex_index", index)
@@ -191,11 +193,12 @@ def raster(mesh, size):
     uv = np.zeros(count * 2)
     mesh.uv_layers.active.data.foreach_get("uv", uv)
     uv = uv.reshape(-1, 3, 2) * size
-    tags = np.zeros((2, count // 3), int)
+    tags = np.zeros((3, count // 3), int)
     mesh.attributes["paint"].data.foreach_get("value", tags[0])
     mesh.attributes["wheel"].data.foreach_get("value", tags[1])
+    mesh.attributes["piece"].data.foreach_get("value", tags[2])
     where, best = np.zeros((size, size, 3)), np.full((size, size), -9.0)
-    kind, wheel = np.zeros((size, size), int), np.zeros((size, size), int)
+    kind, wheel, piece = (np.zeros((size, size), int) for _ in range(3))
     for t, (a, b, c) in enumerate(uv):
         x0, y0 = np.maximum(np.floor(uv[t].min(0) - 1), 0).astype(int)
         x1, y1 = np.minimum(np.ceil(uv[t].max(0) + 1), size).astype(int)
@@ -213,7 +216,8 @@ def raster(mesh, size):
         where[box] = np.where(ok[..., None], spot, where[box])
         kind[box] = np.where(ok, tags[0, t], kind[box])
         wheel[box] = np.where(ok, tags[1, t], wheel[box])
-    return where, kind, wheel, best > -9
+        piece[box] = np.where(ok, tags[2, t], piece[box])
+    return where, kind, wheel, piece, best > -9
 
 
 def spread(image, mask, steps):
@@ -340,7 +344,9 @@ def simplify(target, wanted):
 
 def save(image, path, quality):
     data = (np.clip(image[::-1], 0, 1) * 255 + .5).astype(np.uint8)
-    Image.fromarray(data).save(path, quality=quality, method=6, exact=True)
+    if quality == 100:        # el relieve, sin pérdida y a 7 bits: pesa un quinto menos y no se nota
+        data[..., :3] = np.minimum(np.round(data[..., :3] / 2) * 2, 254)
+    Image.fromarray(data).save(path, quality=quality, method=6, exact=True, lossless=quality == 100)
 
 
 def make(name, only_count=False):
@@ -352,12 +358,12 @@ def make(name, only_count=False):
     gone = cull(hull)
     items = [i for i in items if len(i.data.polygons)]
     densities = []
-    for item in items:
+    for number, item in enumerate(items):
         for p in item.data.polygons:
             p.use_smooth = True
         select(item)
         bpy.ops.object.shade_smooth_by_angle(angle=CREASE)
-        tag(item)
+        tag(item, number)
         if item["wheel"]:
             item.data.transform(Matrix.Translation((item["wheel"] * AWAY, 0, 0)))
     order = sorted(items, key=lambda i: i.name)
@@ -390,8 +396,8 @@ def make(name, only_count=False):
     twin.data.flip_normals()
     scene.collection.objects.link(twin)
     oven = Oven(target, SIZE * SUPER)
-    place_, kinds, wheel, known = raster(target.data, SIZE * SUPER)
-    plain, round_ = oven.normal(), oven.normal(.011, 6)
+    place_, kinds, wheel, piece, known = raster(target.data, SIZE * SUPER)
+    plain, round_, broad = oven.normal(), oven.normal(.011, 6), oven.normal(.032, 6)
     dark = oven.shadow(.30, 5)[..., 0]
     swap = lambda a: np.stack([a[..., 0], a[..., 2], -a[..., 1]], -1)
     mask = known & (plain[..., 3] > .5)
@@ -399,9 +405,12 @@ def make(name, only_count=False):
     pos[..., 0] -= wheel * AWAY
     unit = lambda a: a / (np.linalg.norm(a, axis=-1, keepdims=True) + 1e-9)
     n0, n1 = unit(swap(plain[..., :3] * 2 - 1)), unit(swap(round_[..., :3] * 2 - 1))
+    # Filo: una raya fina y una franja ancha. Con la fina sola, a 3,6 m no se ve nada.
+    n2 = unit(swap(broad[..., :3] * 2 - 1))
     wear = np.clip((1 - (n0 * n1).sum(-1)) * 9, 0, 1) * np.clip((dark - .55) * 3, 0, 1)
+    rim = np.clip((1 - (n0 * n2).sum(-1)) * 15, 0, 1) * np.clip((dark - .45) * 3, 0, 1)
     skin = paint.Skin(pos.astype(np.float32), n1.astype(np.float32),
-                      kinds, wheel, dark, wear)
+                      kinds, wheel, dark, wear, rim, piece, mask, body_color(name))
     module.livery(skin)
     skin.color[~mask], skin.tint[~mask] = .03, 0       # lo que nadie cubre, que no brille
     normal = paint.relief(skin, mask)
@@ -410,7 +419,7 @@ def make(name, only_count=False):
     surface = np.stack([dark ** 1.2, skin.rough, skin.metal, skin.glow], -1)
     OUT.mkdir(parents=True, exist_ok=True)
     for key, image, quality in (("color", color, 90), ("surface", surface, 88),
-                                ("normal", normal * .5 + .5, 93)):
+                                ("normal", np.concatenate([normal, skin.hit[..., None]], -1) * .5 + .5, 100)):
         small, ok = shrink(image, mask)
         save(spread(small, ok, 10), OUT / f"{name}_{key}.webp", quality)
     far_ratio = min(1.0, MAX_FAR * .92 / (len(near[0]) / 3))
@@ -424,7 +433,8 @@ def make(name, only_count=False):
         export_all_vertex_colors=True, export_normals=True, export_tangents=False,
         export_animations=False, export_skins=False, export_morph=False)
     print(f"  lejos: {len(far.data.polygons)} triángulos")
-    return {"wheels": [{"at": [round(side * w["at"][0], 4), w["at"][1], w["at"][2]],
+    return {"paint": runner_color(name),
+            "wheels": [{"at": [round(side * w["at"][0], 4), w["at"][1], w["at"][2]],
                         "radius": w["radius"], "steer": w["steer"]}
                        for w in v.wheels for side in ((1, -1) if w["at"][0] else (1,))],
             "anchors": v.anchors}
@@ -434,6 +444,18 @@ def mesh_uv(mesh):
     if not mesh.uv_layers:
         mesh.uv_layers.new(name="UVMap")
     return mesh
+
+
+def runner_color(name):
+    rows = json.loads((OUT.parents[2] / "data/runners.json").read_text())["runners"]
+    return next(r["color"] for r in rows if r["id"] == name)
+
+
+def body_color(name):
+    """Color del Runner en lineal: con él se hornea la pintura."""
+    text = runner_color(name)
+    c = np.array([int(text[i:i + 2], 16) for i in (1, 3, 5)]) / 255
+    return np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
 
 
 def srgb(c):

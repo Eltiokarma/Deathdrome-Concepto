@@ -43,6 +43,10 @@ static func jobs(with_theme: bool) -> Array[Array]:
 	var list: Array[Array] = []
 	for index: int in range(EngineSynth.BASES_RPM.size()):
 		list.append(["engine_%d" % index, EngineSynth.layer.bind(index)])
+	for id: ContactSynth.Roll in ContactSynth.Roll.values():
+		list.append(["roll_%d" % id, ContactSynth.roll.bind(id)])
+	for ground: ContactSynth.Ground in ContactSynth.Ground.values():
+		list.append(["skid_%d" % ground, ContactSynth.skid.bind(ground)])
 	if with_theme:
 		for id: ThemeSynth.Layer in ThemeSynth.Layer.values():
 			list.append(["theme_%d" % id, ThemeSynth.layer.bind(id)])

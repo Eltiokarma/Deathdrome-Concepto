@@ -15,6 +15,12 @@ const HALF := SIZE / 2.0
 const DOOR_HEIGHT := 8.0
 ## Tramo [d0, d1] del muro lateral de cada sala donde se abre la puerta (los dos muros).
 const DOORS := {1: [70.0, 86.0], 2: [72.0, 88.0], 3: [44.0, 60.0], 4: [70.0, 86.0]}
+## Manchas de tierra del piso, en (u, d): las mismas que pinta `art/domain_01/patios.py`.
+const EARTH := {
+	5: [Rect2(-30, 28, 60, 72)],
+	8: [Rect2(-44, 40, 30, 88), Rect2(-14, 40, 78, 36)],
+}
+const EARTH_TOP := 0.6
 ## Los dos primeros grupos de bloques de cada patio son sus antesalas: el deflector y las alas
 ## que alargan cada puerta. Cortan las rectas que de otro modo cruzarían dos salas.
 const LAYOUTS := {
@@ -122,6 +128,20 @@ static func beside(room: int, side: float) -> int:
 ## Distancia del centro del hub a las caras interiores del patio, igual en los dos ejes.
 static func near(greybox: PenalAltiplanoGreybox) -> float:
 	return greybox.room_half + PenalAltiplanoGreybox.WALL
+
+
+## Pisa tierra o pasto: `point` cae en una mancha de EARTH y no está subido a nada.
+static func on_earth(greybox: PenalAltiplanoGreybox, point: Vector3) -> bool:
+	if point.y > EARTH_TOP:
+		return false
+	for patio: int in EARTH:
+		var axis: Vector3 = PenalAltiplanoGreybox.area_axis(patio)
+		var local := Vector2(point.dot(axis.cross(Vector3.UP)) - near(greybox) - HALF,
+				point.dot(axis) - near(greybox))
+		for patch: Rect2 in EARTH[patio]:
+			if patch.has_point(local):
+				return true
+	return false
 
 
 ## Tramos de las dos puertas en coordenadas del patio: d en u = −64 y u en d = 0.

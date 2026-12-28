@@ -131,7 +131,17 @@ def livery(s):
     s.bolts(z, y, [(-.74 + k * .425 + d, .250) for k in range(4) for d in (.02, .20)], s.side & (x > .5), .0065)
     s.bolts(x, y, [(.05, .20), (.16, .20), (.27, .20), (.27, .26)], (np.abs(s.n[..., 2]) > .3) & (np.abs(z) > .8), .008)
     s.bolts(z, y, [(-.02, .54), (.14, .54), (.42, .54)], s.side & (y > .5) & (x < .36), .008)
+    # Hollín del escape y tapa de atrás con su junta: es lo que mira quien persigue.
+    back = (s.n[..., 2] > .3) & plate & (z > .9)
+    s.seam(np.abs(y - .392), back & (x < .30))
+    s.seam(np.abs(x - .30), back & (y < .392) & (y > .16))
+    s.bolts(x, y, [(.08, .415), (.22, .415), (.325, .36), (.325, .30)], back, .008)
+    s.over(ramp(.13, .03, np.hypot(x - .16, (y - .235) * .8)) * back, (.02, .019, .018), rough=.85, k=.7)
     # Las orugas llevan metal gastado en el canto del eslabón.
     link = s.part == TYRE
     s.over(link * ramp(.45, .6, fbm(s.p, 30)), (.16, .15, .14), rough=.5, metal=.6, k=.7)
-    s.finish(mud=1.35, mud_top=.36)
+    # Lo que le pasó: golpes a la vista de quien persigue, cada uno de un solo lado.
+    s.strike("back", .20, .42, .085, True)
+    s.strike("side", .12, .64, .10, False)
+    s.strike("side", .44, .33, .055, True)
+    s.finish(mud=1.35, mud_top=.36, age=1.2)

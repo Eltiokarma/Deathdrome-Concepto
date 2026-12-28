@@ -1,5 +1,84 @@
 # Relevo de trabajo — Codex / Claude
 
+## 2026-12-27 · Claude: práctica de los cursos, uno por uno
+
+**Rama:** `claude/practica-cursos`. Va a `main` con el sí de Karma del 28: «Pasar a main». Nadie lo jugó y el sonido no se probó en una partida de ocho.
+
+**Pedido de Karma:** «tienes que practicar lo que aprendes hasta estar conforme». Conforme quiere decir pasar una prueba escrita antes de empezar.
+
+### Chapa gastada (Plácido) y desgaste con dirección (Lunter), en los ocho Runners
+
+**Qué cambió:**
+- **Desgaste por capas** en `paint.finish()`, con una edad por Runner. La receta está en [`art/runners/README.md`](../art/runners/README.md), reglas 7 a 10.
+- **Dirección:** piedrazos solo adelante, polvo solo en la cola, roce de muro en lo más ancho.
+- **Hoja de reglas de cada Runner:** [03 §3.1](03_RUNNERS.md#31-hoja-de-reglas-de-cada-runner).
+- **Filo ancho:** `build.py` hornea además una franja de 32 mm. La raya de 11 mm sola medía un píxel y desde la cámara no se veía.
+- **Sin halo plateado:** el color del Runner se hornea en la imagen. **Sin cuadritos en el reflejo:** el relieve se guarda sin pérdida.
+- **Golpes de un solo lado,** en el alfa del relieve: tres por Runner como mínimo.
+
+**Medido por detrás, con la cámara de persecución:**
+
+| Runner | Sigue en su color | Filo pelado | Tramo más largo | Titileo (antes = 1) |
+|---|---|---|---|---|
+| Kuntur | 98 % | 12 % | 17 cm | 0,96 |
+| Illapa | 86 % | 12 % | 17 cm | 0,95 |
+| Puma | 96 % | 13 % | 15 cm | 0,88 |
+| Wik'uña | 90 % | 25 % | 20 cm | 1,00 |
+| Amaru | 96 % | 18 % | 15 cm | 0,97 |
+| Supay | 97 % | 19 % | 13 cm | 0,89 |
+| Lloqlla | 94 % | 26 % | 20 cm | 0,88 |
+| Chikchi | 82 % | 21 % | 9 cm | 1,06 |
+
+En Kuntur, que es blanco, «su color» se mide por claridad: el tono de un blanco no significa nada.
+
+**Costo que no se pudo evitar:** las tres imágenes de cada Runner pesan casi el doble en el repo (de unos 535 KB a 1 MB). En el juego ocupan lo mismo, con los mismos triángulos.
+
+**Sin verificar:** nadie lo jugó y no hay fps.
+
+### Una masa que manda (Novelletto), por detrás
+
+- **Cambió el Kuntur:** las plumas suben en V, y cola, timones y turbinas son más chicos. Las alas pasan de empatar con el cuerpo (0,92) a mandar (1,54 veces). En negro se parece menos a los otros siete. Mide 1,36 m de ancho, 8 cm más; la colisión no cambia.
+- **Cambió el Lloqlla:** sus estacas ahora son de madera. En fierro claro le quitaban atención a las tablas.
+- **Los otros seis no cambian.** En Wik'uña mandan las ruedas solo si los tubos del chasis se cuentan aparte del cuerpo.
+- **El reparto 57 / 33 / 10 no se cumple y no se fuerza:** sirvió para encontrar el tono que sobraba en Lloqlla, no como meta.
+- **Sin rehacer:** la lámina [antes y ahora](runners/antes_ahora.jpg) muestra el Kuntur anterior.
+
+### Golpe que avisa y hoja por arma (Monedero)
+
+- **Hoja por arma:** [02 §5](02_COMBATE_Y_BALANCE.md#hoja-por-arma-contra-qué-sirve-y-contra-qué-no), con los números de `balance.json`. Todas tienen un punto débil. El látigo es la única que no avisa.
+- **Embestida:** la víctima oye la fijación 0,37 s antes del golpe a 4 m y 0,77 s a 24 m. Verla era otra cosa: el impulso sale 0,03 s antes del golpe a 4 m. Ahora la cuña rosada crece sobre el atacante desde que empieza a fijar (`RunnerStatus._tick_threat`).
+- **No cambió ningún número de balance.** Prueba nueva en `test_ram.gd`.
+
+### Rodadura y derrape (foley, Gordillo)
+
+- **Antes** las llantas no sonaban. Ahora ruedan (piedra o tierra) y derrapan (`ContactSynth`, `ContactVoice`); el director las mezcla.
+- **Medido, no oído:** rodadura 11 dB debajo del motor, derrape 9 dB encima de la rodadura, avisos 14 dB o más por encima de las dos. Falta que alguien lo escuche jugando.
+- **Un hallazgo:** doblando a tope, Lloqlla y Chikchi llegan a 4,9 m/s de costado. La vibración del derrape empieza en 5, así que con ellos no vibra nunca al doblar. No se tocó.
+- **El suelo es el que pisa la llanta:** las manchas de tierra están en `DomainPatios.EARTH`, copiadas de `patios.py`. Si se mueven allá, hay que moverlas acá.
+
+### Luz de cada zona sobre los Runners (Scaff)
+
+- **Antes:** el sol y el ambiente eran iguales en las nueve zonas y el escenario horneado no alumbra a los Runners. Ahora cada uno toma la luz de la zona donde está, en medio segundo (`RunnerPose.set_light`, colores en `DomainArt.RUNNER_LIGHT`).
+- **Quién la toma:** metal, goma, vidrio y barniz, entera; la pintura, un quinto; las luces rojas y el contorno, casi nada.
+- **Descartado:** cambiar el sol y el ambiente de la escena (teñía portales y pickups), bajar el ambiente (los apagaba con el sol de frente) y teñir la pintura entera (el Amaru perdía su morado en Taller y Horno).
+
+### Uniones y ruedas que no chocan (Passariello)
+
+- **Wik'uña:** atrás, el amortiguador y los brazos terminan en una punta entre dos orejas, con perno y asiento; se distinguen desde la cámara del juego. El guardabarros estaba cortado al revés (en las ruedas de adelante casi no se veía desde atrás) y su soporte atravesaba la llanta.
+- **Ruedas a tope de volante:** antes atravesaban el casco en Illapa, Lloqlla, Kuntur, Puma y Wik'uña. Ahora en ninguno, medido sobre el modelo. El tope de giro es de cada modelo (`steer` en `runners_rig.json`) y solo se ve: no cambia manejo ni colisión.
+- **También con la rueda recta:** la caja y la cabina del Lloqlla, y la aleta del Illapa, se metían en la llanta.
+- **Costo:** en Illapa y Puma la rueda gira poco (6 y 8 grados), porque más hueco abría un agujero en la chapa. La rueda de adelante del Puma salió 2,7 cm.
+
+### Piso, muro y fondo en gris (Benítez), en las nueve zonas
+
+- **Se midió con la cámara del juego:** claridad mediana de piso y muro, de 0 a 100. Siete zonas ya se separaban 10 puntos o más.
+- **Tanque:** pasó de 3 a 10. Las entradas quedaban negras; ahora tienen luz celeste, el piso es más oscuro y las chapas, más claras.
+- **Andenes:** pasó de 5 a 25. Los surcos son bastante más oscuros que los muros y la paja del suelo ya no salpica claro.
+- **Vehículo contra el fondo, a 12 m:** los ocho pasan en las nueve zonas; en cada una, más de la mitad del contorno se separa 10 puntos o más. Antes fallaban Puma, Chikchi o Lloqlla en Andenes, Illapa en Taller y Galería, Puma y Kuntur en Ingreso, y Lloqlla en Tanque.
+- **La causa era el contorno:** iba en un tono medio que no se separaba de casi ningún piso. Ahora va oscuro sobre piso claro y claro sobre piso oscuro (`RunnerPose.set_floor`, zonas en `DomainArt.DIM_FLOORS`), y mide 1,1 cm en vez de 0,7. Desde 24 m vuelve al color del Runner, porque detrás ya no hay piso sino muro.
+- **Peligro:** la torre se reconoce en negro a 11 m y no se parece a ninguna arma del suelo. No se tocó.
+- **Sin verificar:** fps y ojo de jugador.
+
 ## 2026-12-27 · Claude: práctica de los cursos en el Puma
 
 **Rama:** `claude/dazzling-gates-75mvlu` (se hizo en `claude/practica-reglas-vehiculos`). Va a `main` junto con los ocho Runners, con el sí de Karma del 27.

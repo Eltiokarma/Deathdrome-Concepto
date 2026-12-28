@@ -39,6 +39,8 @@ const RESERVES := {
 ## entrada hacia el fondo). Medidas en metros reales, no escaladas.
 const PICKUP_SCENE := preload("res://entities/pickups/pickup.tscn")
 const LARGE_FROM := 3.0
+## Grupo del nivel: así lo encuentra el sonido sin depender de su ruta.
+const GROUP := &"layout"
 const LARGE_ROOM_CEILING := 12.0
 const LARGE_LEDGE_HEIGHT := 3.0
 const LARGE_RAMP_RUN := 9.0
@@ -272,6 +274,7 @@ var _materials: Dictionary = {}
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	if OS.has_environment("PURGA_LAYOUT_SCALE"):
 		layout_scale = OS.get_environment("PURGA_LAYOUT_SCALE").to_float()
 	if OS.has_environment("PURGA_HUB_SCALE"):
@@ -453,6 +456,11 @@ func area_at(point: Vector3, inset: float = 0.0) -> int:
 			if DomainPatios.contains(self, patio, point, inset):
 				return patio
 	return -1
+
+
+## Pisa tierra y no piedra: lo usa el sonido de las llantas.
+func on_earth(point: Vector3) -> bool:
+	return is_large() and DomainPatios.on_earth(self, point)
 
 
 ## Distancia más lejana de una sala al centro del hub (borde exterior de su muro de fondo).

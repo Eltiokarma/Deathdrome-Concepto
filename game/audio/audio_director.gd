@@ -129,6 +129,7 @@ class RunnerVoice:
 	var fall_mps: float = 0.0
 	var crash_gap_s: float = 0.0
 	var laser: AudioStreamPlayer3D
+	var contact := ContactVoice.new()
 	var engine_gain: float = 0.0
 	var laser_gain: float = 0.0
 	var ramp_s: float = 0.0
@@ -377,6 +378,12 @@ func engine_voice(runner: Runner) -> AudioStreamPlayer3D:
 	return voice.engine if voice != null else null
 
 
+## Rodadura y derrape de un Runner.
+func contact_voice(runner: Runner) -> ContactVoice:
+	var voice: RunnerVoice = _voice_of(runner)
+	return voice.contact if voice != null else null
+
+
 func laser_voice(runner: Runner) -> AudioStreamPlayer3D:
 	var voice: RunnerVoice = _voice_of(runner)
 	return voice.laser if voice != null else null
@@ -443,6 +450,8 @@ func _update_runner_voices(delta: float, local: Runner) -> void:
 			var gone: RunnerVoice = _runner_voices[id]
 			gone.engine.queue_free()
 			gone.laser.queue_free()
+			gone.contact.roll.queue_free()
+			gone.contact.skid.queue_free()
 			_runner_voices.erase(id)
 
 
@@ -467,6 +476,10 @@ func _make_runner_voice(runner: Runner) -> RunnerVoice:
 	voice.runner = runner
 	voice.engine = _make_loop(EngineSynth.make_stream(), ENGINE_UNIT_SIZE_M, ENGINE_MAX_DISTANCE_M)
 	voice.laser = _make_loop(SfxSynth.stream(SfxSynth.LASER), LASER_UNIT_SIZE_M, LASER_MAX_DISTANCE_M)
+	voice.contact.roll = _make_loop(ContactSynth.make_roll(), ContactVoice.UNIT_SIZE_M,
+			ContactVoice.MAX_DISTANCE_M)
+	voice.contact.skid = _make_loop(ContactSynth.make_skid(), ContactVoice.UNIT_SIZE_M,
+			ContactVoice.MAX_DISTANCE_M)
 	voice.charging = runner.secondary.is_charging()
 	return voice
 
@@ -489,7 +502,8 @@ func _configure(voice: RunnerVoice, local: bool) -> void:
 		return
 	voice.configured = true
 	voice.local = local
-	for loop: AudioStreamPlayer3D in [voice.engine, voice.laser]:
+	for loop: AudioStreamPlayer3D in [voice.engine, voice.laser, voice.contact.roll,
+			voice.contact.skid]:
 		loop.attenuation_model = (AudioStreamPlayer3D.ATTENUATION_DISABLED if local
 				else AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE)
 		loop.panning_strength = 0.0 if local else 1.0
@@ -525,6 +539,13 @@ func _update_loops(voice: RunnerVoice, delta: float, audible: bool) -> void:
 	voice.laser.pitch_scale = lerpf(1.0, LASER_RAMP_PITCH, voice.ramp_s / ramp_limit)
 	_apply_loop(voice.engine, voice.engine_gain * effort, runner.global_position)
 	_apply_loop(voice.laser, voice.laser_gain, runner.global_position)
+	var contact: ContactVoice = voice.contact
+	var layout: Node = get_tree().get_first_node_in_group(PenalAltiplanoGreybox.GROUP)
+	contact.on_earth = layout != null and layout.on_earth(runner.global_position)
+	contact.step(runner, active and (voice.local or audible) and runner.is_on_floor(),
+			voice.local, delta)
+	_apply_loop(contact.roll, contact.roll_gain * _engine_hit_gain, runner.global_position)
+	_apply_loop(contact.skid, contact.skid_gain, runner.global_position)
 
 
 ## Un bucle en silencio se detiene: no gasta mezcla ni deja un zumbido de fondo.

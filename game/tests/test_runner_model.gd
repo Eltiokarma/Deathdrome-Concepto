@@ -84,10 +84,25 @@ func test_color_comes_from_stats_and_monochrome_drops_it() -> void:
 	assert_same(rim.material_override, outline, "De cerca lo dibuja el casco simple")
 	assert_almost_eq((outline.get_shader_parameter(&"outline_color") as Color).h, stats.color.h,
 			0.01, "El contorno guarda el tono del Runner")
+	var pose := model.get_node(RunnerModel.POSE_NODE) as RunnerPose
+	pose.set_floor(false)
+	assert_lt(outline.get_shader_parameter(&"shade") as float, 0.6, "Oscuro sobre piso claro")
+	pose.set_floor(true)
+	assert_gt(outline.get_shader_parameter(&"shade") as float, 1.2, "Claro sobre piso oscuro")
+	pose.set_light(DomainArt.RUNNER_LIGHT[2])
+	assert_eq(paint.get_shader_parameter(&"key"), DomainArt.RUNNER_LIGHT[2][0], "De golpe")
+	pose.set_light(DomainArt.RUNNER_LIGHT[8], true)
+	assert_eq(paint.get_shader_parameter(&"key"), DomainArt.RUNNER_LIGHT[2][0], "Entra de a poco")
+	assert_null(outline.get_shader_parameter(&"key"), "El contorno no se tiñe")
 	var grey: Node3D = autofree(RunnerModel.build_with_color(&"wikuna", Color.GRAY, true))
 	var plain := (grey.get_node(RunnerModel.MESH_NODE) as MeshInstance3D).material_override
 	assert_eq((plain as StandardMaterial3D).albedo_color, Color.GRAY)
 	assert_null(plain.next_pass)
+
+
+func test_every_zone_lights_the_runners() -> void:
+	for area: int in 9:
+		assert_has(DomainArt.RUNNER_LIGHT, area)
 
 
 func test_every_runner_has_its_own_paint() -> void:
@@ -98,6 +113,8 @@ func test_every_runner_has_its_own_paint() -> void:
 			var image := (paint as ShaderMaterial).get_shader_parameter(map) as Texture2D
 			assert_not_null(image, "%s sin %s" % [id, map])
 			assert_string_contains(image.resource_path, String(id))
+		assert_eq((paint as ShaderMaterial).get_shader_parameter(&"baked_color"),
+				Balance.runner(id).color, "%s: cambió su color y falta hornearlo" % id)
 
 
 func test_an_unknown_runner_borrows_a_shape() -> void:

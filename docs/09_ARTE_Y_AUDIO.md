@@ -105,6 +105,8 @@ Regla: **dos zonas no coinciden en más de dos columnas**. Se comprueba de dos m
 | 7 Horno | Queman lo que sobra | Chimenea redonda | Dar la vuelta | No ves quién viene por la curva | Fuego naranja | Ladrillo | Humo y chispas |
 | 8 Andenes | Siembran | Chullpa sobre terrazas | Subir | Caer a la terraza de abajo | Atardecer violeta con faroles | Piedra seca e ichu | El ichu al viento |
 
+**Luz de los Runners.** La luz del escenario viene horneada y no los alcanza, así que cada zona tiene la suya para ellos: lámpara que manda y rebote (`DomainArt.RUNNER_LIGHT`). Metal, goma, vidrio y barniz la toman entera; la pintura, solo un quinto, para que cada Runner se reconozca por su color en cualquier zona. No agrega luces a la escena.
+
 Lo que **no** cambia de una a otra: verde neón es la salida al hub, amarillo con negro es rampa y rojo con blanco es torre.
 
 ## 4. Paletas por Dominio
@@ -127,6 +129,7 @@ Todo se sintetiza en código (`game/audio/`); no hay ningún archivo de sonido e
 | Categoría | Lineamiento |
 |---|---|
 | Motores | Tres capas (ralentí, medio, alto) que se cruzan según las revoluciones y cinco marchas: el tono sube, cae al cambiar y vuelve a subir; en el aire se suelta. Más grave cuanto más pesado el Runner. Más de la mitad de la energía va sobre 250 Hz, para oírse en un portátil (`EngineSynth`) |
+| Llantas | Rodadura de 10 a 13 dB debajo del motor, distinta en piedra y en tierra (`DomainPatios.EARTH`): acompaña, no llama. El derrape asoma a 3 m/s de costado y manda desde 5, cuando vibra el mando. En el aire no rueda (`ContactSynth`, `ContactVoice`) |
 | Golpes | Material (chapa, piedra, tierra, energía) y fuerza, que sale del daño o de la velocidad del choque; cuatro versiones por caso y tono variable, nunca dos iguales seguidas (`ImpactSynth`). También suenan los choques contra muros (desde 6 m/s) y las caídas (desde 5 m/s). Un golpe cerca del jugador aparta los motores 0,2 s |
 | Lejanía | A más de 35 m las explosiones y disparos grandes suenan en su versión lejana: menos agudos, comienzo blando y más sala (`SfxSynth.FAR_IDS`) |
 | Armas | Cada arma reconocible a ciegas; el láser sube de tono con la rampa |

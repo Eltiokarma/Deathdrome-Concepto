@@ -3,7 +3,6 @@ extends Node
 ## Mueve ruedas y suspensión a partir de cómo se mueve el Runner. Solo es visual: no toca la
 ## colisión ni el manejo. Sin Runner encima (menú, lámina) el modelo queda quieto.
 
-const STEER_RAD := 0.42
 const STEER_RESPONSE := 11.0
 ## Resorte del casco: rebota 2,4 veces por segundo y se frena antes de la segunda.
 const SPRING := 230.0
@@ -20,10 +19,20 @@ const LEAN_RESPONSE := 9.0
 const WHEEL_TRAVEL_M := 0.05
 const WHEEL_DROP_MPS := 0.5
 const PROBE_TOP_M := 0.6
+## Contorno que se separa del piso: oscuro sobre piso claro y claro sobre piso oscuro.
+const OUTLINE_DARK := 0.45
+const OUTLINE_LIGHT := 1.4
+## Un Runner oscuro (Lloqlla) aclara más, hasta esta claridad.
+const OUTLINE_MIN_LUMINANCE := 0.2
+## La luz de la zona nueva entra en medio segundo.
+const LIGHT_PER_S := 2.0
 
 var materials: Array[ShaderMaterial] = []
+var outline: ShaderMaterial
 var radii := PackedFloat32Array()
-var steers := PackedByteArray()
+## Cuánto gira cada rueda a tope de volante, en radianes: el modelo pone el tope que no rompe su
+## chapa. Cero es una rueda fija.
+var steers := PackedFloat32Array()
 var centers := PackedVector3Array()
 var heave: float = 0.0
 var pitch: float = 0.0
@@ -36,6 +45,9 @@ var _last_velocity := Vector3.ZERO
 var _last_yaw: float = 0.0
 var _steer: float = 0.0
 var _probes: Array[Node] = []
+var _light: Array = []
+var _light_from: Array = []
+var _light_blend: float = 1.0
 
 
 func _ready() -> void:
@@ -49,6 +61,7 @@ func _ready() -> void:
 		_probes = _body.get_node("GroundRays").get_children()
 		_last_velocity = _body.velocity
 		_last_yaw = _body.rotation.y
+		EventBus.area_changed.connect(_on_area_changed)
 
 
 func _physics_process(delta: float) -> void:
@@ -56,6 +69,42 @@ func _physics_process(delta: float) -> void:
 	if _body.is_on_floor():
 		_seat_wheels(delta)
 	_apply()
+	if _light_blend < 1.0:
+		_blend_light(minf(_light_blend + delta * LIGHT_PER_S, 1.0))
+
+
+## Ajusta el contorno al piso donde está el Runner.
+func set_floor(dim: bool) -> void:
+	var shade: float = OUTLINE_DARK
+	if dim:
+		var color: Color = outline.get_shader_parameter(&"outline_color")
+		var luminance: float = color.srgb_to_linear().get_luminance()
+		shade = maxf(OUTLINE_LIGHT, OUTLINE_MIN_LUMINANCE / maxf(luminance, 0.01))
+	outline.set_shader_parameter(&"shade", shade)
+
+
+## Luz de la zona: lámpara que manda y rebote, con su fuerza en el alfa. Sin `soft`, de golpe.
+func set_light(light: Array, soft: bool = false) -> void:
+	_light_from = _light if soft and not _light.is_empty() else light
+	_light = light
+	_blend_light(0.0 if soft else 1.0)
+
+
+func _blend_light(weight: float) -> void:
+	_light_blend = weight
+	var names: Array[StringName] = [&"key", &"fill"]
+	for index: int in names.size():
+		var tone: Color = (_light_from[index] as Color).lerp(_light[index], weight)
+		for material: ShaderMaterial in materials:
+			if material != outline:
+				material.set_shader_parameter(names[index], tone)
+
+
+func _on_area_changed(runner: Runner, area: int) -> void:
+	if runner == _body:
+		set_floor(area in DomainArt.DIM_FLOORS)
+		if DomainArt.RUNNER_LIGHT.has(area):
+			set_light(DomainArt.RUNNER_LIGHT[area], true)
 
 
 ## Un paso de la pose. Aparte de `_physics_process` para poder probarlo sin escena.
@@ -69,11 +118,11 @@ func step(
 	var yaw_rate: float = wrapf(yaw - _last_yaw, -PI, PI) / delta
 	_last_velocity = velocity
 	_last_yaw = yaw
-	_steer = lerpf(_steer, -frame.steering * STEER_RAD, 1.0 - exp(-STEER_RESPONSE * delta))
+	_steer = lerpf(_steer, -frame.steering, 1.0 - exp(-STEER_RESPONSE * delta))
 	for index: int in _poses.size():
 		var pose: Vector3 = _poses[index]
 		pose.x = fposmod(pose.x - speed * delta / radii[index], TAU)
-		pose.y = _steer if steers[index] != 0 else 0.0
+		pose.y = _steer * steers[index]
 		_poses[index] = pose
 	# El golpe de la caída entra entero: es velocidad perdida, no una fuerza que se recorte.
 	if grounded and change.y > 0.0:

@@ -96,6 +96,7 @@ func tick(delta: float) -> void:
 	stun_immune_left = maxf(0.0, stun_immune_left - delta)
 	barrier_block_left = maxf(0.0, barrier_block_left - delta)
 	_tick_drain(delta)
+	_tick_threat()
 	_stun_mark = _update_mark(_stun_mark, StatusMark.Kind.STUN, is_stunned(), delta)
 	_drain_mark = _update_mark(_drain_mark, StatusMark.Kind.DRAIN, drain_left > 0.0, delta)
 
@@ -122,6 +123,23 @@ func start_dash(target: Runner) -> void:
 	_drop_wake()
 	if dash_left <= 0.0:
 		return
+	_raise_wake()
+
+
+## La cuña crece mientras se fija al rival: el golpe se ve venir antes de salir.
+func _tick_threat() -> void:
+	if is_dashing():
+		return
+	var lock: MissileLock = runner.missile_lock
+	if lock == null or lock.weapon_id != &"ram" or not is_instance_valid(lock.target):
+		_drop_wake()
+		return
+	if not is_instance_valid(_wake):
+		_raise_wake()
+	_wake.scale = Vector3.ONE * lerpf(0.3, 0.8, lock.progress)
+
+
+func _raise_wake() -> void:
 	_wake = MeshInstance3D.new()
 	var prism := PrismMesh.new()
 	prism.size = Vector3(1.6, 2.4, 0.5)
