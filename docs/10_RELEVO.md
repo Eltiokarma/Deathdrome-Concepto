@@ -49,6 +49,15 @@ En Kuntur, que es blanco, «su color» se mide por claridad: el tono de un blanc
 - **Embestida:** la víctima oye la fijación 0,37 s antes del golpe a 4 m y 0,77 s a 24 m. Verla era otra cosa: el impulso sale 0,03 s antes del golpe a 4 m. Ahora la cuña rosada crece sobre el atacante desde que empieza a fijar (`RunnerStatus._tick_threat`).
 - **No cambió ningún número de balance.** Prueba nueva en `test_ram.gd`.
 
+### Piso, muro y fondo en gris (Benítez), en las nueve zonas
+
+- **Se midió con la cámara del juego:** claridad mediana de piso y muro, de 0 a 100. Siete zonas ya se separaban 10 puntos o más.
+- **Tanque:** pasó de 3 a 10. Las entradas quedaban negras; ahora tienen luz celeste, el piso es más oscuro y las chapas, más claras.
+- **Andenes:** pasó de 5 a 15. Los surcos son más oscuros que los muros y la paja del suelo ya no salpica claro.
+- **Vehículo contra el fondo, a 12 m:** en cada zona se midió qué parte del contorno se separa 10 puntos o más. En siete zonas es más de la mitad en casi todos. En Andenes no llega para casi ninguno, e Illapa tampoco llega en Taller.
+- **Peligro:** la torre se reconoce en negro a 11 m y no se parece a ninguna arma del suelo. No se tocó.
+- **Sin verificar:** fps y ojo de jugador.
+
 ## 2026-12-27 · Claude: práctica de los cursos en el Puma
 
 **Rama:** `claude/dazzling-gates-75mvlu` (se hizo en `claude/practica-reglas-vehiculos`). Va a `main` junto con los ocho Runners, con el sí de Karma del 27.

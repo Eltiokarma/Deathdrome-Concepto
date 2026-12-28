@@ -186,8 +186,8 @@ def ichu():
     tuft = step(1.0, 1.7, noise(1082, 8, 60, 0.6) + 0.5 * wave)
     blade = noise(1083, 90, 512, 0.0)
     soil = mix(rgb("#4b3829"), rgb("#7a5d40"), 0.5 + 0.5 * wave) * (1 + 0.12 * clod)[..., None]
-    straw = mix(rgb("#a98f48"), rgb("#d2bd77"), step(-1, 1, blade))
-    color = mix(soil, straw, tuft * (0.65 + 0.35 * step(-0.6, 0.8, blade)))
+    straw = mix(rgb("#75613a"), rgb("#8d774a"), step(-1, 1, blade))
+    color = mix(soil, straw, tuft * (0.45 + 0.30 * step(-0.6, 0.8, blade)))
     return finish(color, 0.03 * wave + 0.006 * clod + 0.03 * tuft, 0.95)
 
 
