@@ -89,6 +89,12 @@ const CHARGE_PITCH_MAX := 2.0
 ## Los avisos bajan la música mientras suenan (docs/09 §5).
 const MUSIC_DUCK_DB := -9.0
 const MUSIC_DUCK_FADE_S := 0.15
+## Una explosión cercana no suena más fuerte: el fondo (música y ambiente) le hace sitio. Baja
+## enseguida, espera y vuelve en curva. Con un aviso a la vez manda el que más baja; no se suman.
+const BLAST_DUCK_DB := -6.0
+const BLAST_DUCK_ATTACK_S := 0.1
+const BLAST_DUCK_HOLD_S := 0.4
+const BLAST_DUCK_BACK_S := 0.35
 ## Con el juego acelerado (espera a ×4) los sucesos llegan mucho más seguidos: los sonidos
 ## del mundo y los motores bajan, y el mismo sonido no se repite antes de este rato. Avisos e
 ## interfaz (sirena de la Purga, últimos segundos) no se tocan: es lo que hay que oír.
@@ -117,6 +123,10 @@ var _countdown_left: float = -1.0
 var _last_clock_second: int = -1
 var _engine_hit_s: float = 0.0
 var _engine_hit_gain: float = 1.0
+var _warning_duck_db: float = 0.0
+var _blast_hold_s: float = 0.0
+## Lo que baja ahora el fondo por una explosión cercana, en dB.
+var _blast_duck_db: float = 0.0
 ## Azar propio: usar el global cambiaría las simulaciones de bots con semilla.
 var _rng := RandomNumberGenerator.new()
 ## Con el juego acelerado: segundos que faltan para poder repetir cada sonido del mundo.
@@ -355,16 +365,25 @@ func _make_room_for(rank: Rank) -> bool:
 	return true
 
 
-## La música baja mientras suena algún aviso y vuelve después.
+## La música baja mientras suena algún aviso y vuelve después; con una explosión cercana baja
+## ella y también el ambiente.
 func _duck_music(delta: float) -> void:
+	_blast_hold_s = maxf(0.0, _blast_hold_s - delta)
+	if _blast_hold_s > 0.0:
+		_blast_duck_db = move_toward(_blast_duck_db, BLAST_DUCK_DB,
+				-BLAST_DUCK_DB * delta / BLAST_DUCK_ATTACK_S)
+	else:
+		_blast_duck_db *= exp(-delta / BLAST_DUCK_BACK_S)
 	if music == null:
 		return
-	var target: float = MusicPlayer.MUSIC_DB
+	var target: float = 0.0
 	for voice: AudioStreamPlayer in _ui_voices:
 		if voice.bus == BUS_WARNINGS:
-			target = MusicPlayer.MUSIC_DB + MUSIC_DUCK_DB
-	music.volume_db = lerpf(music.volume_db, target, 1.0 - exp(-delta / MUSIC_DUCK_FADE_S))
+			target = MUSIC_DUCK_DB
+	_warning_duck_db = lerpf(_warning_duck_db, target, 1.0 - exp(-delta / MUSIC_DUCK_FADE_S))
+	music.volume_db = MusicPlayer.MUSIC_DB + minf(_warning_duck_db, _blast_duck_db)
 	theme.volume_db = music.volume_db
+	ambience.duck_db = _blast_duck_db
 
 
 func _ear() -> Vector3:
@@ -674,11 +693,12 @@ func _tick_countdown(delta: float) -> void:
 		play_ui(SfxSynth.COUNTDOWN_BEEP)
 
 
-## Explosión: cerca del oído también aparta los motores.
+## Explosión: cerca del oído también aparta los motores y el fondo.
 func _play_blast(id: StringName, point: Vector3, volume_db: float,
 		max_distance_m: float = WORLD_MAX_DISTANCE_M) -> void:
 	if _ear_distance(point) < BLAST_NEAR_M:
 		_engine_hit_s = ENGINE_HIT_S
+		_blast_hold_s = BLAST_DUCK_HOLD_S
 	play_at(id, point, volume_db, _vary(), max_distance_m)
 
 

@@ -8,6 +8,8 @@ const FADE_S := 1.2
 
 ## Área que suena (o a la que se va); -1, ninguna.
 var area_id: int = -1
+## Lo que baja para hacer sitio a una explosión cercana (AudioDirector).
+var duck_db: float = 0.0
 ## Área de cada Runner por id de instancia: el jugador puede asignarse después de la señal.
 var _areas: Dictionary = {}
 var _voices: Array[AudioStreamPlayer] = []
@@ -66,7 +68,7 @@ func _apply(target: AudioStreamPlayer, gain: float) -> void:
 			target.stop()
 		return
 	# Raíz: los dos ambientes no se parecen, y con mezcla lineal el cruce haría un hueco.
-	target.volume_db = AMBIENCE_DB + linear_to_db(sqrt(gain))
+	target.volume_db = AMBIENCE_DB + duck_db + linear_to_db(sqrt(gain))
 	if not target.playing:
 		target.play()
 
