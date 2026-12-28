@@ -1,5 +1,19 @@
 # Relevo de trabajo — Codex / Claude
 
+## 2026-12-28 · Claude: revisión del arte del Dominio 1 (PUR-072)
+
+**Rama:** `claude/gracious-euler-qoecag`, sobre `main` (`c17abdf`). Sin PR.
+
+**Pedido de Karma:** cambiar las cajas del Dominio 1 por un kit de Blender, empezando por el hub y la sala 1.
+
+**Qué se encontró:** el pedido describe el repo del PR #19. Los PR #21 al #24 ya pusieron ese arte en las diez zonas, así que no se rehízo nada. PUR-072 sigue abierto solo por el visto bueno de Karma.
+
+**Qué cambió:** `domain_shots.tscn -- --greybox` se colgaba al buscar el nodo `Art`, que con cajas no existe. Ya saca las capturas.
+
+**Verificado:** `scripts/check_project.py` → 636 pruebas en verde y el paquete aislado arranca.
+
+**Pendiente:** que Karma diga si aprueba el arte actual o qué quiere cambiar. Lo que yo corregiría, a ojo y sin medir: en la sala 1, piso demasiado claro para que resalten los Runners y óxido naranja repartido parejo; en el hub, techo con tanto dibujo que compite con el portal. El PR #25, abierto, también cambia `surface_color.webp` y este archivo: conviene fusionarlo antes de tocar materiales.
+
 ## 2026-12-27 · Claude: práctica de los cursos en el Puma
 
 **Rama:** `claude/dazzling-gates-75mvlu` (se hizo en `claude/practica-reglas-vehiculos`). Va a `main` junto con los ocho Runners, con el sí de Karma del 27.
