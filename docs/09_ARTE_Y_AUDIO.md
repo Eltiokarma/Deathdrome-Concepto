@@ -105,6 +105,8 @@ Regla: **dos zonas no coinciden en más de dos columnas**. Se comprueba de dos m
 | 7 Horno | Queman lo que sobra | Chimenea redonda | Dar la vuelta | No ves quién viene por la curva | Fuego naranja | Ladrillo | Humo y chispas |
 | 8 Andenes | Siembran | Chullpa sobre terrazas | Subir | Caer a la terraza de abajo | Atardecer violeta con faroles | Piedra seca e ichu | El ichu al viento |
 
+**Aire por zona.** Además del color de la niebla, cada zona tiene su contraste (1,02 a 1,10) y los metros donde empieza la niebla (40 a 90) en `DomainLife.HAZE`. Taller, Vigilancia, Tanque y Horno se cierran antes; Galería y Andenes dejan ver más lejos. En gris, las zonas se separan un 8 % más en promedio. La saturación y la exposición son iguales en todas: sostienen el verde de salida y el rojo de torre, que cambian ΔE 2,7 como mucho. Hub y Sala 1 quedaron como estaban.
+
 **Luz de los Runners.** La luz del escenario viene horneada y no los alcanza, así que cada zona tiene la suya para ellos: lámpara que manda y rebote (`DomainArt.RUNNER_LIGHT`). Metal, goma, vidrio y barniz la toman entera; la pintura, solo un quinto, para que cada Runner se reconozca por su color en cualquier zona. No agrega luces a la escena.
 
 Lo que **no** cambia de una a otra: verde neón es la salida al hub, amarillo con negro es rampa y rojo con blanco es torre.

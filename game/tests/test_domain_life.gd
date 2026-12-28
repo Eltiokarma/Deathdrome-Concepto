@@ -47,15 +47,23 @@ func test_moving_pieces_stay_out_of_the_floor_reflection() -> void:
 func test_the_air_takes_the_colour_of_the_zone() -> void:
 	for area: int in range(9):
 		assert_true(DomainLife.AIR.has(area), "Zona %d" % area)
+		assert_between(DomainLife.HAZE[area].x, 40.0, 90.0, "La pelea cercana queda sin niebla")
+		assert_between(DomainLife.HAZE[area].y, 1.0, 1.101, "Los colores que avisan no cambian")
 	var camera := Camera3D.new()
 	add_child_autofree(camera)
 	camera.make_current()
 	var spot: Vector2 = _greybox.room_point(0.0, 64.0, 7)
 	camera.global_position = Vector3(spot.x, 3, spot.y)
 	assert_eq(_greybox.area_at(camera.global_position), 7)
+	var world: Environment = get_viewport().find_world_3d().environment
+	world.adjustment_contrast = 1.0
+	_life._process(1.0 / 60.0)
+	assert_lt(world.adjustment_contrast, 1.01, "Al cruzar cambia de a poco")
 	for _step: int in 40:
 		_life._process(0.2)
-	var air: Color = get_viewport().find_world_3d().environment.fog_light_color
+	assert_almost_eq(world.fog_depth_begin, DomainLife.HAZE[7].x, 0.5)
+	assert_almost_eq(world.adjustment_contrast, DomainLife.HAZE[7].y, 0.005)
+	var air: Color = world.fog_light_color
 	assert_almost_eq(air.r, DomainLife.AIR[7].r, 0.01)
 	assert_almost_eq(air.b, DomainLife.AIR[7].b, 0.01)
 

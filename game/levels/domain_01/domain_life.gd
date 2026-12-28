@@ -20,6 +20,13 @@ const AIR: Dictionary = {
 	6: Color(0.045, 0.130, 0.160), 7: Color(0.165, 0.080, 0.045), 8: Color(0.140, 0.085, 0.160),
 }
 
+## Metros donde empieza la niebla y contraste, por zona. Separan las zonas en gris sin tocar la
+## saturación ni la exposición, que sostienen los colores que avisan (docs/09 §3.2).
+const HAZE: Dictionary = {
+	0: Vector2(60, 1.05), 1: Vector2(60, 1.05), 2: Vector2(40, 1.10), 3: Vector2(90, 1.10),
+	4: Vector2(40, 1.10), 5: Vector2(60, 1.02), 6: Vector2(40, 1.10), 7: Vector2(40, 1.10),
+	8: Vector2(90, 1.02),
+}
 ## Resplandor del horizonte en los patios: atardecer en los andenes, brasas en el horno,
 ## estadio en la cancha. Las demás zonas ven la noche tal cual.
 const GLOW: Dictionary = {
@@ -65,6 +72,8 @@ func blend_air(weight: float) -> void:
 	if AIR.has(area):
 		var air: Environment = world.environment
 		air.fog_light_color = air.fog_light_color.lerp(AIR[area], weight)
+		air.fog_depth_begin = lerpf(air.fog_depth_begin, HAZE[area].x, weight)
+		air.adjustment_contrast = lerpf(air.adjustment_contrast, HAZE[area].y, weight)
 	var glow: Color = _glow.lerp(GLOW.get(area, Color.BLACK), weight)
 	if world.environment.sky != null and not glow.is_equal_approx(_glow):
 		_glow = glow

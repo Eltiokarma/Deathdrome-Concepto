@@ -1,5 +1,15 @@
 # Relevo de trabajo — Codex / Claude
 
+## 2026-12-28 · Claude: práctica de escenario (piedra, tierra y aire)
+
+**Rama:** `claude/practica-escenario`, sin pasar a `main`. Va aparte de `claude/practica-sonido`: cada una entra sola. El hub y la sala 1 no se tocaron.
+
+- **Piedra de Andenes** (`dry_stone()`): se lee el bloque y no el grano. La receta del curso dejaba las caras lisas y parejas; faltaba inclinar cada una, y se hace en la normal para no abrir escalones entre piedras.
+- **Cancha:** el pasto invade la losa por las juntas y gasta la raya de cal. Lo hace el shader, sin llamadas ni triángulos nuevos. El sonido de la llanta sigue usando el rectángulo recto: en la orilla puede no coincidir, hasta 3 m en algún dedo de pasto.
+- **Contraste y niebla por zona:** mejora chica, medida en gris.
+- **Pendiente:** el costo del shader en una tarjeta gráfica de verdad (son dos lecturas más, y solo junto al borde de la Cancha); la orilla de los surcos de Andenes sigue recta.
+- **Ojo al fusionar:** `surface_color*.webp` y `surface_detail*.webp` son binarios. Si otra rama también las rehizo, se vuelve a correr `python3 art/domain_01/surfaces.py` con las dos versiones de los materiales juntas.
+
 ## 2026-12-27 · Claude: práctica de los cursos, uno por uno
 
 **Rama:** `claude/practica-cursos`. Va a `main` con el sí de Karma del 28: «Pasar a main». Nadie lo jugó y el sonido no se probó en una partida de ocho.
