@@ -49,6 +49,13 @@ En Kuntur, que es blanco, «su color» se mide por claridad: el tono de un blanc
 - **Embestida:** la víctima oye la fijación 0,37 s antes del golpe a 4 m y 0,77 s a 24 m. Verla era otra cosa: el impulso sale 0,03 s antes del golpe a 4 m. Ahora la cuña rosada crece sobre el atacante desde que empieza a fijar (`RunnerStatus._tick_threat`).
 - **No cambió ningún número de balance.** Prueba nueva en `test_ram.gd`.
 
+### Rodadura y derrape (foley, Gordillo)
+
+- **Antes** las llantas no sonaban. Ahora ruedan (piedra o tierra, según la zona) y derrapan (`ContactSynth`, `ContactVoice`); el director las mezcla.
+- **Medido, no oído:** rodadura 11 dB debajo del motor, derrape 9 dB encima de la rodadura, avisos 14 dB o más por encima de las dos. Falta que alguien lo escuche jugando.
+- **Un hallazgo:** doblando a tope, Lloqlla y Chikchi llegan a 4,9 m/s de costado. La vibración del derrape empieza en 5, así que con ellos no vibra nunca al doblar. No se tocó.
+- **Falta:** el suelo sale de la zona, no de lo que pisa la llanta: el camino de piedra de Andenes suena a tierra.
+
 ### Luz de cada zona sobre los Runners (Scaff)
 
 - **Antes:** el sol y el ambiente eran iguales en las nueve zonas y el escenario horneado no alumbra a los Runners. Ahora cada uno toma la luz de la zona donde está, en medio segundo (`RunnerPose.set_light`, colores en `DomainArt.RUNNER_LIGHT`).
