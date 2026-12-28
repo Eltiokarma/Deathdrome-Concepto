@@ -20,8 +20,14 @@ const LEAN_RESPONSE := 9.0
 const WHEEL_TRAVEL_M := 0.05
 const WHEEL_DROP_MPS := 0.5
 const PROBE_TOP_M := 0.6
+## Contorno que se separa del piso: oscuro sobre piso claro y claro sobre piso oscuro.
+const OUTLINE_DARK := 0.45
+const OUTLINE_LIGHT := 1.4
+## Un Runner oscuro (Lloqlla) aclara más, hasta esta claridad.
+const OUTLINE_MIN_LUMINANCE := 0.2
 
 var materials: Array[ShaderMaterial] = []
+var outline: ShaderMaterial
 var radii := PackedFloat32Array()
 var steers := PackedByteArray()
 var centers := PackedVector3Array()
@@ -49,6 +55,7 @@ func _ready() -> void:
 		_probes = _body.get_node("GroundRays").get_children()
 		_last_velocity = _body.velocity
 		_last_yaw = _body.rotation.y
+		EventBus.area_changed.connect(_on_area_changed)
 
 
 func _physics_process(delta: float) -> void:
@@ -56,6 +63,21 @@ func _physics_process(delta: float) -> void:
 	if _body.is_on_floor():
 		_seat_wheels(delta)
 	_apply()
+
+
+## Ajusta el contorno al piso donde está el Runner.
+func set_floor(dim: bool) -> void:
+	var shade: float = OUTLINE_DARK
+	if dim:
+		var color: Color = outline.get_shader_parameter(&"outline_color")
+		var luminance: float = color.srgb_to_linear().get_luminance()
+		shade = maxf(OUTLINE_LIGHT, OUTLINE_MIN_LUMINANCE / maxf(luminance, 0.01))
+	outline.set_shader_parameter(&"shade", shade)
+
+
+func _on_area_changed(runner: Runner, area: int) -> void:
+	if runner == _body:
+		set_floor(area in DomainArt.DIM_FLOORS)
 
 
 ## Un paso de la pose. Aparte de `_physics_process` para poder probarlo sin escena.

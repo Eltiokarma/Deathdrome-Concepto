@@ -84,6 +84,11 @@ func test_color_comes_from_stats_and_monochrome_drops_it() -> void:
 	assert_same(rim.material_override, outline, "De cerca lo dibuja el casco simple")
 	assert_almost_eq((outline.get_shader_parameter(&"outline_color") as Color).h, stats.color.h,
 			0.01, "El contorno guarda el tono del Runner")
+	var pose := model.get_node(RunnerModel.POSE_NODE) as RunnerPose
+	pose.set_floor(false)
+	assert_lt(outline.get_shader_parameter(&"shade") as float, 0.6, "Oscuro sobre piso claro")
+	pose.set_floor(true)
+	assert_gt(outline.get_shader_parameter(&"shade") as float, 1.2, "Claro sobre piso oscuro")
 	var grey: Node3D = autofree(RunnerModel.build_with_color(&"wikuna", Color.GRAY, true))
 	var plain := (grey.get_node(RunnerModel.MESH_NODE) as MeshInstance3D).material_override
 	assert_eq((plain as StandardMaterial3D).albedo_color, Color.GRAY)

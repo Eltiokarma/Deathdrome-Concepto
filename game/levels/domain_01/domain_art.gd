@@ -13,6 +13,8 @@ const ATLAS := preload("res://levels/domain_01/art/atlas.png")
 ## Capa de dibujo propia: el sol de la escena no la alumbra, que su luz ya viene horneada.
 const RENDER_LAYER: int = 2
 const SHEETS: Array[String] = ["surface_color", "surface_detail"]
+## Zonas de piso oscuro: ahí el contorno de los Runners va claro; en las demás, oscuro.
+const DIM_FLOORS: Array[int] = [0, 6, 7, 8]
 const HIDDEN_GROUPS: Array[String] = ["Hub", "Podium", "Corridor", "Room", "Patio"]
 
 ## Escenas y luces ya leídas: sin esto, cada vez que se arma el nivel se releen del disco y

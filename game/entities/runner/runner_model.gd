@@ -37,7 +37,7 @@ const RIG := "res://entities/runner/models/runners_rig.json"
 const OUTLINE_SHADER := preload("res://entities/runner/runner_outline.gdshader")
 const HULL_SHADER := preload("res://entities/runner/runner_hull.gdshader")
 const ROUGHNESS := 0.7
-const OUTLINE_WIDTH_M := 0.007
+const OUTLINE_WIDTH_M := 0.011
 ## Desde esta distancia el contorno crece: de cerca es un filo y de lejos marca al rival.
 const OUTLINE_KEEP_DISTANCE_M := 5.0
 
@@ -121,6 +121,7 @@ static func _dress(
 	var lined: ShaderMaterial = paint.duplicate()
 	lined.next_pass = outline
 	pose.materials = [paint, outline, lined]
+	pose.outline = outline
 	hull.material_override = paint
 	hull.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var rim := _hull(root, RIM_NODE, far_mesh)
