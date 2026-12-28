@@ -113,6 +113,8 @@ var music: MusicPlayer
 var theme: ThemePlayer
 var ambience: AmbiencePlayer
 var bank: SoundBank
+## Eco de la zona de quien escucha: por él pasan los sonidos sueltos del mundo.
+var echo := RoomEcho.new()
 var _world_voices: Array[AudioStreamPlayer3D] = []
 var _ui_voices: Array[AudioStreamPlayer] = []
 var _runner_voices: Dictionary = {}
@@ -236,6 +238,7 @@ static func ensure_buses() -> void:
 			var limiter := AudioEffectHardLimiter.new()
 			limiter.ceiling_db = SFX_CEILING_DB
 			AudioServer.add_bus_effect(index, limiter)
+	RoomEcho.ensure_bus(BUS_SFX)
 
 
 static func speed_ratio(runner: Runner) -> float:
@@ -264,6 +267,7 @@ func tick(delta: float) -> void:
 	if theme != null:
 		theme.tick(real_s, listener, music.has_tracks())
 		ambience.tick(real_s, listener)
+		echo.tick(ambience.area_of(listener), real_s)
 	if get_tree().paused:
 		return
 	_tick_lock_warning(real_s)
@@ -300,7 +304,7 @@ func _start_world(id: StringName, sound: AudioStreamWAV, point: Vector3, volume_
 		_release(_world_voices, _world_voices[0])
 	var voice := AudioStreamPlayer3D.new()
 	voice.stream = sound
-	voice.bus = BUS_SFX
+	voice.bus = RoomEcho.BUS
 	voice.volume_db = volume_db + (FAST_DUCK_DB if is_fast() else 0.0)
 	voice.pitch_scale = pitch
 	voice.unit_size = WORLD_UNIT_SIZE_M
@@ -348,7 +352,7 @@ static func rank_of(id: StringName, bus: StringName) -> Rank:
 		return Rank.SIREN
 	if bus == BUS_WARNINGS or id == SfxSynth.COUNTDOWN_BEEP or id == SfxSynth.COUNTDOWN_GO:
 		return Rank.WARNING
-	return Rank.HIT if bus == BUS_SFX else Rank.BUTTON
+	return Rank.HIT if bus == RoomEcho.BUS else Rank.BUTTON
 
 
 ## Deja un sitio libre callando al que menos importa. Falso si todos importan más que `rank`:
@@ -410,7 +414,7 @@ func play_impact(surface: ImpactSynth.Surface, strength: float, point: Vector3, 
 	if not local:
 		return _start_world(&"impact", sound, point, level_db, pitch)
 	_engine_hit_s = ENGINE_HIT_S
-	return _start_ui(&"impact", sound, BUS_SFX, level_db, pitch)
+	return _start_ui(&"impact", sound, RoomEcho.BUS, level_db, pitch)
 
 
 func world_voice_count() -> int:

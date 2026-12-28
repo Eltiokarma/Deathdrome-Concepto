@@ -1,5 +1,15 @@
 # Relevo de trabajo — Codex / Claude
 
+## 2026-12-28 · Claude: práctica de sonido (avisos, explosiones y eco)
+
+**Rama:** `claude/practica-sonido`, sin pasar a `main`. Falta el oído de Karma: todo lo de abajo está medido, no escuchado.
+
+- **Avisos:** un golpe o un botón podía cortar la sirena si se juntaban seis sonidos sin posición. En tres rondas de ocho motos no pasó nunca (cuatro a la vez, como mucho). Ahora cede el que menos importa: es un seguro.
+- **Explosión cercana:** música y ambiente le hacen sitio.
+- **Graves:** la explosión y la torre ya tenían un solo dueño; no se tocaron.
+- **Eco por zona:** nuevo. Con música y motor sonando, tras un golpe en el Taller el eco asoma entre 1,6 y 3,5 kHz casi medio segundo; en la Cancha queda al menos 15 dB debajo del fondo. Son valores de partida, elegidos midiendo la cola y no copiados de un curso: ninguno da números de un lugar cerrado.
+- **Pendiente:** oírlo en audífonos, parlante y celular; decidir si vale la pena hacer la explosión a 44 100 Hz; comprobar el eco en la versión web, donde los efectos de bus pueden no sonar.
+
 ## 2026-12-27 · Claude: práctica de los cursos, uno por uno
 
 **Rama:** `claude/practica-cursos`. Va a `main` con el sí de Karma del 28: «Pasar a main». Nadie lo jugó y el sonido no se probó en una partida de ocho.

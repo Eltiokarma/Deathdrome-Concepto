@@ -138,6 +138,10 @@ Todo se sintetiza en código (`game/audio/`); no hay ningún archivo de sonido e
 | Música del jugador | Carpeta `user://music/` (homenaje a cuando el original tocaba el CD que pusieras). Si hay alguna pista legible, la música propia calla |
 | Ambiente | Un bucle de 8 s por área, con fundido de 1,2 s al cruzar (`AmbienceSynth`, `AmbiencePlayer`); tabla de abajo |
 | Mezcla | Buses: Master → Música, SFX, Avisos, UI; los avisos ducken la música. Motor, golpes y ambiente van a SFX, que tiene limitador |
+| Hacer sitio | Una explosión a menos de 30 m no suena más fuerte: música y ambiente bajan 6 dB en una décima y vuelven en curva en un segundo. Con un aviso a la vez manda el que más baja, no se suman |
+| Quién se calla | Los sonidos sin posición comparten seis lugares. Cede el que menos importa: botón, golpe propio, aviso, y al final la sirena de la Purga, que nadie corta (`AudioDirector.Rank`) |
+| Graves | Un solo dueño: en la explosión y en la torre manda el tono grave. Al quitarles el ruido, lo que hay bajo 120 Hz cambia 0,1 dB o menos |
+| Eco | Uno solo para todos los sonidos sueltos del mundo (`RoomEcho`, bus `Sala`), según la zona de quien escucha. Bajo techo, cola de 1,1 a 2,5 s; a cielo abierto, 0,8 s y casi nada. Motores, llantas, ambiente, avisos y botones no pasan por él. En la web no se ha comprobado |
 | Generación | `SoundBank` escribe todo en un hilo al arrancar y `SoundCache` lo guarda; lo que se pida antes se fabrica en el acto. La música y el ambiente esperan callados a estar listos |
 | Bucles | Llevan repetidas detrás del final sus 8 primeras muestras (`SfxSynth.LOOP_GUARD`): sin ellas Godot hacía un clic por vuelta |
 | Espera acelerada (×4) | Los sonidos duran lo mismo y a su tono, 8 dB más bajos, y el mismo no se repite antes de 0,3 s; avisos e interfaz no cambian (`AudioDirector.FAST_*`, 2026-12-24; valores sin oír por una persona). Los sonidos del mundo se cortan a 85–200 m, así que la cámara sigue de cerca a un bot (`MatchSpectator`): grabación de −32 dB de media, antes silencio |

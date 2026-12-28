@@ -32,11 +32,16 @@ func voice() -> AudioStreamPlayer:
 	return _voices[_current]
 
 
+## Zona donde está `runner`; -1, desconocida.
+func area_of(runner: Runner) -> int:
+	return _areas.get(runner.get_instance_id(), -1) if runner != null else -1
+
+
 func tick(real_s: float, listener: Runner) -> void:
 	_forget_gone()
 	var wanted: int = -1
 	if listener != null and not get_tree().paused:
-		wanted = _areas.get(listener.get_instance_id(), -1)
+		wanted = area_of(listener)
 	if wanted != area_id:
 		_go_to(wanted)
 	for index: int in range(_voices.size()):
