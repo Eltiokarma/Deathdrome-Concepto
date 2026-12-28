@@ -40,6 +40,8 @@ Jugar o capturar con `--greybox` enseña las cajas de antes.
 Las diez zonas llevan `zone.fine = True`, que cambia de camino: cajas con canto biselado, normales suaves, materiales de `surfaces.py` y luz horneada en tres direcciones. Tope: 25 000 triángulos por zona.
 
 - `python3 surfaces.py` rehace `surface_color.webp`, `surface_detail.webp` y `clouds.webp` (20 s). Solo hay material para las losetas de `SURFACES`; usar otra en una zona `fine` falla al hornear.
+- **Piedra que se cuenta de lejos** (`dry_stone()`): lo que se lee a 11 m es el bloque, no el grano. Cada uno sale, se inclina (`finish(lean=…)`) y se aclara distinto; el detalle va al filo, roto a tramos (`bite()`), y la cara queda casi limpia. Las juntas miden lo mismo en todos porque usan la distancia real (`blocks()`), no la resta de `cells()`.
+- **Tierra sobre losa:** la malla corta el parche recto y `domain_fine.gdshader` lo deshace: el pasto entra primero por la junta y se come a tramos la raya de cal. No suma llamadas ni triángulos. Si cambia `patches` de un patio con orilla rota, cambia también `DomainArt.EARTH_PATCHES`; una prueba lo avisa.
 - `fine.py` trae las piezas: chimeneas y tubos lisos, bocas en arco con fondo, faroles, rieles y rejillas.
 - El horneado final toma de 5 a 10 minutos por zona; `--draft`, 1 minuto. `--keep-surfaces` se salta rehacer los materiales (70 s) si no cambiaron.
 - No importes ni captures mientras se escribe un `_light.png`: Godot lee el archivo a medias.

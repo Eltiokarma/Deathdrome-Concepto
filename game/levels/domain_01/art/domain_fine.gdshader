@@ -17,6 +17,15 @@ uniform float glow = 1.5;
 uniform float fire_layer = 13.0;
 uniform float wetness : hint_range(0.0, 1.0) = 1.0;
 uniform vec3 sky_reflection : source_color = vec3(0.07, 0.12, 0.19);
+// Parche de tierra sobre losa: centro y medio lado en metros de la zona (0 = no hay), las capas
+// (losa, tierra, raya pintada) y los tintes de las dos primeras. La tierra se sale del parche,
+// entra primero por la junta de la losa y se come a tramos la raya del borde.
+uniform vec4 patch_area = vec4(0.0);
+uniform vec3 patch_layers = vec3(0.0);
+uniform vec2 patch_tints = vec2(1.0);
+const float PATCH_SPILL = 0.40;
+const float PATCH_RAGGED = 2.8;
+const float PATCH_JOINT = 1.2;
 
 const vec3 AXIS_A = vec3(0.816497, 0.0, 0.577350);
 const vec3 AXIS_B = vec3(-0.408248, 0.707107, 0.577350);
@@ -26,18 +35,33 @@ varying flat float layer;
 varying flat vec3 tint;
 varying vec3 world;
 varying vec3 facing;
+varying vec2 local;
 
 void vertex() {
 	layer = floor(COLOR.a * 255.0 + 0.5);
 	tint = COLOR.rgb * 2.0;
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	facing = mat3(MODEL_MATRIX) * NORMAL;
+	local = VERTEX.xz;
 }
 
 float ggx(float n_h, float rough) {
 	float a = rough * rough;
 	float d = n_h * n_h * (a * a - 1.0) + 1.0;
 	return a * a / (PI * d * d);
+}
+
+// Cuánta tierra hay en este punto del piso: 0 losa, 1 tierra. `inside` son metros hacia adentro.
+float soil(float inside, vec2 at, vec2 uv) {
+	at = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * at;  // girado: derecho, se repite cada 7 m
+	float ragged = (texture(clouds, at / 7.0).g - 0.5) * PATCH_RAGGED
+			+ (texture(clouds, at / 1.9).b - 0.5) * PATCH_RAGGED * 0.4;
+	// Las juntas de `slab()` caen cada media loseta: 2 m.
+	vec2 joint = abs(fract(uv * 2.0 + 0.5) - 0.5) * 2.0;
+	float gap = 1.0 - smoothstep(0.03, 0.20, min(joint.x, joint.y));
+	float reach = inside + PATCH_SPILL + ragged + gap * PATCH_JOINT;
+	float soft = max(fwidth(inside), 0.03);
+	return smoothstep(-soft, soft, reach);
 }
 
 void fragment() {
@@ -55,6 +79,22 @@ void fragment() {
 
 	vec4 base = texture(surface_color, vec3(UV, layer));
 	vec4 detail = texture(surface_detail, vec3(UV, layer));
+	vec3 paint = tint;
+	if (patch_area.z > 0.0 && n.y > 0.7 && world.y < 0.045) {
+		vec2 out_by = abs(local - patch_area.xy) - patch_area.zw;
+		float inside = -(length(max(out_by, 0.0)) + min(max(out_by.x, out_by.y), 0.0));
+		vec3 is = step(abs(vec3(layer) - patch_layers), vec3(0.5));
+		if (abs(inside) < 3.2 && is.x + is.y + is.z > 0.5) {
+			float earth = soil(inside, world.xz, UV);
+			// En la raya la cal aguanta donde la mancha es clara.
+			earth *= mix(1.0, smoothstep(0.46, 0.54, texture(clouds, world.xz / 2.7).b), is.z);
+			float other = mix(patch_layers.y, patch_layers.x, is.y);
+			float share = mix(earth, 1.0 - earth, is.y);
+			base = mix(base, textureGrad(surface_color, vec3(UV, other), ux, uy), share);
+			detail = mix(detail, textureGrad(surface_detail, vec3(UV, other), ux, uy), share);
+			paint = mix(paint, vec3(mix(patch_tints.y, patch_tints.x, is.y)), share);
+		}
+	}
 	vec3 bump = vec3(detail.xy * 2.0 - 1.0, 0.0);
 	float rough = detail.z;
 	float metal = detail.w;
@@ -63,7 +103,7 @@ void fragment() {
 	vec2 at = abs(n.y) > 0.7 ? world.xz : vec2(world.x + world.z, world.y * 1.7);
 	vec4 wide = texture(clouds, at / 46.0);
 	vec4 middle = texture(clouds, at / 13.0 + 0.37);
-	vec3 albedo = base.rgb * tint * mix(0.72, 1.24, wide.r) * mix(0.88, 1.12, middle.g);
+	vec3 albedo = base.rgb * paint * mix(0.72, 1.24, wide.r) * mix(0.88, 1.12, middle.g);
 	rough = clamp(rough + (middle.r - 0.5) * 0.18, 0.05, 1.0);
 
 	// Agua en el piso: humedad general y charcos lisos en las zonas bajas.

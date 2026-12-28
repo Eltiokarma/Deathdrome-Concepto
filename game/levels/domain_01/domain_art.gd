@@ -28,6 +28,11 @@ const RUNNER_LIGHT: Dictionary = {
 	7: [Color(1.00, 0.60, 0.32, 2.24), Color(1.00, 0.62, 0.44, 0.90)],
 	8: [Color(0.95, 0.74, 1.00, 1.60), Color(0.70, 0.56, 1.00, 1.16)],
 }
+## Parches de tierra sobre losa, los de `patches` en art/domain_01/patios.py: centro y medio lado
+## (m, hacia adentro es -z), capas (losa, tierra, raya) y tintes. El borde lo deshace el shader.
+const EARTH_PATCHES: Dictionary = {
+	"patio5": [Vector4(0, -64, 30, 36), Vector3(1, 20, 14), Vector2(1.05, 0.72)],
+}
 const HIDDEN_GROUPS: Array[String] = ["Hub", "Podium", "Corridor", "Room", "Patio"]
 
 ## Escenas y luces ya leídas: sin esto, cada vez que se arma el nivel se releen del disco y
@@ -122,6 +127,10 @@ func _material(zone: String) -> ShaderMaterial:
 		material.set_shader_parameter(&"clouds", loaded(FOLDER + "clouds.webp"))
 		material.set_shader_parameter(&"light_map", loaded(FOLDER + zone + "_light.png"))
 		material.set_shader_parameter(&"light_direction", loaded(FOLDER + zone + "_dir.webp"))
+		if EARTH_PATCHES.has(zone):
+			material.set_shader_parameter(&"patch_area", EARTH_PATCHES[zone][0])
+			material.set_shader_parameter(&"patch_layers", EARTH_PATCHES[zone][1])
+			material.set_shader_parameter(&"patch_tints", EARTH_PATCHES[zone][2])
 		_wet.append(material)
 		return material
 	material.shader = SURFACE

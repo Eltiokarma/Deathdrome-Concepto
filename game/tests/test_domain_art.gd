@@ -36,6 +36,23 @@ func test_every_zone_has_mesh_and_baked_light() -> void:
 	assert_eq(DomainArt.ATLAS.get_layers(), 64, "Atlas de 8 × 8 losetas")
 
 
+## El shader deshace la orilla de la tierra: si el parche se mueve en Blender, tiene que enterarse.
+func test_the_ragged_earth_matches_the_ground_the_sound_uses() -> void:
+	for patio: int in DomainPatios.LAYOUTS:
+		var mesh: MeshInstance3D = _greybox.get_node("Art/Patio%d" % patio).find_children(
+				"*", "MeshInstance3D", true, false)[0]
+		var area: Variant = (mesh.material_override as ShaderMaterial).get_shader_parameter(
+				&"patch_area")
+		var zone: String = "patio%d" % patio
+		assert_eq(area != null, DomainArt.EARTH_PATCHES.has(zone), zone)
+		if area == null:
+			continue
+		var patch: Rect2 = DomainPatios.EARTH[patio][0]
+		var half: Vector2 = patch.size / 2.0
+		var middle: Vector2 = patch.get_center()
+		assert_eq(area, Vector4(middle.x, -middle.y, half.x, half.y), "Misma tierra que suena")
+
+
 func test_art_is_placed_over_the_greybox() -> void:
 	var art: Node = _greybox.get_node_or_null("Art")
 	assert_not_null(art)
