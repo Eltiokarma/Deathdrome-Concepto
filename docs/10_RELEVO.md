@@ -49,6 +49,13 @@ En Kuntur, que es blanco, «su color» se mide por claridad: el tono de un blanc
 - **Embestida:** la víctima oye la fijación 0,37 s antes del golpe a 4 m y 0,77 s a 24 m. Verla era otra cosa: el impulso sale 0,03 s antes del golpe a 4 m. Ahora la cuña rosada crece sobre el atacante desde que empieza a fijar (`RunnerStatus._tick_threat`).
 - **No cambió ningún número de balance.** Prueba nueva en `test_ram.gd`.
 
+### Uniones y ruedas que no chocan (Passariello)
+
+- **Wik'uña:** atrás, el amortiguador y los brazos terminan en una punta entre dos orejas, con perno y asiento; se distinguen desde la cámara del juego. El guardabarros estaba cortado al revés (en las ruedas de adelante casi no se veía desde atrás) y su soporte atravesaba la llanta.
+- **Ruedas a tope de volante:** antes atravesaban el casco en Illapa, Lloqlla, Kuntur, Puma y Wik'uña. Ahora en ninguno, medido sobre el modelo. El tope de giro es de cada modelo (`steer` en `runners_rig.json`) y solo se ve: no cambia manejo ni colisión.
+- **También con la rueda recta:** la caja y la cabina del Lloqlla, y la aleta del Illapa, se metían en la llanta.
+- **Costo:** en Illapa y Puma la rueda gira poco (6 y 8 grados), porque más hueco abría un agujero en la chapa. La rueda de adelante del Puma salió 2,7 cm.
+
 ### Piso, muro y fondo en gris (Benítez), en las nueve zonas
 
 - **Se midió con la cámara del juego:** claridad mediana de piso y muro, de 0 a 100. Siete zonas ya se separaban 10 puntos o más.

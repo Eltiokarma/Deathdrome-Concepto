@@ -23,7 +23,7 @@ def build():
         row(0.80, .16, .148, .285, .375), row(1.02, .20, .101, .285, .345),
     ]
     v.shell(body, BODY, crease={3: .6}, ends=.5, thin=.62, cuts=(
-        notch((0, .16, -.70), (.125, .37, .37), both=False),
+        notch((0, .16, -.70), (.180, .37, .37), both=False),
         notch((.222, .30, -.02), (.13, .085, .20), (0, 14, 0), (1, .8)),
         notch((0, .275, 1.02), (.17, .06, .10), both=False)))
     # Cabina larga de burbuja.
@@ -74,11 +74,11 @@ def build():
     # Ojos, garras y tren.
     v.box((.066, .285, -1.045), (.022, .024, .085), HEAD, turn=(-14, 16, 0), bevel=.005)
     v.box((.068, .306, -1.03), (.030, .012, .13), SECOND, turn=(-14, 16, 0), bevel=.004)
-    v.tube([(.062, .17, -.70), (.062, .29, -.62)], .012, METAL, 8)
+    v.tube([(.083, .17, -.70), (.083, .29, -.62)], .012, METAL, 8)
     v.tube(curve([(.22, .24, .36), (.33, .20, .44), (.405, .16, .50)], 3), .024, SECOND, 10)
     nose_w = v.wheel_kind(.165, .095, style="disc", rim=.60)
     main_w = v.wheel_kind(.165, .115, spokes=6, rim=.62)
-    v.wheel(nose_w, .0, -.70, steer=True)
+    v.wheel(nose_w, .0, -.70, steer=.18)        # con más giro, la rueda atraviesa la nariz
     v.wheel(main_w, .43, .50)
     v.anchors = {"Muzzle": (0, .22, -1.26), "RearEmitter": (0, .28, 1.12),
                  "SecondaryMount": (0, .46, .3), "PilotEject": (0, .48, -.1)}

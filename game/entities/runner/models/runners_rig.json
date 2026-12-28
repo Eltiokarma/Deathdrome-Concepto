@@ -9,7 +9,7 @@
 					-0.6
 				],
 				"radius": 0.2,
-				"steer": true
+				"steer": 0.42
 			},
 			{
 				"at": [
@@ -18,7 +18,7 @@
 					-0.6
 				],
 				"radius": 0.2,
-				"steer": true
+				"steer": 0.42
 			},
 			{
 				"at": [
@@ -27,7 +27,7 @@
 					0.06
 				],
 				"radius": 0.2,
-				"steer": false
+				"steer": 0.0
 			},
 			{
 				"at": [
@@ -36,7 +36,7 @@
 					0.06
 				],
 				"radius": 0.2,
-				"steer": false
+				"steer": 0.0
 			},
 			{
 				"at": [
@@ -45,7 +45,7 @@
 					0.7
 				],
 				"radius": 0.2,
-				"steer": false
+				"steer": 0.0
 			},
 			{
 				"at": [
@@ -54,7 +54,7 @@
 					0.7
 				],
 				"radius": 0.2,
-				"steer": false
+				"steer": 0.0
 			}
 		],
 		"anchors": {
@@ -116,7 +116,7 @@
 					-0.7
 				],
 				"radius": 0.255,
-				"steer": true
+				"steer": 0.1
 			},
 			{
 				"at": [
@@ -125,7 +125,7 @@
 					0.62
 				],
 				"radius": 0.285,
-				"steer": false
+				"steer": 0.0
 			}
 		],
 		"anchors": {
@@ -161,7 +161,7 @@
 					-0.7
 				],
 				"radius": 0.165,
-				"steer": true
+				"steer": 0.18
 			},
 			{
 				"at": [
@@ -170,7 +170,7 @@
 					0.5
 				],
 				"radius": 0.165,
-				"steer": false
+				"steer": 0.0
 			},
 			{
 				"at": [
@@ -179,7 +179,7 @@
 					0.5
 				],
 				"radius": 0.165,
-				"steer": false
+				"steer": 0.0
 			}
 		],
 		"anchors": {
@@ -215,7 +215,7 @@
 					-0.46
 				],
 				"radius": 0.315,
-				"steer": true
+				"steer": 0.25
 			},
 			{
 				"at": [
@@ -224,7 +224,7 @@
 					-0.46
 				],
 				"radius": 0.315,
-				"steer": true
+				"steer": 0.25
 			},
 			{
 				"at": [
@@ -233,7 +233,7 @@
 					0.56
 				],
 				"radius": 0.315,
-				"steer": false
+				"steer": 0.0
 			},
 			{
 				"at": [
@@ -242,7 +242,7 @@
 					0.56
 				],
 				"radius": 0.315,
-				"steer": false
+				"steer": 0.0
 			}
 		],
 		"anchors": {
@@ -273,21 +273,21 @@
 		"wheels": [
 			{
 				"at": [
-					0.355,
+					0.382,
 					0.2,
 					-0.68
 				],
 				"radius": 0.2,
-				"steer": true
+				"steer": 0.14
 			},
 			{
 				"at": [
-					-0.355,
+					-0.382,
 					0.2,
 					-0.68
 				],
 				"radius": 0.2,
-				"steer": true
+				"steer": 0.14
 			},
 			{
 				"at": [
@@ -296,7 +296,7 @@
 					0.68
 				],
 				"radius": 0.265,
-				"steer": false
+				"steer": 0.0
 			},
 			{
 				"at": [
@@ -305,7 +305,7 @@
 					0.68
 				],
 				"radius": 0.265,
-				"steer": false
+				"steer": 0.0
 			}
 		],
 		"anchors": {
@@ -341,7 +341,7 @@
 					-0.74
 				],
 				"radius": 0.205,
-				"steer": true
+				"steer": 0.42
 			},
 			{
 				"at": [
@@ -350,7 +350,7 @@
 					-0.74
 				],
 				"radius": 0.205,
-				"steer": true
+				"steer": 0.42
 			},
 			{
 				"at": [
@@ -359,7 +359,7 @@
 					0.62
 				],
 				"radius": 0.31,
-				"steer": false
+				"steer": 0.0
 			},
 			{
 				"at": [
@@ -368,7 +368,7 @@
 					0.62
 				],
 				"radius": 0.31,
-				"steer": false
+				"steer": 0.0
 			}
 		],
 		"anchors": {
@@ -404,7 +404,7 @@
 					-0.66
 				],
 				"radius": 0.27,
-				"steer": true
+				"steer": 0.3
 			},
 			{
 				"at": [
@@ -413,7 +413,7 @@
 					-0.66
 				],
 				"radius": 0.27,
-				"steer": true
+				"steer": 0.3
 			},
 			{
 				"at": [
@@ -422,7 +422,7 @@
 					0.62
 				],
 				"radius": 0.27,
-				"steer": false
+				"steer": 0.0
 			},
 			{
 				"at": [
@@ -431,7 +431,7 @@
 					0.62
 				],
 				"radius": 0.27,
-				"steer": false
+				"steer": 0.0
 			}
 		],
 		"anchors": {

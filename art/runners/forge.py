@@ -36,6 +36,9 @@ def curve(points, steps=6):
     return out + [pts[-2]]
 
 
+TURN = 0.42                 # giro de una rueda de adelante si nada la estorba
+
+
 class Vehicle:
     # Canto mínimo, en un solo paso. A 2,5 m de la cola, 9 mm son 3 px: menos no se ve.
     slim_bevel = 0.0
@@ -292,10 +295,10 @@ class Vehicle:
         return kind
 
     def wheel(self, kind, x, z, steer=False, y=None):
-        """Coloca un par de ruedas en ±x; con x = 0, una sola en el centro."""
+        """Coloca un par de ruedas en ±x; con x = 0, una sola en el centro. `steer`: cuánto gira, en radianes."""
         radius = self._kinds[kind]
         self.wheels.append({"kind": kind, "at": (x, radius if y is None else y, z),
-                            "radius": radius, "steer": steer})
+                            "radius": radius, "steer": TURN if steer is True else float(steer)})
 
 
 def _slot(number):

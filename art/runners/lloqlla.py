@@ -17,7 +17,8 @@ def build():
 
     v.shell([row(-.86, .30, .27, .50, .60), row(-.82, .28, .30, .52, .63), row(-.55, .28, .315, .54, .665),
              row(-.30, .28, .34, .56, .69), row(-.24, .28, .34, .56, .69)], BODY, crease={3: .4}, ends=.8,
-            thin=.5, cuts=(notch((0, .455, -.86), (.42, .20, .07), both=False),))
+            thin=.5, cuts=(notch((0, .455, -.86), (.42, .20, .07), both=False),
+                             arch(axle[0], radius, radius + .012, .280, sides=24)))
     for k in range(6):
         v.box((0, .375 + k * .033, -.835), (.40, .012, .03), METAL, turn=(-24, 0, 0), both=False, bevel=0,
               density=.6)
@@ -25,7 +26,8 @@ def build():
     cab = [(-.30, .60), (-.20, .885), (.10, .905), (.12, .32), (-.30, .32)]
     v.plate(cab, .74, BODY, both=False, bevel=.030, segments=3, cuts=(
         notch((0, .745, -.27), (.60, .155, .10), (18, 0, 0), both=False),
-        notch((.37, .745, -.055), (.06, .150, .20), (0, 0, 0))))
+        notch((.37, .745, -.055), (.06, .150, .20), (0, 0, 0)),
+        arch(axle[0], radius, radius + .012, .280, sides=24)))
     v.box((0, .745, -.225), (.60, .165, .02), GLASS, turn=(19, 0, 0), both=False, bevel=0)
     v.box((.345, .745, -.055), (.02, .150, .20), GLASS, bevel=0)
     v.box((0, .878, -.27), (.72, .018, .15), SECOND, turn=(12, 0, 0), both=False, bevel=.006)
@@ -46,7 +48,7 @@ def build():
         v.plate([(-.93, .12), (-.90, .47), (-.86, .30)], .030, SECOND, center=(x, 0, 0))
     v.tube([(.20, .40, -.90), (.20, .33, -.62)], .030, METAL, 12)
     v.tube([(.20, .34, -.68), (.20, .30, -.48)], .042, SECOND, 12)
-    v.plate([(-.92, .18), (-.92, .26), (-.10, .27), (-.10, .19)], .040, SECOND, center=(.235, 0, 0))
+    v.plate([(-.92, .18), (-.92, .26), (-.10, .27), (-.10, .19)], .040, SECOND, center=(.205, 0, 0))
     # Guardafangos: aros planos y gruesos sobre cada rueda.
     for z in axle:
         ring = [(z + (radius + r) * math.sin(a), radius + (radius + r) * math.cos(a))
@@ -57,10 +59,10 @@ def build():
         v.box((.515, .665 + k * .080, .60), (.030, .070, .94), BODY, turn=(0, 0, -3), bevel=.006)
         v.box((0, .665 + k * .080, 1.075), (.99, .070, .030), BODY, both=False, bevel=.006)
     for z in (.16, .45, .74, 1.04):
-        v.box((.540, .745, z), (.024, .30, .042), METAL, turn=(0, 0, -3), bevel=.004)
+        v.box((.540, .765, z), (.024, .26, .042), METAL, turn=(0, 0, -3), bevel=.004)
     for x in (.18, .44):
         v.box((x, .745, 1.098), (.042, .30, .020), METAL, bevel=.004)
-    v.box((0, .610, .60), (1.02, .040, .96), DARK, both=False, density=.6)
+    v.box((0, .643, .60), (1.02, .020, .96), DARK, both=False, density=.6)
     v.box((0, .70, .135), (.96, .22, .03), SECOND, both=False)
     # Carga: piedras del huaico.
     rng = np.random.default_rng(4)
@@ -78,7 +80,7 @@ def build():
     v.tube([(.415, .50, .10), (.415, .74, .10)], .046, SECOND, 14)
     v.box((.27, .29, -.02), (.16, .16, .34), METAL, bevel=.020)
     big = v.wheel_kind(radius, .235, spokes=8, rim=.56)
-    v.wheel(big, .475, axle[0], steer=True)
+    v.wheel(big, .475, axle[0], steer=.25)         # con más giro, la llanta se come el capó
     v.wheel(big, .475, axle[1])
     v.anchors = {"Muzzle": (0, .50, -1.06), "RearEmitter": (0, .36, 1.12),
                  "SecondaryMount": (0, .92, -.05), "PilotEject": (0, .92, -.05)}

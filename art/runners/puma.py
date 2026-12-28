@@ -115,7 +115,7 @@ def build():
                 bevel=.003, density=.6)
     fw = v.wheel_kind(front[1], .175, spokes=5)
     rw = v.wheel_kind(rear[1], .215, spokes=5)
-    v.wheel(fw, .355, front[0], steer=True)
+    v.wheel(fw, .382, front[0], steer=.14)        # más hueco para girar se abriría paso por el capó
     v.wheel(rw, .415, rear[0])
     v.anchors = {"Muzzle": (0, .2, -1.2), "RearEmitter": (0, .3, 1.16), "SecondaryMount": (0, .54, .4),
                  "PilotEject": (0, .54, .15)}

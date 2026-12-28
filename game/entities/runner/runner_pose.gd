@@ -3,7 +3,6 @@ extends Node
 ## Mueve ruedas y suspensión a partir de cómo se mueve el Runner. Solo es visual: no toca la
 ## colisión ni el manejo. Sin Runner encima (menú, lámina) el modelo queda quieto.
 
-const STEER_RAD := 0.42
 const STEER_RESPONSE := 11.0
 ## Resorte del casco: rebota 2,4 veces por segundo y se frena antes de la segunda.
 const SPRING := 230.0
@@ -29,7 +28,9 @@ const OUTLINE_MIN_LUMINANCE := 0.2
 var materials: Array[ShaderMaterial] = []
 var outline: ShaderMaterial
 var radii := PackedFloat32Array()
-var steers := PackedByteArray()
+## Cuánto gira cada rueda a tope de volante, en radianes: el modelo pone el tope que no rompe su
+## chapa. Cero es una rueda fija.
+var steers := PackedFloat32Array()
 var centers := PackedVector3Array()
 var heave: float = 0.0
 var pitch: float = 0.0
@@ -91,11 +92,11 @@ func step(
 	var yaw_rate: float = wrapf(yaw - _last_yaw, -PI, PI) / delta
 	_last_velocity = velocity
 	_last_yaw = yaw
-	_steer = lerpf(_steer, -frame.steering * STEER_RAD, 1.0 - exp(-STEER_RESPONSE * delta))
+	_steer = lerpf(_steer, -frame.steering, 1.0 - exp(-STEER_RESPONSE * delta))
 	for index: int in _poses.size():
 		var pose: Vector3 = _poses[index]
 		pose.x = fposmod(pose.x - speed * delta / radii[index], TAU)
-		pose.y = _steer if steers[index] != 0 else 0.0
+		pose.y = _steer * steers[index]
 		_poses[index] = pose
 	# El golpe de la caída entra entero: es velocidad perdida, no una fuerza que se recorte.
 	if grounded and change.y > 0.0:

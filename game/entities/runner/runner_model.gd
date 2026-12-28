@@ -110,7 +110,7 @@ static func _dress(
 	for wheel: Dictionary in rig["wheels"]:
 		slots.append(Vector3(wheel["at"][0], wheel["at"][1], wheel["at"][2]))
 		pose.radii.append(wheel["radius"])
-		pose.steers.append(1 if wheel["steer"] else 0)
+		pose.steers.append(wheel["steer"])
 	pose.centers = slots.duplicate()
 	slots.resize(MAX_WHEELS)
 	var still := PackedVector3Array()
