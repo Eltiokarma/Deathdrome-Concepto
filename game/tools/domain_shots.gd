@@ -45,9 +45,12 @@ func _run() -> void:
 		camera.look_at(_world(greybox, shot.zone, shot.to))
 		camera.make_current()
 		_aerial(level, greybox, camera, shot.get("aerial", false))
-		for life: Node in greybox.get_node("Art").get_children(true):
-			if life is DomainLife:
-				(life as DomainLife).blend_air(1.0)
+		# Con `--greybox` no hay arte ni aire que mezclar.
+		var art: Node = greybox.get_node_or_null("Art")
+		if art != null:
+			for life: Node in art.get_children(true):
+				if life is DomainLife:
+					(life as DomainLife).blend_air(1.0)
 		for _frame: int in 3:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
