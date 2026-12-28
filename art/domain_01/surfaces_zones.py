@@ -5,8 +5,8 @@ ponen enteros o por cuartos.
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-from surfaces import (N, X, Y, blur, cells, concrete, drips, finish, mix, noise, rgb, rusted,
-                      step, worn_edges)
+from surfaces import (N, X, Y, bite, blocks, blur, cells, concrete, drips, finish, mix, noise,
+                      rgb, rusted, step, worn_edges)
 
 
 # --- Dibujo -----------------------------------------------------------------------------------
@@ -146,24 +146,40 @@ def coffers():
 
 
 def dry_stone():
-    """Muro de andén: piedras sin mortero, liquen y pasto en las rendijas."""
-    near, second, which = cells(1060, 90)
-    warp = noise(1061, 6, 80, 1.0) * 3
-    gap = second - near + warp
-    body = step(3, 22, gap)
+    """Muro de andén: piedras sin mortero, liquen y pasto en las rendijas. Lo que se lee de
+    lejos es el bloque: cada uno sale, se inclina y se aclara distinto; el detalle va al filo."""
+    count = 90
+    edge, which, dx, dy = blocks(
+        1060, count, Y + 9 * noise(1090, 2, 9, 1.2) + 1.6 * noise(1091, 14, 70, 0.8),
+        X + 9 * noise(1092, 2, 9, 1.2) + 1.6 * noise(1093, 14, 70, 0.8))
     rng = np.random.default_rng(1062)
-    tone = rng.uniform(0.75, 1.15, 90)[which]
-    warm = rng.random(90)[which]
-    lift = rng.uniform(-1, 1, 90)[which]
+    tone, warm = rng.uniform(0.68, 1.22, count)[which], rng.random(count)[which]
+    lift, way = rng.uniform(-1, 1, count)[which], rng.uniform(0, 2 * np.pi, count)
+    fall, order = rng.uniform(0.35, 1, count)[which], rng.permutation(count)[which]
+    body, inside = step(2, 9, edge), step(4, 42, edge)
+    # Unos salen, otros se hunden; 14 son cuenco y 16 tienen panza.
+    turn = (dx * np.cos(way[which]) + dy * np.sin(way[which])) / 100
+    form = 0.010 * lift + 0.03 * fall * np.clip(turn, -1.2, 1.2)
+    form += 0.010 * inside * ((order >= 14) & (order < 30)) - 0.012 * inside * (order < 14)
+    height = blur(body * (0.05 + form), 1.5)
+    # El filo se rompe a tramos, nunca entero.
+    ring = body * (1 - step(6, 22, edge)) * step(0, 0.9, noise(1094, 3, 14, 1.0)) * 1.3
+    height = mix(height, bite(height, blur(noise(1095, 30, 160, 0.6), 1.0), 7),
+                 np.clip(ring, 0, 1))
     pick, broad = noise(1063, 40, 300, 0.5), noise(1064, 5, 60, 1.1)
-    height = 0.06 * body + body * (0.008 * lift + 0.004 * broad + 0.0016 * pick)
-    color = mix(rgb("#8c8273"), rgb("#a08a6c"), warm) * (tone * (1 + 0.07 * pick
-                                                               + 0.08 * broad))[..., None]
+    coarse = rng.uniform(0.15, 1, count)[which]
+    pits = step(1.5, 2.3, noise(1096, 40, 140, 0.4)) * step(-0.3, 1, noise(1097, 3, 14, 1.0))
+    height += body * (0.0024 * broad + (0.0007 * pick - 0.004 * pits) * coarse)
+    color = mix(rgb("#857b6d"), rgb("#988366"), warm) * (tone * (1 + 0.05 * pick
+                                                               + 0.06 * broad))[..., None]
     lichen = step(1.0, 1.8, noise(1065, 6, 90, 0.9)) * body
-    color = mix(color, rgb("#b0a45e"), lichen * 0.55)
-    grass = step(0.6, 1.5, noise(1066, 6, 200, 0.7)) * (1 - step(4, 14, gap))
-    color = mix(mix(rgb("#2b2721"), color, step(2, 12, gap)), rgb("#8d8443"), grass)
-    return finish(color, height, 0.9, cavity=0.8)
+    color = mix(color, rgb("#a79c59"), lichen * 0.55)
+    grass = step(0.6, 1.5, noise(1066, 6, 200, 0.7)) * (1 - step(1, 6, edge))
+    color = mix(mix(rgb("#29251f"), color, step(1, 6, edge)), rgb("#867d40"), grass)
+    way = rng.uniform(0, 2 * np.pi, count)
+    slope = (0.33 * np.sqrt(rng.uniform(0.1, 1, count)))[which] * blur(body, 1.0)
+    return finish(color, height, 0.9, cavity=0.6,
+                  lean=(slope * np.cos(way[which]), slope * np.sin(way[which])))
 
 
 def pitch():

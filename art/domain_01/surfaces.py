@@ -66,6 +66,48 @@ def cells(seed, count):
     return near, second, which
 
 
+def sample(field, y, x):
+    """Lee la loseta en coordenadas con decimales, dando la vuelta en las orillas."""
+    y0, x0 = np.floor(y).astype(int), np.floor(x).astype(int)
+    fy, fx = (y - y0).astype(np.float32), (x - x0).astype(np.float32)
+    y0, x0 = y0 % N, x0 % N
+    y1, x1 = (y0 + 1) % N, (x0 + 1) % N
+    return ((field[y0, x0] * (1 - fx) + field[y0, x1] * fx) * (1 - fy)
+            + (field[y1, x0] * (1 - fx) + field[y1, x1] * fx) * fy)
+
+
+def bite(field, cloth, pixels, steps=8):
+    """Muerde los filos: baja cada punto a lo más hondo que encuentra siguiendo `cloth`."""
+    gx = np.roll(cloth, -1, 1) - np.roll(cloth, 1, 1)
+    gy = np.roll(cloth, -1, 0) - np.roll(cloth, 1, 0)
+    size = max(np.hypot(gx, gy).std(), 1e-6) * steps / pixels
+    y, x, low = Y.copy(), X.copy(), field.copy()
+    for _ in range(steps):
+        y, x = y + sample(gy, y, x) / size, x + sample(gx, y, x) / size
+        low = np.minimum(low, sample(field, y, x))
+    return low
+
+
+def blocks(seed, count, at_y, at_x):
+    """Como `cells`, con coordenadas ya empujadas y la distancia real a la junta en píxeles.
+    Devuelve junta, cuál es, y a qué distancia del centro del bloque queda cada punto."""
+    points = np.random.default_rng(seed).uniform(0, N, (count, 2))
+    around = lambda value: (value + N / 2) % N - N / 2
+    near, which = np.full((N, N), 1e9, np.float32), np.zeros((N, N), int)
+    for index, (px, py) in enumerate(points):
+        d = np.hypot(around(at_x - px), around(at_y - py))
+        which = np.where(d < near, index, which)
+        near = np.minimum(near, d)
+    dx, dy = around(at_x - points[which, 0]), around(at_y - points[which, 1])
+    edge = np.full((N, N), 1e9, np.float32)
+    for index, (px, py) in enumerate(points):
+        ox, oy = around(at_x - px), around(at_y - py)
+        apart = np.maximum(np.hypot(dx - ox, dy - oy), 1e-3)
+        half = (ox * ox + oy * oy - near * near) / (2 * apart)
+        edge = np.where(which == index, edge, np.minimum(edge, half))
+    return edge.astype(np.float32), which, dx, dy
+
+
 def drips(seed, density=0.5, length=0.35):
     """Chorreados que bajan: columnas de ruido arrastradas hacia abajo."""
     rng = np.random.default_rng(seed)
@@ -77,15 +119,16 @@ def drips(seed, density=0.5, length=0.35):
     return step(1.2, 5.0, run / run.mean())
 
 
-def finish(color, height, rough, metal=0.0, glow=0.0, cavity=1.0):
-    """Suma al color la sombra de los huecos, y saca la normal del relieve."""
+def finish(color, height, rough, metal=0.0, glow=0.0, cavity=1.0, lean=(0.0, 0.0)):
+    """Suma al color la sombra de los huecos, y saca la normal del relieve. `lean` inclina
+    además cada cara (pendiente en x, y) sin abrir escalones de altura entre vecinas."""
     height = height.astype(np.float32)
     pixel = METERS / N
     deep = blur(height, 9) - height
     occluded = np.clip(deep / 0.012, 0, 1) * 0.55 * cavity
     color = np.clip(color, 0, 1) * (1 - occluded[..., None])
-    gx = (np.roll(height, -1, 1) - np.roll(height, 1, 1)) / (2 * pixel)
-    gy = (np.roll(height, -1, 0) - np.roll(height, 1, 0)) / (2 * pixel)
+    gx = (np.roll(height, -1, 1) - np.roll(height, 1, 1)) / (2 * pixel) + lean[0]
+    gy = (np.roll(height, -1, 0) - np.roll(height, 1, 0)) / (2 * pixel) + lean[1]
     size = np.sqrt(gx * gx + gy * gy + 1)
     full = lambda value: np.broadcast_to(np.asarray(value, np.float32), (N, N))
     return {"color": color.astype(np.float32), "normal": np.stack([-gx / size, gy / size], -1),
