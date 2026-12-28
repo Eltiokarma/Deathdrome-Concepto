@@ -206,11 +206,12 @@ class Skin:
         dark = ramp(.30, .10, phase) * m
         self.over(dark, (.012, .012, .014), rough=.8, metal=0)
 
-    def finish(self, mud=1.0, mud_top=.30, dust=(.150, .108, .070), age=1.0):
+    def finish(self, mud=1.0, mud_top=.30, dust=(.150, .108, .070), age=1.0, nose_from=.15):
         """Suciedad y desgaste, igual para todos: la misma mano pintó los ocho.
 
-        `age` es cuán vieja está: 0,4 cuidada, 1 trajinada, 1,25 de batalla. Va por capas, de la pintura hacia afuera: tono por plancha, sol, canto, óxido, saltados,
-        grasa, barro y polvo. Cada una tiene su causa y sale en unos sitios sí y en otros no.
+        `age` es cuán vieja está: 0,6 cuidada, 1 trajinada, 1,2 de batalla. Va por capas, de la pintura hacia
+        afuera: tono por plancha, sol, canto, óxido, saltados, grasa, barro y polvo. Cada una tiene su causa.
+        `nose_from`: desde qué inclinación hacia adelante caen piedrazos; baja en narices largas.
         """
         p, body = self.p, self.body
         n0, n1, n2, n3 = fbm(p + 3, 2.3), fbm(p, 7), fbm(p, 24), noise(p, 120)
@@ -230,7 +231,7 @@ class Skin:
         grease = np.maximum(ramp(.62, .25, self.ao), hollow * .7) * (self.glow < .1)
         grease = grease * ramp(.30, .62, n0 * .5 + n2 * .5) * (1 - rust)
         self.over(grease, (.020, .018, .016), rough=.62, metal=.1, k=.70)
-        self._heading(painted, n0, n1, n2, dust, age)
+        self._heading(painted, n0, n1, n2, dust, age, nose_from)
         # Barro abajo, polvo arriba: caen encima de todo.
         low = ramp(mud_top, .06, self.y) * body
         clay = ramp(.52, .74, low * .62 + n2 * .50) * mud * (self.glow < .1) * (self.part != GLASS)
@@ -264,10 +265,10 @@ class Skin:
         m = (k * m)[..., None]
         self.color = np.minimum(self.color * (1 + m) + .16 * m, 1)
 
-    def _heading(self, painted, n0, n1, n2, dust, age):
+    def _heading(self, painted, n0, n1, n2, dust, age, nose_from):
         """El desgaste dice para dónde anda: piedrazos adelante, polvo chupado por la cola atrás."""
         p, ahead = self.p, -self.n[..., 2]
-        nose = ramp(.15, .75, ahead) * ramp(.95, .35, self.y) * ramp(.1, -.6, self.z)
+        nose = ramp(nose_from, nose_from + .6, ahead) * ramp(.95, .35, self.y) * ramp(.1, -.6, self.z)
         hit = np.maximum(ramp(.70, .75, noise(p + 14, 62)), ramp(.74, .78, noise(p + 15, 110)))
         hit = hit * ramp(.25, .55, n1) * nose * painted * min(1.2, .5 + .6 * age)
         # Cada piedrazo cae de un solo lado: repetidos en espejo se leen como dibujo.

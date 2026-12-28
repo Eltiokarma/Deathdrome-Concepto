@@ -20,16 +20,16 @@
 
 | Runner | Sigue en su color | Filo pelado | Tramo más largo | Titileo (antes = 1) |
 |---|---|---|---|---|
-| Kuntur | 96 % | 12 % | 17 cm | 0,95 |
+| Kuntur | 98 % | 12 % | 17 cm | 0,96 |
 | Illapa | 86 % | 12 % | 17 cm | 0,95 |
-| Puma | 95 % | 13 % | 15 cm | 0,89 |
-| Wik'uña | 90 % | 25 % | 20 cm | 1,01 |
-| Amaru | 96 % | 18 % | 15 cm | 0,98 |
-| Supay | 97 % | 19 % | 13 cm | 0,90 |
-| Lloqlla | 93 % | 26 % | 20 cm | 0,88 |
-| Chikchi | 81 % | 21 % | 9 cm | 1,06 |
+| Puma | 96 % | 13 % | 15 cm | 0,88 |
+| Wik'uña | 90 % | 25 % | 20 cm | 1,00 |
+| Amaru | 96 % | 18 % | 15 cm | 0,97 |
+| Supay | 97 % | 19 % | 13 cm | 0,89 |
+| Lloqlla | 94 % | 26 % | 20 cm | 0,88 |
+| Chikchi | 82 % | 21 % | 9 cm | 1,06 |
 
-Color y titileo se midieron una vuelta antes del último ajuste, que solo acortó los filos pelados.
+En Kuntur, que es blanco, «su color» se mide por claridad: el tono de un blanco no significa nada.
 
 **Costo que no se pudo evitar:** las tres imágenes de cada Runner pesan casi el doble en el repo (de unos 535 KB a 1 MB). En el juego ocupan lo mismo, con los mismos triángulos.
 

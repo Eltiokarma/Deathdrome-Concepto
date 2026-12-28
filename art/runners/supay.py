@@ -164,4 +164,4 @@ def livery(s):
     s.strike("back", .17, .50, .06, True)
     s.strike("back", .46, .42, .06, False)
     s.strike("side", .70, .60, .08, True)
-    s.finish(mud=1.1, mud_top=.28, age=1.0)
+    s.finish(mud=1.1, mud_top=.28, age=1.0, nose_from=-.17)
