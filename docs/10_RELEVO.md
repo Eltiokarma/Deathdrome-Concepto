@@ -55,7 +55,7 @@ En Kuntur, que es blanco, «su color» se mide por claridad: el tono de un blanc
 - **Tanque:** pasó de 3 a 10. Las entradas quedaban negras; ahora tienen luz celeste, el piso es más oscuro y las chapas, más claras.
 - **Andenes:** pasó de 5 a 25. Los surcos son bastante más oscuros que los muros y la paja del suelo ya no salpica claro.
 - **Vehículo contra el fondo, a 12 m:** los ocho pasan en las nueve zonas; en cada una, más de la mitad del contorno se separa 10 puntos o más. Antes fallaban Puma, Chikchi o Lloqlla en Andenes, Illapa en Taller y Galería, Puma y Kuntur en Ingreso, y Lloqlla en Tanque.
-- **La causa era el contorno:** iba en un tono medio que no se separaba de casi ningún piso. Ahora va oscuro sobre piso claro y claro sobre piso oscuro (`RunnerPose.set_floor`, zonas en `DomainArt.DIM_FLOORS`), y mide 1,1 cm en vez de 0,7. A más de 50 m vuelve al color del Runner.
+- **La causa era el contorno:** iba en un tono medio que no se separaba de casi ningún piso. Ahora va oscuro sobre piso claro y claro sobre piso oscuro (`RunnerPose.set_floor`, zonas en `DomainArt.DIM_FLOORS`), y mide 1,1 cm en vez de 0,7. Desde 24 m vuelve al color del Runner, porque detrás ya no hay piso sino muro.
 - **Peligro:** la torre se reconoce en negro a 11 m y no se parece a ninguna arma del suelo. No se tocó.
 - **Sin verificar:** fps y ojo de jugador.
 

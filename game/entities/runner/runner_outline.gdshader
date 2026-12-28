@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, cull_front, shadows_disabled;
 // Contorno del color del Runner: de cerca casi no está; de lejos crece y marca al rival.
 // A media distancia `shade` lo aclara o lo oscurece según el piso, para despegarlo del fondo.
+// Lejos lo que hay detrás es el muro y no el piso: ahí vuelve a su color.
 #include "res://entities/runner/runner_pose.gdshaderinc"
 uniform vec4 outline_color : source_color = vec4(1.0);
 uniform float width = 0.007;
@@ -16,7 +17,7 @@ void vertex() {
 	VERTEX = pose_point(VERTEX, wheel);
 	float distance_m = length((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
 	float grow = distance_m / keep_distance * smoothstep(2.0, 11.0, distance_m);
-	ink = mix(shade, 1.0, smoothstep(25.0, 50.0, distance_m));
+	ink = mix(shade, 1.0, smoothstep(14.0, 24.0, distance_m));
 	VERTEX += smooth_normal * COLOR.a * width * grow;
 }
 
