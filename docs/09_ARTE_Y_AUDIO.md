@@ -105,6 +105,8 @@ Regla: **dos zonas no coinciden en más de dos columnas**. Se comprueba de dos m
 | 7 Horno | Queman lo que sobra | Chimenea redonda | Dar la vuelta | No ves quién viene por la curva | Fuego naranja | Ladrillo | Humo y chispas |
 | 8 Andenes | Siembran | Chullpa sobre terrazas | Subir | Caer a la terraza de abajo | Atardecer violeta con faroles | Piedra seca e ichu | El ichu al viento |
 
+**Luz de los Runners.** La luz del escenario viene horneada y no los alcanza, así que cada zona tiene la suya para ellos: lámpara que manda y rebote (`DomainArt.RUNNER_LIGHT`). Metal, goma, vidrio y barniz la toman entera; la pintura, solo un quinto, para que cada Runner se reconozca por su color en cualquier zona. No agrega luces a la escena.
+
 Lo que **no** cambia de una a otra: verde neón es la salida al hub, amarillo con negro es rampa y rojo con blanco es torre.
 
 ## 4. Paletas por Dominio

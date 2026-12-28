@@ -49,6 +49,12 @@ En Kuntur, que es blanco, «su color» se mide por claridad: el tono de un blanc
 - **Embestida:** la víctima oye la fijación 0,37 s antes del golpe a 4 m y 0,77 s a 24 m. Verla era otra cosa: el impulso sale 0,03 s antes del golpe a 4 m. Ahora la cuña rosada crece sobre el atacante desde que empieza a fijar (`RunnerStatus._tick_threat`).
 - **No cambió ningún número de balance.** Prueba nueva en `test_ram.gd`.
 
+### Luz de cada zona sobre los Runners (Scaff)
+
+- **Antes:** el sol y el ambiente eran iguales en las nueve zonas y el escenario horneado no alumbra a los Runners. Ahora cada uno toma la luz de la zona donde está, en medio segundo (`RunnerPose.set_light`, colores en `DomainArt.RUNNER_LIGHT`).
+- **Quién la toma:** metal, goma, vidrio y barniz, entera; la pintura, un quinto; las luces rojas y el contorno, casi nada.
+- **Descartado:** cambiar el sol y el ambiente de la escena (teñía portales y pickups), bajar el ambiente (los apagaba con el sol de frente) y teñir la pintura entera (el Amaru perdía su morado en Taller y Horno).
+
 ### Uniones y ruedas que no chocan (Passariello)
 
 - **Wik'uña:** atrás, el amortiguador y los brazos terminan en una punta entre dos orejas, con perno y asiento; se distinguen desde la cámara del juego. El guardabarros estaba cortado al revés (en las ruedas de adelante casi no se veía desde atrás) y su soporte atravesaba la llanta.

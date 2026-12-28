@@ -15,6 +15,19 @@ const RENDER_LAYER: int = 2
 const SHEETS: Array[String] = ["surface_color", "surface_detail"]
 ## Zonas de piso oscuro: ahí el contorno de los Runners va claro; en las demás, oscuro.
 const DIM_FLOORS: Array[int] = [0, 6, 7, 8]
+## Luz de los Runners por zona, que la del escenario está horneada y no los alcanza. Primero la
+## lámpara que manda, después lo que rebota; el alfa es la fuerza (docs/09 §3.2).
+const RUNNER_LIGHT: Dictionary = {
+	0: [Color(0.85, 0.94, 1.00, 1.13), Color(0.55, 0.72, 0.98, 0.77)],
+	1: [Color(1.00, 1.00, 0.96, 0.93), Color(0.80, 0.85, 0.86, 0.62)],
+	2: [Color(1.00, 0.78, 0.52, 1.60), Color(0.92, 0.78, 0.56, 0.74)],
+	3: [Color(1.00, 0.92, 0.80, 1.35), Color(0.84, 0.78, 0.78, 0.80)],
+	4: [Color(0.74, 0.94, 1.00, 1.15), Color(0.46, 0.76, 0.76, 0.82)],
+	5: [Color(0.96, 1.00, 1.00, 1.17), Color(0.70, 0.78, 0.82, 0.73)],
+	6: [Color(0.64, 0.95, 1.00, 1.25), Color(0.36, 0.78, 0.96, 0.81)],
+	7: [Color(1.00, 0.60, 0.32, 2.24), Color(1.00, 0.62, 0.44, 0.90)],
+	8: [Color(0.95, 0.74, 1.00, 1.60), Color(0.70, 0.56, 1.00, 1.16)],
+}
 const HIDDEN_GROUPS: Array[String] = ["Hub", "Podium", "Corridor", "Room", "Patio"]
 
 ## Escenas y luces ya leídas: sin esto, cada vez que se arma el nivel se releen del disco y

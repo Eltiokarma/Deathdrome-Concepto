@@ -24,6 +24,8 @@ const OUTLINE_DARK := 0.45
 const OUTLINE_LIGHT := 1.4
 ## Un Runner oscuro (Lloqlla) aclara más, hasta esta claridad.
 const OUTLINE_MIN_LUMINANCE := 0.2
+## La luz de la zona nueva entra en medio segundo.
+const LIGHT_PER_S := 2.0
 
 var materials: Array[ShaderMaterial] = []
 var outline: ShaderMaterial
@@ -43,6 +45,9 @@ var _last_velocity := Vector3.ZERO
 var _last_yaw: float = 0.0
 var _steer: float = 0.0
 var _probes: Array[Node] = []
+var _light: Array = []
+var _light_from: Array = []
+var _light_blend: float = 1.0
 
 
 func _ready() -> void:
@@ -64,6 +69,8 @@ func _physics_process(delta: float) -> void:
 	if _body.is_on_floor():
 		_seat_wheels(delta)
 	_apply()
+	if _light_blend < 1.0:
+		_blend_light(minf(_light_blend + delta * LIGHT_PER_S, 1.0))
 
 
 ## Ajusta el contorno al piso donde está el Runner.
@@ -76,9 +83,28 @@ func set_floor(dim: bool) -> void:
 	outline.set_shader_parameter(&"shade", shade)
 
 
+## Luz de la zona: lámpara que manda y rebote, con su fuerza en el alfa. Sin `soft`, de golpe.
+func set_light(light: Array, soft: bool = false) -> void:
+	_light_from = _light if soft and not _light.is_empty() else light
+	_light = light
+	_blend_light(0.0 if soft else 1.0)
+
+
+func _blend_light(weight: float) -> void:
+	_light_blend = weight
+	var names: Array[StringName] = [&"key", &"fill"]
+	for index: int in names.size():
+		var tone: Color = (_light_from[index] as Color).lerp(_light[index], weight)
+		for material: ShaderMaterial in materials:
+			if material != outline:
+				material.set_shader_parameter(names[index], tone)
+
+
 func _on_area_changed(runner: Runner, area: int) -> void:
 	if runner == _body:
 		set_floor(area in DomainArt.DIM_FLOORS)
+		if DomainArt.RUNNER_LIGHT.has(area):
+			set_light(DomainArt.RUNNER_LIGHT[area], true)
 
 
 ## Un paso de la pose. Aparte de `_physics_process` para poder probarlo sin escena.
